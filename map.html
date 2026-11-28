@@ -5807,7 +5807,13 @@ const globe = {
   heads: new Map(),
   vecCache: new Map(),         // "x|z" -> unit vector
   calibKey: '',
+  viewKey: '', movedAt: 0,     // when the camera last moved
+  quick: false, settleTimer: 0,  // a lighter overlay while it moves, the full one once it rests
 };
+/* While the ball turns or zooms, or the timelapse plays, its land is drawn
+   without the soft inner bands and the town-edge pass (the two slowest parts
+   of the overlay); once it comes to rest it is drawn once in full. */
+const GLOBE_SETTLE_MS = 160;
 
 /* --- where things are ----------------------------------------------------- */
 /* Which world the ball is, and how blocks wrap onto it. Earth uses the
@@ -6298,6 +6304,13 @@ function globeFrame(){
   } else { globe.vLat = globe.vLon = 0; }
 
   const gl = globe.gl;
+  const viewKey = globe.lat + '|' + globe.lon + '|' + globe.dist + '|' + globe.w + '|' + globe.h;
+  const now = performance.now();
+  if (viewKey !== globe.viewKey){ globe.viewKey = viewKey; globe.movedAt = now; }
+  const moving = now - globe.movedAt < GLOBE_SETTLE_MS;
+  globe.quick = !globe.recording && (moving || (hist.on && hist.playing));
+  clearTimeout(globe.settleTimer);
+  if (moving && !globe.recording) globe.settleTimer = setTimeout(globeRequestDraw, GLOBE_SETTLE_MS + 20);
   globeCheckCalib();
   const M = globeMatrix();
   const V = globeView(M);
@@ -7516,6 +7529,7 @@ function setMapProjection(mode, at){
         map.setView(CoordUtils.mcToLatLng(x, z), globeZoomForDist(globe.dist), { animate: false });
       }
       map.invalidateSize();
+      [hist.layer, liveBorders.layer].forEach(l => { if (l && l._stale && l._map) l.redraw(); });
     }
   }
   try { localStorage.setItem('map-projection', mapProjection); } catch (_e) {}
@@ -8246,8 +8260,9 @@ function histLayer(ctx, alpha, draw){
   ctx.restore();
 }
 /* list: [style, fill path, line path or null, size in px] per nation. */
-function histPaintLand(ctx, list, k, towns){
-  const { band, edge } = histLineWidths(k);
+function histPaintLand(ctx, list, k, towns, quick){
+  const { edge } = histLineWidths(k);
+  const band = quick ? 0 : histLineWidths(k).band;
   histLayer(ctx, HIST_FILL_ALPHA, (c) => {
     for (const [st, fp] of list){ c.fillStyle = st.fill; c.fill(fp, 'evenodd'); }
     if (band) for (const [st, fp, lp, size] of list){
@@ -8269,7 +8284,7 @@ function histPaintLand(ctx, list, k, towns){
       c.globalCompositeOperation = 'destination-out';
       towns.forEach((p) => c.fill(p, 'evenodd'));
       c.globalCompositeOperation = 'source-over';
-      histTownEdges(c, list, towns, edge);
+      if (!quick) histTownEdges(c, list, towns, edge);
     }
   });
 }
@@ -8546,6 +8561,9 @@ if (typeof L !== 'undefined' && L.Layer && L.Layer.extend){
       const map = this._map, c = this._c;
       if (!map || !c) return;
       cancelAnimationFrame(this._raf); this._raf = 0;
+      // Hidden under the globe: painted when the flat map is shown again.
+      if (globe.on){ this._stale = true; return; }
+      this._stale = false;
       const size = map.getSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
       const px = Math.round(size.x * 0.12), py = Math.round(size.y * 0.12);
       const w = size.x + px * 2, h = size.y + py * 2, W = Math.round(w * dpr), H = Math.round(h * dpr);
@@ -8801,7 +8819,7 @@ function globeDrawHistory(ctx, V, part, frame, opts){
     }
   }
   ctx.save();
-  if (terr) histPaintLand(ctx, list, k, groups);
+  if (terr) histPaintLand(ctx, list, k, groups, globe.quick);
   histPaintTowns(ctx, looks, k);
   ctx.restore();
   if (o.towns !== false) histPaintDots(ctx, f, (x, z) => { const p = globeProject(V.M, globeVecOfBlock(x, z)); return p ? [p[0], p[1]] : null; }, k);
@@ -9361,7 +9379,7 @@ function histPlay(on){
       if (hist.pos >= hist.index.length - 1){ histPlay(false); return; }
       histGo(hist.pos + 1);
     }, 30);
-  }
+  } else globeRequestDraw();          // paused: the day in full detail
   histBarUpdate();
 }
 

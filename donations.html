@@ -6,135 +6,120 @@
 <title>Donations · Ethiopia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Karla:wght@400;500;600&family=Martian+Mono:wght@400;600&family=Noto+Serif+Ethiopic:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/legacy.css?v=1">
+<link rel="stylesheet" href="assets/legacy-bridge.css?v=1">
 <style>
-/* --- person picker -------------------------------------------------------
-   Replaces typing a Discord snowflake by hand. A mistyped ID does not fail —
-   it silently attributes the gold to nobody, which is the worst kind of
-   wrong, so the only way to set one now is to choose a real person.
-   ------------------------------------------------------------------------- */
-.picker{ position:absolute; top:100%; left:0; right:0; z-index:20;
+.legacy.legacy .picker{position:absolute; top:100%; left:0; right:0; z-index:20;
   background:var(--ink-raised); border:1px solid var(--rule); border-radius:var(--r-md);
-  margin-top:.2rem; max-height:16rem; overflow-y:auto; display:none; }
-.picker.on{ display:block; }
-.picker .row{ padding:.45rem .6rem; cursor:pointer; border-bottom:1px solid var(--rule-soft); }
-.picker .row:last-child{ border-bottom:none; }
-.picker .row:hover, .picker .row.sel{ background:var(--ink); }
-.picker .nm{ color:var(--text); font-weight:600; font-size:.84rem; }
-.picker .sub{ font-family:var(--data); font-size:.6rem; color:var(--text-low); }
-.picker .warn{ color:var(--gold); }
-.picker .none{ padding:.6rem; color:var(--text-low); font-size:.8rem; text-align:center; }
-.picked{ font-family:var(--data); font-size:.62rem; color:var(--green); margin-top:.25rem;
-  min-height:.9rem; }
-.picked .clear{ color:var(--text-low); cursor:pointer; margin-left:.35rem; }
-.picked .clear:hover{ color:var(--red); }
-
-.back{ display:inline-block; font-family:var(--data); font-size:var(--step--1);
-  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none; }
-.back:hover{ color:var(--gold); }
-.topbar{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.6rem; }
-.topbar .spacer{ margin-left:auto; }
-.masthead{ border-bottom:1px solid var(--rule); padding-bottom:1.2rem; margin-bottom:1.4rem; }
-.masthead h1{ font-size:var(--step-3); letter-spacing:-.03em; }
-/* Was tracked-out mono caps — the commonest tell of a generated page, and it
-   sat under every heading on the site. A subtitle is a phrase, so it is set
-   like one: the display face, italic, in gold. */
-.masthead .sub{ font-family:var(--display); font-weight:400; font-style:italic;
-  font-size:var(--step-1); letter-spacing:-.01em; color:var(--gold); margin:.35rem 0 0; }
-.masthead p{ color:var(--text-mid); margin:.9rem 0 0; max-width:36rem; }
-
-.stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.7rem; margin-bottom:1.6rem; }
-.stat{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.85rem 1rem; }
-.stat .n{ font-family:var(--data); font-weight:600; font-size:var(--step-1);
-  font-variant-numeric:tabular-nums; display:block; letter-spacing:-.02em; }
-.stat .k{ font-family:var(--data); font-size:.66rem; letter-spacing:.06em;
-  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem; }
-.stat.g{ --accent:var(--green); } .stat.g .n{ color:var(--green); }
-.stat.w{ --accent:var(--red); } .stat.w .n{ color:var(--red); }
-
-.section-head{ position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
-  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 1rem; }
-/* The flag as a section marker, matching the home page. Repeating the three
-   bands here means the identity does structural work on every page instead of
-   living only in the left edge. */
-.section-head::after{ content:''; position:absolute; left:0; bottom:-1px;
+  margin-top:.2rem; max-height:16rem; overflow-y:auto; display:none;}
+.legacy.legacy .picker.on{display:block;}
+.legacy.legacy .picker .row{padding:.45rem .6rem; cursor:pointer; border-bottom:1px solid var(--rule-soft);}
+.legacy.legacy .picker .row:last-child{border-bottom:none;}
+.legacy.legacy .picker .row:hover, .legacy.legacy .picker .row.sel{background:var(--ink);}
+.legacy.legacy .picker .nm{color:var(--text); font-weight:600; font-size:.84rem;}
+.legacy.legacy .picker .sub{font-family:var(--data); font-size:.6rem; color:var(--text-low);}
+.legacy.legacy .picker .warn{color:var(--gold);}
+.legacy.legacy .picker .none{padding:.6rem; color:var(--text-low); font-size:.8rem; text-align:center;}
+.legacy.legacy .picked{font-family:var(--data); font-size:.62rem; color:var(--green); margin-top:.25rem;
+  min-height:.9rem;}
+.legacy.legacy .picked .clear{color:var(--text-low); cursor:pointer; margin-left:.35rem;}
+.legacy.legacy .picked .clear:hover{color:var(--red);}
+.legacy.legacy .back{display:inline-block; font-family:var(--data); font-size:var(--step--1);
+  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none;}
+.legacy.legacy .back:hover{color:var(--gold);}
+.legacy.legacy .topbar{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.6rem;}
+.legacy.legacy .topbar .spacer{margin-left:auto;}
+.legacy.legacy .masthead{border-bottom:1px solid var(--rule); padding-bottom:1.2rem; margin-bottom:1.4rem;}
+.legacy.legacy .masthead h1{font-size:var(--step-3); letter-spacing:-.03em;}
+.legacy.legacy .masthead .sub{font-family:var(--display); font-weight:400; font-style:italic;
+  font-size:var(--step-1); letter-spacing:-.01em; color:var(--gold); margin:.35rem 0 0;}
+.legacy.legacy .masthead p{color:var(--text-mid); margin:.9rem 0 0; max-width:36rem;}
+.legacy.legacy .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.7rem; margin-bottom:1.6rem;}
+.legacy.legacy .stat{background:var(--ink-raised); border:1px solid var(--rule);
+  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.85rem 1rem;}
+.legacy.legacy .stat .n{font-family:var(--data); font-weight:600; font-size:var(--step-1);
+  font-variant-numeric:tabular-nums; display:block; letter-spacing:-.02em;}
+.legacy.legacy .stat .k{font-family:var(--data); font-size:.66rem; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem;}
+.legacy.legacy .stat.g{--accent:var(--green);}
+.legacy.legacy .stat.g .n{color:var(--green);}
+.legacy.legacy .stat.w{--accent:var(--red);}
+.legacy.legacy .stat.w .n{color:var(--red);}
+.legacy.legacy .section-head{position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
+  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 1rem;}
+.legacy.legacy .section-head::after{content:''; position:absolute; left:0; bottom:-1px;
   width:3.2rem; height:2px; background:linear-gradient(90deg,
-    var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%); }
-
-.section-head h2{ font-size:var(--step-2); }
-.section-head .meta{ margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-
-.board{ display:flex; flex-direction:column; gap:.45rem; }
-.d{ background:var(--ink-raised); border:1px solid var(--rule); border-radius:var(--r-md);
-  padding:.75rem .9rem; }
-.d.top1{ border-color:var(--gold); border-left:3px solid var(--gold); }
-.d.top2{ border-left:3px solid #c7ccd1; }
-.d.top3{ border-left:3px solid #b0762f; }
-.d.open{ border-color:var(--gold); }
-.d-head{ display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; cursor:pointer; }
-.rank{ font-family:var(--data); font-weight:600; font-size:.95rem; color:var(--text-low);
-  min-width:1.9rem; font-variant-numeric:tabular-nums; }
-.d.top1 .rank{ color:var(--gold); }
-.face{ width:30px; height:30px; border-radius:var(--r-sm); image-rendering:pixelated;
-  background:var(--ink-high); flex:none; }
-.who{ font-family:var(--display); font-weight:600; font-size:var(--step-0); }
-.who.unnamed{ color:var(--text-low); font-style:italic; }
-.gifts{ font-family:var(--data); font-size:.62rem; letter-spacing:.05em; text-transform:uppercase;
-  color:var(--text-low); border:1px solid var(--rule); border-radius:var(--r-sm); padding:.1rem .35rem; }
-.amount{ margin-left:auto; font-family:var(--data); font-weight:600; font-size:var(--step-1);
-  font-variant-numeric:tabular-nums; color:var(--green); white-space:nowrap; }
-.d-body{ margin-top:.8rem; padding-top:.8rem; border-top:1px solid var(--rule); }
-.hrow{ display:flex; align-items:baseline; gap:.7rem; padding:.45rem .1rem;
-  border-bottom:1px solid var(--rule-soft); font-family:var(--data); font-size:.72rem; flex-wrap:wrap; }
-.hrow:last-child{ border-bottom:none; }
-.hrow .hnote{ color:var(--text-mid); flex:1 1 10rem; }
-.hrow .hwhen{ color:var(--text-low); font-size:.66rem; white-space:nowrap; }
-.hrow .hamt{ margin-left:auto; color:var(--green); font-variant-numeric:tabular-nums; font-weight:600; }
-.hrow .hacts{ display:flex; gap:.3rem; }
-.hrow .btn{ padding:.2rem .45rem; font-size:.62rem; }
-
-.loose{ display:flex; align-items:center; gap:.7rem; padding:.6rem .8rem; flex-wrap:wrap;
+    var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%);}
+.legacy.legacy .section-head h2{font-size:var(--step-2);}
+.legacy.legacy .section-head .meta{margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
+.legacy.legacy .board{display:flex; flex-direction:column; gap:.45rem;}
+.legacy.legacy .d{background:var(--ink-raised); border:1px solid var(--rule); border-radius:var(--r-md);
+  padding:.75rem .9rem;}
+.legacy.legacy .d.top1{border-color:var(--gold); border-left:3px solid var(--gold);}
+.legacy.legacy .d.top2{border-left:3px solid #c7ccd1;}
+.legacy.legacy .d.top3{border-left:3px solid #b0762f;}
+.legacy.legacy .d.open{border-color:var(--gold);}
+.legacy.legacy .d-head{display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; cursor:pointer;}
+.legacy.legacy .rank{font-family:var(--data); font-weight:600; font-size:.95rem; color:var(--text-low);
+  min-width:1.9rem; font-variant-numeric:tabular-nums;}
+.legacy.legacy .d.top1 .rank{color:var(--gold);}
+.legacy.legacy .face{width:30px; height:30px; border-radius:var(--r-sm); image-rendering:pixelated;
+  background:var(--ink-high); flex:none;}
+.legacy.legacy .who{font-family:var(--display); font-weight:600; font-size:var(--step-0);}
+.legacy.legacy .who.unnamed{color:var(--text-low); font-style:italic;}
+.legacy.legacy .gifts{font-family:var(--data); font-size:.62rem; letter-spacing:.05em; text-transform:uppercase;
+  color:var(--text-low); border:1px solid var(--rule); border-radius:var(--r-sm); padding:.1rem .35rem;}
+.legacy.legacy .amount{margin-left:auto; font-family:var(--data); font-weight:600; font-size:var(--step-1);
+  font-variant-numeric:tabular-nums; color:var(--green); white-space:nowrap;}
+.legacy.legacy .d-body{margin-top:.8rem; padding-top:.8rem; border-top:1px solid var(--rule);}
+.legacy.legacy .hrow{display:flex; align-items:baseline; gap:.7rem; padding:.45rem .1rem;
+  border-bottom:1px solid var(--rule-soft); font-family:var(--data); font-size:.72rem; flex-wrap:wrap;}
+.legacy.legacy .hrow:last-child{border-bottom:none;}
+.legacy.legacy .hrow .hnote{color:var(--text-mid); flex:1 1 10rem;}
+.legacy.legacy .hrow .hwhen{color:var(--text-low); font-size:.66rem; white-space:nowrap;}
+.legacy.legacy .hrow .hamt{margin-left:auto; color:var(--green); font-variant-numeric:tabular-nums; font-weight:600;}
+.legacy.legacy .hrow .hacts{display:flex; gap:.3rem;}
+.legacy.legacy .hrow .btn{padding:.2rem .45rem; font-size:.62rem;}
+.legacy.legacy .loose{display:flex; align-items:center; gap:.7rem; padding:.6rem .8rem; flex-wrap:wrap;
   background:var(--ink-raised); border:1px solid var(--rule); border-left:3px solid var(--gold);
-  border-radius:var(--r-md); margin-bottom:.4rem; }
-.loose .lamt{ font-family:var(--data); font-weight:600; color:var(--gold);
-  font-variant-numeric:tabular-nums; }
-.loose .lnote{ font-family:var(--data); font-size:.7rem; color:var(--text-mid); flex:1 1 8rem; }
-.loose .lwhen{ font-family:var(--data); font-size:.64rem; color:var(--text-low); }
-
-.admin{ margin-top:2.2rem; border:1px dashed var(--rule); border-radius:var(--r-md);
-  padding:1.1rem 1.2rem; background:var(--ink-raised); }
-.admin h2{ font-size:var(--step-1); margin-bottom:.2rem; }
-.admin .hint{ color:var(--text-low); font-size:var(--step--1); margin:0 0 1rem; }
-.fields{ display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-end; }
-.f{ display:flex; flex-direction:column; gap:.25rem; }
-.f label{ font-family:var(--data); font-size:.64rem; color:var(--text-low); letter-spacing:.05em; }
-.f input{ background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:var(--r-sm); padding:.42rem .55rem; font-family:var(--data); font-size:.78rem; min-width:9rem; }
-.f input:focus{ border-color:var(--gold); }
-.msg{ font-family:var(--data); font-size:var(--step--1); margin-top:.7rem; min-height:1.2em; }
-.msg.ok{ color:var(--green); } .msg.err{ color:var(--red); }
-.empty{ border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem; text-align:center;
-  color:var(--text-mid); font-size:var(--step--1); }
-footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
+  border-radius:var(--r-md); margin-bottom:.4rem;}
+.legacy.legacy .loose .lamt{font-family:var(--data); font-weight:600; color:var(--gold);
+  font-variant-numeric:tabular-nums;}
+.legacy.legacy .loose .lnote{font-family:var(--data); font-size:.7rem; color:var(--text-mid); flex:1 1 8rem;}
+.legacy.legacy .loose .lwhen{font-family:var(--data); font-size:.64rem; color:var(--text-low);}
+.legacy.legacy .admin{margin-top:2.2rem; border:1px dashed var(--rule); border-radius:var(--r-md);
+  padding:1.1rem 1.2rem; background:var(--ink-raised);}
+.legacy.legacy .admin h2{font-size:var(--step-1); margin-bottom:.2rem;}
+.legacy.legacy .admin .hint{color:var(--text-low); font-size:var(--step--1); margin:0 0 1rem;}
+.legacy.legacy .fields{display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-end;}
+.legacy.legacy .f{display:flex; flex-direction:column; gap:.25rem;}
+.legacy.legacy .f label{font-family:var(--data); font-size:.64rem; color:var(--text-low); letter-spacing:.05em;}
+.legacy.legacy .f input{background:var(--ink); color:var(--text); border:1px solid var(--rule);
+  border-radius:var(--r-sm); padding:.42rem .55rem; font-family:var(--data); font-size:.78rem; min-width:9rem;}
+.legacy.legacy .f input:focus{border-color:var(--gold);}
+.legacy.legacy .msg{font-family:var(--data); font-size:var(--step--1); margin-top:.7rem; min-height:1.2em;}
+.legacy.legacy .msg.ok{color:var(--green);}
+.legacy.legacy .msg.err{color:var(--red);}
+.legacy.legacy .empty{border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem; text-align:center;
+  color:var(--text-mid); font-size:var(--step--1);}
+.legacy.legacy footer{margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
-  font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
+  font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
 </style>
 </head>
 <body>
-<div class="flag-edge" aria-hidden="true"></div>
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="index.html">&#8592; <span data-en="Ecosystem" data-am="ሥርዓት">Ecosystem</span></a>
-    <span class="spacer"></span>
-    <div class="lang" role="group" aria-label="Language">
-      <button class="btn" type="button" data-set-lang="en" aria-pressed="true">EN</button>
-      <button class="btn" type="button" data-set-lang="am" aria-pressed="false" lang="am">አማርኛ</button>
-    </div>
-    <span id="authSlot"></span>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a href="index.html" data-en="Home" data-am="መነሻ">Home</a> · <span data-en="Donations" data-am="ልገሳዎች">Donations</span></span>
+    <div class="me"><span id="authSlot"></span></div>
   </div>
+<div class="page legacy" id="legacy" data-art="money" style="--hero-ic:var(--ic-money)">
 
   <header class="masthead">
     <h1 data-slot="title" data-en="Donations" data-am="ልገሳዎች">Donations</h1>
@@ -166,8 +151,7 @@ footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
         <span class="meta" id="lMeta"></span>
       </div>
       <p class="empty" style="text-align:left;margin-bottom:.7rem">
-        Gold that arrived in the treasury without anyone recorded as having given it.
-        A treasurer can credit each one to whoever it came from.
+        Gold that came in with no name on it. Credit it to whoever sent it.
       </p>
       <div id="looseList"></div>
     </div>
@@ -175,10 +159,7 @@ footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
     <section class="admin" id="adminPanel" hidden>
       <h2 data-en="Record a donation" data-am="ልገሳ መዝግብ">Record a donation</h2>
       <p class="hint">
-        This adds the gold to the ledger as well, so use it for a donation that has
-        not been booked yet. If it is already in the treasury, credit it from the
-        list above instead — that way the amount comes from the ledger and cannot
-        be wrong.
+        For gold not in the treasury yet. If it already arrived, credit it from the list above.
       </p>
       <div class="fields">
         <div class="f" style="position:relative"><label for="aSearch">Donor</label>
@@ -199,6 +180,8 @@ footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   </div>
 
   <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
+</div>
+</main>
 </div>
 
 <script>
@@ -305,8 +288,7 @@ async function loadHistory(donorId){
       b.addEventListener('click', async function(e){
         e.stopPropagation();
         if (!confirm('Remove this donation from the record?\n\n' +
-          'The gold stays in the treasury — this only removes who it was credited to, ' +
-          'and the deposit returns to the uncredited list.')) return;
+          'The gold stays in the treasury. The deposit goes back to the list with no donor.')) return;
         try {
           await api('/api/admin/donations?id=' + b.dataset.del, { method:'DELETE' });
           load();
@@ -398,7 +380,7 @@ function setPicked(p){
     ? esc(p.mcName || p.discordName) + ' · ' + esc(p.discordId) +
       ' <span class="clear" id="aClear">clear</span>'
     : '<span style="color:var(--gold)">' + esc(p.mcName) +
-      ' has never signed in — this will be recorded by name only</span>' +
+      ' hasn\'t signed in yet, so it\'s saved by name</span>' +
       ' <span class="clear" id="aClear">clear</span>';
   var c = $('aClear');
   if (c) c.addEventListener('click', function(){
@@ -489,14 +471,14 @@ function wirePicker(){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn" type="button" id="signout">' +
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' +
       esc(me.discordName || 'Signed in') + ' \u00b7 ' + esc(me.tier) + '</button>';
     $('signout').addEventListener('click', async function(){
       try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
       location.reload();
     });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API + '/api/auth/login?redirect=' +
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
       encodeURIComponent('/donations.html') + '">Sign in with Discord</a>';
   }
 }
@@ -512,8 +494,7 @@ function fatal(err){
   var box = document.createElement('p');
   box.className = 'empty';
   box.style.cssText = 'color:var(--red);border-color:var(--red-dim);text-align:left';
-  box.textContent = 'This page failed to load: ' + msg +
-    '. If it mentions a missing element, the deployed copy of this page is out of date.';
+  box.textContent = 'Something went wrong: ' + msg;
   host.innerHTML = '';
   host.appendChild(box);
   try { console.error('[page]', err); } catch (e) {}
@@ -554,6 +535,7 @@ async function load(){
 load().catch(fatal);
 </script>
 <script src="assets/pagetext.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
 </body>
 </html>
 

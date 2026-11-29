@@ -1,0 +1,90 @@
+/* ===========================================================================
+   Look B: same layout, less Spotify. Active when <html data-look="b">.
+   Flush frame with hairline borders instead of floating black panels, the
+   flag's gold as the action colour (the map's original dark-and-gold), a thin
+   flag stripe instead of the green wash, squarer controls, Instrument Sans.
+   =========================================================================== */
+html[data-look="b"]{
+  --bg:#0b0e0d; --surface:#0f1311; --surface-2:#141a17; --surface-3:#1c2420; --hover:rgba(255,255,255,.04);
+  --line:#26302b; --line-soft:#1b2320;
+  --text:#eef1ef; --text-2:#a7b0ab; --text-3:#717b76;
+  --gold:#f2c94c; --gold-hi:#ffd866;
+  --radius:0; --radius-sm:6px;
+  --font:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --nav-w:240px;
+}
+html[data-look="b"] body{ background:var(--surface); }
+html[data-look="b"] .app{ gap:0; padding:0; }
+html[data-look="b"] .nav{ gap:0; background:var(--bg); border-right:1px solid var(--line); }
+html[data-look="b"] .nav-box{ background:none; border-radius:0; padding:.5rem .6rem; }
+html[data-look="b"] .nav-box + .nav-box{ border-top:1px solid var(--line); }
+html[data-look="b"] .brand{ padding:.8rem .6rem 1rem; }
+html[data-look="b"] .brand b{ font-weight:700; letter-spacing:0; }
+html[data-look="b"] .nav a.item{ font-weight:500; border-radius:6px; position:relative; padding:.5rem .7rem; }
+html[data-look="b"] .nav a.item[aria-current="page"]{ background:var(--surface-3); color:var(--text); font-weight:600; }
+html[data-look="b"] .nav a.item[aria-current="page"]::before{ content:''; position:absolute; left:-.6rem; top:.45rem; bottom:.45rem; width:3px; border-radius:0 3px 3px 0; background:var(--gold); }
+html[data-look="b"] .nav-label{ font-weight:600; text-transform:none; }
+html[data-look="b"] .nav-dept .sq{ background:none; color:var(--c); box-shadow:inset 0 0 0 1.5px var(--c); font-weight:700; width:32px; height:32px; }
+html[data-look="b"] .nav-dept b{ font-weight:600; }
+html[data-look="b"] .lang, html[data-look="b"] .lang button{ border-radius:6px; }
+html[data-look="b"] .lang button[aria-pressed="true"]{ background:var(--surface-3); color:var(--text); box-shadow:inset 0 0 0 1px var(--line); }
+
+html[data-look="b"] .main{ background:var(--surface); border-radius:0; }
+/* the green glow from look A stays; the flag stripe sits on top of the bar */
+html[data-look="b"] .top{ padding:.65rem 2rem; background:linear-gradient(90deg, #078930 0 33.4%, #fcdd09 33.4% 66.7%, #da121a 66.7%) top/100% 3px no-repeat; border-bottom:1px solid transparent; transition:background-color .2s, border-color .2s; }
+html[data-look="b"] .main.scrolled .top{ background-color:rgba(18,44,30,.96); border-bottom-color:var(--line); }
+html[data-look="b"] .page{ padding:.5rem 2rem 3rem; }
+
+html[data-look="b"] h1, html[data-look="b"] h2, html[data-look="b"] h3{ font-weight:700; letter-spacing:-.015em; }
+html[data-look="b"] .h-hero{ font-weight:700; letter-spacing:-.03em; }
+html[data-look="b"] .h-sec{ font-size:1.2rem; }
+html[data-look="b"] .sec-head{ margin:2.4rem 0 .8rem; }
+
+html[data-look="b"] .btn{ border-radius:8px; font-weight:600; }
+html[data-look="b"] .btn:hover{ transform:none; }
+html[data-look="b"] .btn-primary{ background:var(--gold); color:#1a1400; }
+html[data-look="b"] .btn-primary:hover{ background:var(--gold-hi); }
+html[data-look="b"] .btn-light{ background:var(--text); color:#0b0e0d; }
+html[data-look="b"] .btn-outline{ box-shadow:inset 0 0 0 1px #3d4b44; }
+html[data-look="b"] .btn-outline:hover{ box-shadow:inset 0 0 0 1px #4a5650; background:var(--hover); }
+html[data-look="b"] .chips{ gap:0; background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--line); border-radius:8px; padding:3px; width:max-content; max-width:100%; flex-wrap:wrap; }
+html[data-look="b"] .chip{ border-radius:6px; background:none; color:var(--text-2); font-weight:500; }
+html[data-look="b"] .chip:hover{ background:var(--hover); color:var(--text); }
+html[data-look="b"] .chip[aria-pressed="true"], html[data-look="b"] .chip.on{ background:var(--surface-3); color:var(--text); box-shadow:0 1px 0 rgba(0,0,0,.4), inset 0 0 0 1px #34403a; }
+html[data-look="b"] .hero .chips, html[data-look="b"] .chips:has(> .btn){ background:none; box-shadow:none; padding:0; gap:.5rem; }
+
+html[data-look="b"] .card, html[data-look="b"] .tile{ background:var(--surface-2); border:1px solid var(--line); border-radius:10px; }
+html[data-look="b"] a.card:hover, html[data-look="b"] .tile:hover{ background:var(--surface-3); border-color:#34403a; }
+html[data-look="b"] .stat{ display:flex; flex-direction:column; }
+html[data-look="b"] .stat .k{ order:-1; margin:0 0 .35rem; font-weight:500; font-size:.82rem; }
+html[data-look="b"] .stat .v{ font-weight:700; font-size:1.9rem; }
+html[data-look="b"] .stat.lead{ border-top:3px solid var(--gold); }
+html[data-look="b"] .stat.lead .v{ font-size:2.6rem; }
+html[data-look="b"] .stat .d{ border-radius:4px; align-self:flex-start; }
+html[data-look="b"] .tile .art{ aspect-ratio:auto; height:auto; background:none; display:block; margin-bottom:.5rem; }
+html[data-look="b"] .tile .art i{ display:block; width:22px; height:22px; background:var(--gold); }
+html[data-look="b"] .tile{ padding:1rem; }
+html[data-look="b"] .tile b{ font-weight:600; }
+html[data-look="b"] .chart .gl{ stroke:var(--line-soft); }
+html[data-look="b"] .chart .tip{ background:#1f2723; box-shadow:0 8px 20px rgba(0,0,0,.5), inset 0 0 0 1px var(--line); }
+html[data-look="b"] .avatar{ border-radius:8px; }
+
+@media (max-width: 860px){
+  html[data-look="b"] .nav{ background:none; border:0; }
+  html[data-look="b"] .top, html[data-look="b"] .page{ padding-left:1rem; padding-right:1rem; }
+  html[data-look="b"] .tabbar{ background:var(--bg); border-top:1px solid var(--line); }
+  html[data-look="b"] .tabbar a[aria-current="page"]{ color:var(--gold); }
+}
+
+/* page pieces */
+html[data-look="b"] .hero .emblem{ width:96px; height:96px; box-shadow:none; }
+html[data-look="b"] .dhead .sq, html[data-look="b"] .depts .sq{ background:none; color:var(--c); box-shadow:inset 0 0 0 2px var(--c); font-weight:700; }
+html[data-look="b"] .dhead .sq{ width:64px; height:64px; font-size:1.25rem; }
+html[data-look="b"] .pill{ border-radius:4px; font-weight:600; }
+html[data-look="b"] .pill.edit{ background:rgba(242,201,76,.14); color:var(--gold); }
+html[data-look="b"] .search{ border-radius:8px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); }
+html[data-look="b"] .st{ border-radius:4px; font-weight:600; }
+html[data-look="b"] .tag{ font-weight:600; }
+html[data-look="b"] .t th{ font-weight:500; }
+html[data-look="b"] .look button{ border-radius:6px; }
+html[data-look="b"] .hero{ align-items:center; }

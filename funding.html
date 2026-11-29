@@ -6,106 +6,100 @@
 <title>Funding · Ethiopia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Karla:wght@400;500;600&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/legacy.css?v=1">
+<link rel="stylesheet" href="assets/legacy-bridge.css?v=1">
 <style>
-.back{ display:inline-block; font-family:var(--data); font-size:var(--step--1);
-  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none; }
-.back:hover{ color:var(--gold); }
-.topbar{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem; }
-.topbar .spacer{ margin-left:auto; }
-.masthead{ border-bottom:1px solid var(--rule-soft); padding-bottom:1.2rem; margin-bottom:1.8rem; }
-.masthead h1{ font-size:var(--step-3); letter-spacing:-.03em; }
-/* Was tracked-out mono caps — the commonest tell of a generated page, and it
-   sat under every heading on the site. A subtitle is a phrase, so it is set
-   like one: the display face, italic, in gold. */
-.masthead .sub{ font-family:var(--display); font-weight:400; font-style:italic;
-  font-size:var(--step-1); letter-spacing:-.01em; color:var(--gold); margin:.35rem 0 0; }
-
-.explain{ background:var(--ink-raised); border:1px solid var(--rule);
+.legacy.legacy .back{display:inline-block; font-family:var(--data); font-size:var(--step--1);
+  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none;}
+.legacy.legacy .back:hover{color:var(--gold);}
+.legacy.legacy .topbar{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem;}
+.legacy.legacy .topbar .spacer{margin-left:auto;}
+.legacy.legacy .masthead{border-bottom:1px solid var(--rule-soft); padding-bottom:1.2rem; margin-bottom:1.8rem;}
+.legacy.legacy .masthead h1{font-size:var(--step-3); letter-spacing:-.03em;}
+.legacy.legacy .masthead .sub{font-family:var(--display); font-weight:400; font-style:italic;
+  font-size:var(--step-1); letter-spacing:-.01em; color:var(--gold); margin:.35rem 0 0;}
+.legacy.legacy .explain{background:var(--ink-raised); border:1px solid var(--rule);
   border-left:3px solid var(--gold); border-radius:var(--r-md); padding:.9rem 1.1rem;
-  margin-bottom:1.4rem; font-size:var(--step--1); color:var(--text-mid); }
-.explain b{ color:var(--text); }
-
-.stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.7rem; margin-bottom:1.4rem; }
-.stat{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.85rem 1rem; }
-.stat .n{ font-family:var(--data); font-weight:600; font-size:var(--step-1);
-  font-variant-numeric:tabular-nums; display:block; }
-.stat .k{ font-family:var(--data); font-size:.62rem; letter-spacing:.06em;
-  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem; }
-.stat.wait{ --accent:var(--gold); } .stat.wait .n{ color:var(--gold); }
-.stat.ok{ --accent:var(--green); } .stat.ok .n{ color:var(--green); }
-.stat.bad{ --accent:var(--red); } .stat.bad .n{ color:var(--red); }
-
-.section-head{ position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
-  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 .9rem; }
-/* The flag as a section marker, matching the home page. Repeating the three
-   bands here means the identity does structural work on every page instead of
-   living only in the left edge. */
-.section-head::after{ content:''; position:absolute; left:0; bottom:-1px;
+  margin-bottom:1.4rem; font-size:var(--step--1); color:var(--text-mid);}
+.legacy.legacy .explain b{color:var(--text);}
+.legacy.legacy .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.7rem; margin-bottom:1.4rem;}
+.legacy.legacy .stat{background:var(--ink-raised); border:1px solid var(--rule);
+  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.85rem 1rem;}
+.legacy.legacy .stat .n{font-family:var(--data); font-weight:600; font-size:var(--step-1);
+  font-variant-numeric:tabular-nums; display:block;}
+.legacy.legacy .stat .k{font-family:var(--data); font-size:.62rem; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem;}
+.legacy.legacy .stat.wait{--accent:var(--gold);}
+.legacy.legacy .stat.wait .n{color:var(--gold);}
+.legacy.legacy .stat.ok{--accent:var(--green);}
+.legacy.legacy .stat.ok .n{color:var(--green);}
+.legacy.legacy .stat.bad{--accent:var(--red);}
+.legacy.legacy .stat.bad .n{color:var(--red);}
+.legacy.legacy .section-head{position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
+  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 .9rem;}
+.legacy.legacy .section-head::after{content:''; position:absolute; left:0; bottom:-1px;
   width:3.2rem; height:2px; background:linear-gradient(90deg,
-    var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%); }
-
-.section-head h2{ font-size:var(--step-1); }
-.section-head .meta{ margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-
-table{ width:100%; border-collapse:collapse; font-size:var(--step--1); }
-th{ font-family:var(--data); font-size:.62rem; letter-spacing:.06em; text-transform:uppercase;
+    var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%);}
+.legacy.legacy .section-head h2{font-size:var(--step-1);}
+.legacy.legacy .section-head .meta{margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
+.legacy.legacy table{width:100%; border-collapse:collapse; font-size:var(--step--1);}
+.legacy.legacy th{font-family:var(--data); font-size:.62rem; letter-spacing:.06em; text-transform:uppercase;
   color:var(--text-low); text-align:left; font-weight:400; padding:.45rem .5rem;
-  border-bottom:1px solid var(--rule); }
-td{ padding:.5rem .5rem; border-bottom:1px solid var(--rule-soft);
+  border-bottom:1px solid var(--rule);}
+.legacy.legacy td{padding:.5rem .5rem; border-bottom:1px solid var(--rule-soft);
   font-family:var(--data); font-size:.72rem; font-variant-numeric:tabular-nums;
-  vertical-align:top; }
-td.n{ text-align:right; }
-td.name{ color:var(--text); font-weight:600; font-family:var(--body); }
-
-.tag{ font-family:var(--data); font-size:.58rem; letter-spacing:.05em;
+  vertical-align:top;}
+.legacy.legacy td.n{text-align:right;}
+.legacy.legacy td.name{color:var(--text); font-weight:600; font-family:var(--body);}
+.legacy.legacy .tag{font-family:var(--data); font-size:.58rem; letter-spacing:.05em;
   text-transform:uppercase; padding:.14rem .4rem; border-radius:var(--r-sm);
-  border:1px solid currentColor; white-space:nowrap; }
-.t-pending{ color:var(--gold); } .t-approved{ color:var(--blue); }
-.t-paid{ color:var(--blue); } .t-fulfilled{ color:var(--green); }
-.t-missed{ color:var(--red); } .t-denied{ color:var(--text-low); }
-.t-cancelled{ color:var(--text-low); }
-
-.bar{ height:.32rem; background:var(--ink); border-radius:999px; overflow:hidden;
-  margin-top:.25rem; min-width:5rem; }
-.bar span{ display:block; height:100%; border-radius:999px; background:var(--green); }
-.bar span.short{ background:var(--red); }
-
-.acts{ display:flex; gap:.3rem; flex-wrap:wrap; }
-.acts button{ font-family:var(--data); font-size:.6rem; padding:.22rem .5rem;
+  border:1px solid currentColor; white-space:nowrap;}
+.legacy.legacy .t-pending{color:var(--gold);}
+.legacy.legacy .t-approved{color:var(--blue);}
+.legacy.legacy .t-paid{color:var(--blue);}
+.legacy.legacy .t-fulfilled{color:var(--green);}
+.legacy.legacy .t-missed{color:var(--red);}
+.legacy.legacy .t-denied{color:var(--text-low);}
+.legacy.legacy .t-cancelled{color:var(--text-low);}
+.legacy.legacy .bar{height:.32rem; background:var(--ink); border-radius:999px; overflow:hidden;
+  margin-top:.25rem; min-width:5rem;}
+.legacy.legacy .bar span{display:block; height:100%; border-radius:999px; background:var(--green);}
+.legacy.legacy .bar span.short{background:var(--red);}
+.legacy.legacy .acts{display:flex; gap:.3rem; flex-wrap:wrap;}
+.legacy.legacy .acts button{font-family:var(--data); font-size:.6rem; padding:.22rem .5rem;
   background:var(--ink); color:var(--text-low); border:1px solid var(--rule);
-  border-radius:var(--r-sm); cursor:pointer; }
-.acts button:hover{ border-color:var(--gold); color:var(--gold); }
-.acts button.go:hover{ border-color:var(--green); color:var(--green); }
-.acts button.no:hover{ border-color:var(--red); color:var(--red); }
-.acts button:disabled{ opacity:.4; cursor:default; }
-
-.tools{ display:flex; gap:.4rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.8rem; }
-.f{ display:flex; flex-direction:column; gap:.25rem; flex:1 1 8rem; }
-.f label{ font-family:var(--data); font-size:.62rem; color:var(--text-low); }
-.f input, .f select{ background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:var(--r-sm); padding:.42rem .55rem; font-family:var(--body); font-size:.84rem; width:100%; }
-.f input:focus, .f select:focus{ border-color:var(--gold); outline:none; }
-
-.empty{ border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem; text-align:center;
-  color:var(--text-mid); font-size:var(--step--1); }
-.note{ font-family:var(--data); font-size:.66rem; color:var(--text-low); margin:.5rem 0 0; }
-footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
+  border-radius:var(--r-sm); cursor:pointer;}
+.legacy.legacy .acts button:hover{border-color:var(--gold); color:var(--gold);}
+.legacy.legacy .acts button.go:hover{border-color:var(--green); color:var(--green);}
+.legacy.legacy .acts button.no:hover{border-color:var(--red); color:var(--red);}
+.legacy.legacy .acts button:disabled{opacity:.4; cursor:default;}
+.legacy.legacy .tools{display:flex; gap:.4rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.8rem;}
+.legacy.legacy .f{display:flex; flex-direction:column; gap:.25rem; flex:1 1 8rem;}
+.legacy.legacy .f label{font-family:var(--data); font-size:.62rem; color:var(--text-low);}
+.legacy.legacy .f input, .legacy.legacy .f select{background:var(--ink); color:var(--text); border:1px solid var(--rule);
+  border-radius:var(--r-sm); padding:.42rem .55rem; font-family:var(--body); font-size:.84rem; width:100%;}
+.legacy.legacy .f input:focus, .legacy.legacy .f select:focus{border-color:var(--gold); outline:none;}
+.legacy.legacy .empty{border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem; text-align:center;
+  color:var(--text-mid); font-size:var(--step--1);}
+.legacy.legacy .note{font-family:var(--data); font-size:.66rem; color:var(--text-low); margin:.5rem 0 0;}
+.legacy.legacy footer{margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
-  font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
+  font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
 </style>
 </head>
 <body>
-<div class="flag-edge" aria-hidden="true"></div>
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="admin.html">&#8592; Admin</a>
-    <span class="spacer"></span>
-    <span id="authSlot"></span>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a href="index.html" data-en="Home" data-am="መነሻ">Home</a> · <span data-en="Funding" data-am="ድጋፍ">Funding</span></span>
+    <div class="me"><span id="authSlot"></span></div>
   </div>
+<div class="page legacy" id="legacy" data-art="money" style="--hero-ic:var(--ic-money)">
 
   <header class="masthead">
     <h1 data-slot="title">Funding</h1>
@@ -116,8 +110,11 @@ footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
 
   <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
 </div>
+</main>
+</div>
 
 <script src="assets/session.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
 <script>
 'use strict';
 var API = 'https://earthmc-ethiopia-proxy.ethiopianempire2.workers.dev';
@@ -158,7 +155,7 @@ function fatal(err){
   var p = document.createElement('p');
   p.className = 'empty';
   p.style.cssText = 'color:var(--red);border-color:var(--red-dim);text-align:left';
-  p.textContent = 'This page failed to load: ' + ((err && err.message) || err);
+  p.textContent = 'Something went wrong: ' + ((err && err.message) || err);
   host.appendChild(p);
   try { console.error('[funding]', err); } catch (e) {}
 }
@@ -200,7 +197,7 @@ function grantRow(g){
     if (g.chunks_gained_live == null){
       progress = '<div>' + num(g.expected_chunks) + ' chunks due' +
         remaining(left, false) +
-        '<div class="note">no sweep since this was approved</div></div>';
+        '<div class="note">not checked since approval</div></div>';
     } else {
       /* Floored at zero. A town that unclaims during a grant would otherwise
          show a negative and the bar would read as having gone backwards past
@@ -312,17 +309,10 @@ function render(){
     return t.active && !t.blacklisted && t.available; }).length;
 
   var out = '<div class="explain">' +
-    'The nation funds one thing: <b>town chunks</b>. One rate and one cadence apply to ' +
-    'every town — currently <b>' + gold(settings.weeklyRate) + ' a week, drawn every ' +
-    settings.weeksPerRequest + ' week' + (settings.weeksPerRequest === 1 ? '' : 's') +
-    '</b>, so a grant is ' + gold(settings.amount) + ' and buys ' + settings.chunks +
-    ' chunks at ' + chunkCost + 'g each.' +
-    '<br><br>A mayor asks with <code>/request</code>. The same cadence is also the ' +
-    'wait — a town funded today may ask again in ' + settings.weeksPerRequest +
-    ' week' + (settings.weeksPerRequest === 1 ? '' : 's') + '.' +
-    '<br><br>Whether the chunks were actually claimed is not taken on trust: the daily ' +
-    'sweep records every town\'s chunk count, so the check is a subtraction. A town that ' +
-    'takes gold and does not expand cannot ask again until a treasurer clears it.' +
+    'Towns get <b>' + gold(settings.amount) + '</b> for ' + settings.chunks + ' chunks (' + chunkCost + 'g each), ' +
+    'once every ' + settings.weeksPerRequest + ' week' + (settings.weeksPerRequest === 1 ? '' : 's') + '. ' +
+    'Mayors ask with <code>/request</code>. ' +
+    'If the chunks aren\'t claimed, the town can\'t ask again until a treasurer clears it.' +
     '</div>';
 
   out += '<div class="stats">' +
@@ -337,7 +327,7 @@ function render(){
     '</div>';
 
   out += '<div class="section-head"><h2>Requests</h2>' +
-    '<span class="meta">' + (canManage ? 'approve, pay and clear here' : 'read only') + '</span></div>' +
+    '<span class="meta">' + (canManage ? '' : 'View only') + '</span></div>' +
     '<div class="tools"><div class="f" style="flex:0 0 11rem">' +
       '<label for="st">Show</label><select id="st">' +
       ['', 'pending', 'approved', 'paid', 'fulfilled', 'missed', 'denied'].map(function(v){
@@ -366,8 +356,7 @@ function render(){
       '<th style="text-align:right">Paid out</th><th style="text-align:right">Chunks now</th>' +
       (canManage ? '<th></th>' : '') +
       '</tr></thead><tbody>' + list.map(townRow).join('') + '</tbody></table>'
-    : '<p class="empty">No Ethiopian towns have been swept yet — this fills in ' +
-      'after the next town sweep.</p>';
+    : '<p class="empty">No towns yet.</p>';
 
   $('body').innerHTML = out;
   wire();
@@ -526,14 +515,14 @@ function ethiopiaProfileChip(me){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn" type="button" id="signout">' +
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' +
       ethiopiaProfileChip(me) + '</button>';
     $('signout').addEventListener('click', async function(){
       try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
       location.reload();
     });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API + '/api/auth/login?redirect=' +
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
       encodeURIComponent('/funding.html') + '">Sign in with Discord</a>';
   }
 }

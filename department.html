@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- First script on the page, on purpose: it must wrap fetch before anything else. -->
+<script src="assets/session.js?v=2"></script>
+<title>Department · Ethiopia</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+
+<style>
+  .dhead{ display:flex; align-items:center; gap:1.1rem; padding:1.4rem 0 .4rem; }
+  .dhead .sq{ width:76px; height:76px; border-radius:10px; flex:none; display:grid; place-items:center; font-weight:800; font-size:1.5rem; color:#000; background:var(--c); box-shadow:0 14px 30px rgba(0,0,0,.4); }
+  .dhead .kicker{ font-weight:700; font-size:.85rem; color:var(--text-2); }
+  .dhead h1{ font-size:clamp(2rem, 4vw, 3rem); line-height:1.05; letter-spacing:-.03em; margin:.1rem 0 0; }
+  .pill{ display:inline-block; letter-spacing:0; line-height:1.4; font-size:.75rem; font-weight:700; padding:.15rem .6rem; border-radius:999px; background:rgba(255,255,255,.1); color:var(--text-2); margin-left:.4rem; vertical-align:.35em; }
+  .pill.edit{ background:rgba(31,160,85,.18); color:var(--green-hi); }
+  .figs{ margin-top:1.4rem; grid-template-columns:1.3fr 1fr 1fr 1fr; }
+  .stat .v.warn{ color:#ffb347; } .stat .v.bad{ color:#ff7a7e; }
+  .two{ display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:12px; }
+  .two .card{ padding:1.1rem 1.2rem 1rem; }
+  .card .head{ display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:.7rem; }
+  .tools{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:.6rem; }
+  .search{ background:var(--surface-3); border:0; border-radius:999px; color:var(--text); padding:.45rem .95rem; font:inherit; font-size:.88rem; min-width:220px; }
+  .search::placeholder{ color:var(--text-3); }
+  table.t{ width:100%; border-collapse:collapse; font-size:.9rem; }
+  .t th{ text-align:left; font-weight:600; color:var(--text-3); font-size:.78rem; padding:.5rem .7rem; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .t th.n, .t td.n{ text-align:right; font-variant-numeric:tabular-nums; }
+  .t td{ padding:.6rem .7rem; border-bottom:1px solid var(--line-soft); vertical-align:top; }
+  .t tbody tr:hover{ background:var(--hover); }
+  .t td b{ font-weight:700; } .t td .sub{ display:block; color:var(--text-3); font-size:.78rem; }
+  .falls{ font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .falls.f1{ color:#ff7a7e; } .falls.f2{ color:#ffb347; } .falls.f3{ color:var(--yellow); } .falls.f4{ color:var(--text-2); }
+  .tag{ display:inline-block; font-size:.72rem; font-weight:700; padding:.05rem .45rem; border-radius:4px; background:rgba(229,72,77,.16); color:#ff9a9d; margin-left:.35rem; }
+  .st{ display:inline-block; font-size:.75rem; font-weight:700; padding:.1rem .55rem; border-radius:999px; background:rgba(255,255,255,.08); color:var(--text-2); }
+  .st.contacted{ background:rgba(59,123,224,.2); color:#9cc0ff; } .st.watching{ background:rgba(252,221,9,.15); color:var(--yellow); } .st.handled{ background:rgba(31,160,85,.18); color:var(--green-hi); }
+  .note-text{ display:block; color:var(--text-2); font-size:.8rem; margin-top:.2rem; max-width:22rem; overflow-wrap:anywhere; }
+  .linkbtn{ background:none; border:0; padding:0; color:var(--text-2); font-weight:700; font-size:.8rem; cursor:pointer; text-decoration:underline; }
+  .linkbtn:hover{ color:var(--text); }
+  .editor{ display:grid; gap:.5rem; padding:.6rem 0 .2rem; max-width:24rem; }
+  .editor select, .editor textarea{ background:var(--surface-3); color:var(--text); border:0; border-radius:6px; padding:.45rem .6rem; font:inherit; font-size:.85rem; }
+  .editor textarea{ min-height:3.6rem; resize:vertical; }
+  .editor .row-btns{ display:flex; gap:.5rem; }
+  .empty{ padding:1.2rem .7rem; color:var(--text-3); }
+  .more{ margin-top:.6rem; }
+  .soon{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); }
+  .soon .card b{ display:block; margin-bottom:.2rem; }
+  .depts{ grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); margin-top:1.2rem; }
+  .depts a{ display:flex; align-items:center; gap:.8rem; text-decoration:none; }
+  .depts .sq{ width:48px; height:48px; border-radius:8px; display:grid; place-items:center; font-weight:800; color:#000; background:var(--c); flex:none; }
+  .el-now{ margin-top:1.2rem; border-left:4px solid #2bc0c0; } .el-now-top{ display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; } .el-now-top b{ font-size:1.15rem; } .el-now p{ margin-top:.35rem; }
+  .stat .v.warn{ color:#ffb347; }
+  .add-cand{ max-width:none; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr); align-items:end; }
+  .add-cand > button, .add-cand > span{ grid-column:1 / -1; }
+  .reg-bar{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:.2rem .3rem .4rem; }
+  .table-wrap{ overflow-x:auto; }
+  .t td.choices{ min-width:12rem; } .choice{ display:block; font-size:.84rem; }
+  @media (max-width: 860px){ .add-cand{ grid-template-columns:minmax(0,1fr); } }
+  footer{ margin-top:3rem; color:var(--text-3); font-size:.8rem; }
+  @media (max-width: 1000px){ .figs{ grid-template-columns:repeat(2, minmax(0,1fr)); } .two{ grid-template-columns:minmax(0,1fr); } }
+  @media (max-width: 860px){
+    .dhead .sq{ width:56px; height:56px; font-size:1.1rem; }
+    .search{ min-width:0; width:100%; }
+    .t .hide-sm{ display:none; }
+    .linkbtn{ display:block; margin:.35rem 0 0 !important; white-space:nowrap; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" id="nav" aria-label="Site"></nav>
+
+  <main class="main" id="main">
+    <div class="top">
+      <span class="crumbs" id="crumbs">Departments</span>
+      <div class="me" id="meSlot"></div>
+    </div>
+
+    <div class="page" id="page">
+      <p class="muted" id="loading" style="padding:2rem 0">Loading…</p>
+    </div>
+  </main>
+</div>
+
+<!-- One template per view. Everything filled in from the API goes in with
+     textContent, never as HTML. -->
+<template id="tpl-home">
+  <section class="dhead">
+    <div class="sq" style="--c:#1fa055">HA</div>
+    <div>
+      <span class="kicker">Department</span>
+      <h1>Home Affairs <span class="pill" id="accessPill"></span></h1>
+    </div>
+  </section>
+
+  <div class="grid figs">
+    <div class="card stat lead"><span class="v" id="f-week">—</span><span class="k">towns fall this week</span></div>
+    <div class="card stat"><span class="v" id="f-fortnight">—</span><span class="k">fall within 2 weeks</span></div>
+    <div class="card stat"><span class="v" id="f-over">—</span><span class="k">overclaimed</span></div>
+    <div class="card stat"><span class="v" id="f-towns">—</span><span class="k">towns in the nation</span></div>
+  </div>
+  <p class="small muted" id="swept" style="margin:.6rem 0 0"></p>
+
+  <div class="sec-head"><h2 class="h-sec">Towns at risk</h2></div>
+  <div class="card" style="padding:.9rem .6rem .6rem">
+    <div class="tools" style="padding:0 .5rem">
+      <div class="chips" role="group" aria-label="Show">
+        <button class="chip" type="button" data-f="14" aria-pressed="true">Within 2 weeks</button>
+        <button class="chip" type="button" data-f="7" aria-pressed="false">This week</button>
+        <button class="chip" type="button" data-f="over" aria-pressed="false">Overclaimed</button>
+        <button class="chip" type="button" data-f="all" aria-pressed="false">All towns</button>
+      </div>
+      <input class="search" id="q" type="search" placeholder="Find a town or mayor" aria-label="Find a town or mayor">
+    </div>
+    <div style="overflow-x:auto">
+      <table class="t">
+        <thead><tr>
+          <th>Town</th><th class="n">Falls in</th><th class="n hide-sm">Residents</th><th class="n hide-sm">Chunks</th><th>Follow-up</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="none" hidden>No towns match.</p>
+    <div class="more" id="moreWrap" hidden style="padding:0 .5rem"><button class="btn btn-outline btn-sm" type="button" id="more">Show more</button></div>
+  </div>
+
+  <div class="sec-head"><h2 class="h-sec">Outlook</h2></div>
+  <div class="two">
+    <div class="card">
+      <div class="head"><b>When towns fall</b><span class="small muted">towns per week, next 6 weeks</span></div>
+      <div id="fallChart"></div>
+    </div>
+    <div class="card">
+      <div class="head"><b>Follow-up on towns at risk</b><span class="small muted">within 2 weeks</span></div>
+      <div id="noteChart" style="display:grid;justify-items:center"></div>
+    </div>
+  </div>
+
+  <div class="sec-head"><h2 class="h-sec">Recent follow-ups</h2></div>
+  <div class="card" style="padding:.4rem .4rem"><div class="rows" id="log"></div></div>
+</template>
+
+<template id="tpl-electoral">
+  <section class="dhead">
+    <div class="sq" style="--c:#2bc0c0">EL</div>
+    <div>
+      <span class="kicker">Department</span>
+      <h1>Electoral Office <span class="pill" id="accessPill"></span></h1>
+    </div>
+  </section>
+  <div id="elBody"><p class="muted">Loading…</p></div>
+</template>
+
+<template id="tpl-soon">
+  <section class="dhead">
+    <div class="sq" id="sSq">—</div>
+    <div>
+      <span class="kicker">Department</span>
+      <h1><span id="sName"></span> <span class="pill" id="sPill"></span></h1>
+    </div>
+  </section>
+  <p class="muted" style="max-width:38rem;margin-top:1rem" id="sIntro"></p>
+  <div class="sec-head"><h2 class="h-sec">Planned for this workspace</h2></div>
+  <div class="soon" id="sList"></div>
+</template>
+
+<template id="tpl-list">
+  <section class="dhead" style="padding-bottom:0">
+    <div>
+      <span class="kicker">Government</span>
+      <h1>Your departments</h1>
+    </div>
+  </section>
+  <div class="grid depts" id="dList"></div>
+  <p class="muted" id="dNone" hidden style="margin-top:1rem">You are not in a department. Department access comes from your Discord roles.</p>
+</template>
+
+<script src="assets/shell.js?v=1"></script>
+<script>
+'use strict';
+var PROXY = ETH.PROXY, page = document.getElementById('page');
+
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function mount(id){ page.textContent = ''; page.appendChild($(id).content.cloneNode(true)); }
+function message(title, body, action){
+  page.textContent = '';
+  var box = el('section', 'dhead'); var d = el('div'); d.appendChild(el('h1', '', title)); box.appendChild(d); page.appendChild(box);
+  var p = el('p', 'muted', body); p.style.maxWidth = '36rem'; page.appendChild(p);
+  if (action) page.appendChild(action);
+}
+
+/* What each workspace that is not built yet will hold, so members know. */
+var PLANNED = {
+  internal: ['Citizenship requests and who handles them', 'New citizens per week, as a chart', 'Inactive citizens to check in with'],
+  infrastructure: ['Projects and their progress', 'Planned builds on the map', 'Materials pledged and used'],
+  treasury: ['Income and spending by month', 'Who owes what', 'Town bank totals over time'],
+  state: ['Relations with each nation', 'Treaties and when they renew', 'Foreign visitors by month'],
+  defense: ['War readiness by town', 'Who can be called on', 'Past conflicts and outcomes'],
+  electoral: ['Elections, candidates and turnout', 'Turnout over time, as a chart', 'Vote share per election, as pie charts'],
+  house: ['Bills: proposed, passed and failed', 'Bills passed per month, as a chart', 'Attendance and votes cast per Representative'],
+};
+
+ETH.ready.then(function(me){
+  $('loading') && $('loading').remove();
+  var key = new URLSearchParams(location.search).get('d');
+  var mine = (me && Array.isArray(me.departments)) ? me.departments : [];
+
+  if (!me || !me.signedIn){
+    var a = el('a', 'btn btn-light', 'Sign in with Discord');
+    a.href = PROXY + '/api/auth/login?redirect=' + encodeURIComponent('/department.html' + location.search);
+    return message('Departments', 'Department workspaces are for government members. Sign in to see yours.', a);
+  }
+  if (!key){
+    $('crumbs').textContent = 'Departments';
+    mount('tpl-list');
+    if (!mine.length) $('dNone').hidden = false;
+    mine.forEach(function(d){
+      var info = ETH.DEPTS[d.key]; if (!info) return;
+      var a = el('a', 'card'); a.href = 'department.html?d=' + encodeURIComponent(d.key);
+      var sq = el('span', 'sq', info.short); sq.style.setProperty('--c', info.color);
+      var t = el('span'); t.appendChild(el('b', '', info.en)); t.appendChild(el('span', 'small muted', d.access === 'edit' ? ' · can make changes' : ' · view only'));
+      a.appendChild(sq); a.appendChild(t); $('dList').appendChild(a);
+    });
+    return;
+  }
+  var info = ETH.DEPTS[key], access = mine.filter(function(d){ return d.key === key; })[0];
+  if (!info) return message('Not found', 'There is no department with that name.');
+  $('crumbs').textContent = 'Departments · ' + info.en;
+  document.title = info.en + ' · Ethiopia';
+  if (!access) return message(info.en, 'This workspace is for members of ' + info.en + '. If you should have access, ask the department\'s Secretary for the role on Discord.');
+
+  if (key === 'home') return home(access.access);
+  if (key === 'electoral') return electoral(access.access);
+
+  mount('tpl-soon');
+  $('sSq').textContent = info.short; $('sSq').className = 'sq'; $('sSq').style.setProperty('--c', info.color);
+  $('sName').textContent = info.en;
+  $('sPill').textContent = access.access === 'edit' ? 'Can make changes' : 'View only';
+  if (access.access === 'edit') $('sPill').classList.add('edit');
+  $('sIntro').textContent = 'This workspace is still being built. Home Affairs is the first one; this one follows.';
+  (PLANNED[key] || []).forEach(function(t){ var c = el('div', 'card'); c.appendChild(el('b', '', t)); $('sList').appendChild(c); });
+});
+
+/* ---------------- Home Affairs ---------------- */
+var STATUS = { none:'Not started', contacted:'Mayor contacted', watching:'Watching', handled:'Handled' };
+
+function fallClass(d){ return d == null ? 'f4' : d <= 3 ? 'f1' : d <= 7 ? 'f2' : d <= 14 ? 'f3' : 'f4'; }
+function fallText(d){
+  if (d == null) return 'unknown';
+  if (d <= 0) return 'due now';
+  if (d < 1) return 'under a day';
+  var n = Math.floor(d); return n + (n === 1 ? ' day' : ' days');
+}
+function ago(iso){
+  var m = (Date.now() - Date.parse(iso)) / 60000; if (!isFinite(m)) return '';
+  if (m < 60) return Math.max(1, Math.round(m)) + ' min ago';
+  if (m < 1440) return Math.round(m / 60) + ' h ago';
+  return Math.round(m / 1440) + ' days ago';
+}
+
+async function home(access){
+  mount('tpl-home');
+  var canEdit = access === 'edit';
+  $('accessPill').textContent = canEdit ? 'Can make changes' : 'View only';
+  if (canEdit) $('accessPill').classList.add('edit');
+
+  var data;
+  try {
+    var r = await fetch(PROXY + '/api/dept/home/towns', { credentials:'include' });
+    if (r.status === 403 || r.status === 401) return message('Home Affairs', 'Discord no longer shows you in Home Affairs, so this workspace is closed to you. If that is wrong, ask the Secretary.');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    data = await r.json();
+  } catch (e) {
+    return message('Home Affairs', 'The town list could not be loaded right now. Try again in a minute.');
+  }
+  canEdit = data.access === 'edit';   // the server's answer wins
+  var towns = data.towns || [];
+
+  /* figures */
+  function count(f){ return towns.filter(f).length; }
+  $('f-week').textContent = count(function(t){ return t.fallsInDays != null && t.fallsInDays <= 7; });
+  $('f-fortnight').textContent = count(function(t){ return t.fallsInDays != null && t.fallsInDays <= 14; });
+  $('f-over').textContent = count(function(t){ return t.overclaimed; });
+  $('f-towns').textContent = towns.length;
+  if (+$('f-week').textContent > 0) $('f-week').classList.add('bad');
+  if (+$('f-over').textContent > 0) $('f-over').classList.add('warn');
+  if (data.sweptAt) $('swept').textContent = 'Towns updated ' + ago(data.sweptAt) + '. A town falls 42 days after its mayor last logs in.';
+
+  /* table */
+  var filter = '14', query = '', shown = 25;
+  function matches(t){
+    if (filter === 'over' && !t.overclaimed) return false;
+    if (filter === '7' && !(t.fallsInDays != null && t.fallsInDays <= 7)) return false;
+    if (filter === '14' && !(t.fallsInDays != null && t.fallsInDays <= 14)) return false;
+    if (query){ var q = query.toLowerCase(); if ((t.name || '').toLowerCase().indexOf(q) < 0 && (t.mayor || '').toLowerCase().indexOf(q) < 0) return false; }
+    return true;
+  }
+  function sorted(list){
+    return list.slice().sort(function(a, b){
+      var x = a.fallsInDays == null ? 1e9 : a.fallsInDays, y = b.fallsInDays == null ? 1e9 : b.fallsInDays; return x - y;
+    });
+  }
+  function followCell(t){
+    var td = el('td');
+    var st = (t.note && t.note.status) || 'none';
+    td.appendChild(el('span', 'st ' + st, STATUS[st] || st));
+    if (t.note && t.note.text) td.appendChild(el('span', 'note-text', t.note.text));
+    if (t.note && t.note.by) td.appendChild(el('span', 'sub', (t.note.by || '') + ' · ' + ago(t.note.at)));
+    if (canEdit){
+      var b = el('button', 'linkbtn', t.note ? 'Update' : 'Add follow-up'); b.type = 'button'; b.style.marginLeft = '.5rem';
+      b.addEventListener('click', function(){ openEditor(td, t); });
+      td.appendChild(b);
+    }
+    return td;
+  }
+  function openEditor(td, t){
+    if (td.querySelector('.editor')) return;
+    var f = el('form', 'editor');
+    var sel = el('select'); sel.setAttribute('aria-label', 'Status');
+    Object.keys(STATUS).forEach(function(k){ var o = el('option', '', STATUS[k]); o.value = k; if (t.note && t.note.status === k) o.selected = true; sel.appendChild(o); });
+    var ta = el('textarea'); ta.maxLength = 500; ta.placeholder = 'What was done, or what to do next'; ta.value = (t.note && t.note.text) || ''; ta.setAttribute('aria-label', 'Note');
+    var btns = el('div', 'row-btns');
+    var save = el('button', 'btn btn-primary btn-sm', 'Save'); save.type = 'submit';
+    var cancel = el('button', 'btn btn-outline btn-sm', 'Cancel'); cancel.type = 'button';
+    var err = el('span', 'small', ''); err.style.color = '#ff9a9d';
+    btns.appendChild(save); btns.appendChild(cancel);
+    f.appendChild(sel); f.appendChild(ta); f.appendChild(btns); f.appendChild(err);
+    cancel.addEventListener('click', function(){ f.remove(); });
+    f.addEventListener('submit', async function(ev){
+      ev.preventDefault(); save.disabled = true; err.textContent = '';
+      try {
+        var r = await fetch(PROXY + '/api/dept/home/notes', { method:'POST', credentials:'include', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ town:t.name, status:sel.value, note:ta.value }) });
+        var j = await r.json().catch(function(){ return {}; });
+        if (!r.ok) throw new Error(j.detail || 'Could not save (HTTP ' + r.status + ').');
+        t.note = j.note; render(); drawNotes(); addLog(t.name, j.note, true);
+      } catch (e) { err.textContent = e.message; save.disabled = false; }
+    });
+    td.appendChild(f); sel.focus();
+  }
+  function render(){
+    var list = sorted(towns.filter(matches)), body = $('rows'); body.textContent = '';
+    list.slice(0, shown).forEach(function(t){
+      var tr = el('tr');
+      var c1 = el('td'); var b = el('b', '', t.name); c1.appendChild(b);
+      if (t.overclaimed) c1.appendChild(el('span', 'tag', 'Overclaimed'));
+      c1.appendChild(el('span', 'sub', 'Mayor ' + (t.mayor || 'unknown')));
+      var c2 = el('td', 'n'); c2.appendChild(el('span', 'falls ' + fallClass(t.fallsInDays), fallText(t.fallsInDays)));
+      tr.appendChild(c1); tr.appendChild(c2);
+      tr.appendChild(el('td', 'n hide-sm', ETH.fmt(t.residents)));
+      tr.appendChild(el('td', 'n hide-sm', ETH.fmt(t.chunks) + (t.maxChunks ? ' / ' + ETH.fmt(t.maxChunks) : '')));
+      tr.appendChild(followCell(t));
+      body.appendChild(tr);
+    });
+    $('none').hidden = list.length > 0;
+    $('moreWrap').hidden = list.length <= shown;
+  }
+  document.querySelectorAll('[data-f]').forEach(function(b){
+    b.addEventListener('click', function(){
+      filter = b.getAttribute('data-f'); shown = 25;
+      document.querySelectorAll('[data-f]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      render();
+    });
+  });
+  $('q').addEventListener('input', function(){ query = this.value.trim(); shown = 25; render(); });
+  $('more').addEventListener('click', function(){ shown += 50; render(); });
+  render();
+
+  /* charts */
+  var weeks = [0,0,0,0,0,0];
+  towns.forEach(function(t){ if (t.fallsInDays == null) return; var w = Math.floor(Math.max(t.fallsInDays, 0) / 7); if (w < 6) weeks[w]++; });
+  var WCOL = ['#e5484d','#ff8a3d','#fcdd09','#7a7a7a','#7a7a7a','#7a7a7a'];
+  ETH.bars($('fallChart'), weeks.map(function(v, i){ return { name: i === 0 ? 'This week' : i === 1 ? 'Next week' : 'In ' + i + ' weeks', value:v, color:WCOL[i] }; }), { unit:' towns' });
+  function drawNotes(){
+    var risk = towns.filter(function(t){ return t.fallsInDays != null && t.fallsInDays <= 14; });
+    var by = { none:0, contacted:0, watching:0, handled:0 };
+    risk.forEach(function(t){ by[(t.note && t.note.status) || 'none']++; });
+    ETH.donut($('noteChart'), [
+      { name:'Handled', value:by.handled, color:'#1fa055' },
+      { name:'Mayor contacted', value:by.contacted, color:'#3b7be0' },
+      { name:'Watching', value:by.watching, color:'#fcdd09' },
+      { name:'Not started', value:by.none, color:'#555' },
+    ], { caption:'towns at risk', size:200 });
+  }
+  drawNotes();
+
+  /* log */
+  function addLog(name, n, first){
+    var row = el('div', 'row');
+    var a = el('div'); a.appendChild(el('b', '', name)); a.appendChild(el('span', 'sub', (STATUS[n.status] || n.status) + (n.text ? ' · ' + n.text : '')));
+    row.appendChild(a); row.appendChild(el('span', 'small muted', (n.by || '') + ' · ' + ago(n.at)));
+    var log = $('log'); var empty = log.querySelector('.empty'); if (empty) empty.remove();
+    if (first) log.insertBefore(row, log.firstChild); else log.appendChild(row);
+  }
+  try {
+    var r2 = await fetch(PROXY + '/api/dept/home/notes', { credentials:'include' });
+    var j2 = r2.ok ? await r2.json() : { notes:[] };
+    (j2.notes || []).slice(0, 15).forEach(function(n){ addLog(n.town_name, { status:n.status, text:n.note, by:n.by_name, at:n.at }); });
+  } catch (e) { /* the log is optional */ }
+  if (!$('log').children.length) $('log').appendChild(el('p', 'empty', canEdit ? 'Nothing logged yet. Use Add follow-up on a town to start.' : 'Nothing logged yet.'));
+}
+
+/* ---------------- Electoral Office ----------------
+   Everything here goes through the Worker's existing election routes. Calling
+   an election, deciding candidacies and reading turnout are refused there to
+   anyone but the Electoral Secretary (and Managers), whatever this page shows. */
+function api(path, opts){
+  return fetch(PROXY + path, Object.assign({ credentials:'include' }, opts || {})).then(async function(r){
+    var j = await r.json().catch(function(){ return {}; });
+    if (!r.ok){ var e = new Error(j.detail || j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+    return j;
+  });
+}
+function post(path, body){ return api(path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) }); }
+function fmtWhen(iso){ if (!iso) return 'not set'; var d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString([], { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); }
+function until(iso){
+  if (!iso) return ''; var ms = Date.parse(iso) - Date.now(); if (!isFinite(ms)) return '';
+  if (ms <= 0) return 'due now';
+  var h = Math.floor(ms / 3600000), d = Math.floor(h / 24);
+  return d >= 1 ? 'in ' + d + (d === 1 ? ' day' : ' days') + (h % 24 ? ' ' + (h % 24) + ' h' : '') : 'in ' + Math.max(1, h) + ' h';
+}
+var PHASE = { draft:'Called, not yet open', nominations:'Nominations open', voting:'Voting open', closed:'Closed' };
+
+async function electoral(access){
+  mount('tpl-electoral');
+  $('accessPill').textContent = access === 'edit' ? 'Can make changes' : 'View only';
+  if (access === 'edit') $('accessPill').classList.add('edit');
+  var host = $('elBody'); host.textContent = '';
+  var list;
+  try { list = await api('/api/elections'); } catch (e) { host.appendChild(el('p', 'muted', 'Elections could not be loaded: ' + e.message)); return; }
+  var all = list.elections || [];
+  var cur = all.filter(function(e){ return e.status !== 'closed'; })[0];
+
+  if (!cur){
+    var card = el('div', 'card'); card.style.marginTop = '1.2rem';
+    card.appendChild(el('h3', '', 'No election is running'));
+    card.appendChild(el('p', '', all.length ? 'Last election: ' + all[0].name + '.' : 'No elections yet.'));
+    host.appendChild(card);
+    if (access === 'edit') host.appendChild(callForm());
+    pastChart(host, all);
+    var lastClosed = all.filter(function(x){ return x.status === 'closed'; })[0];
+    if (lastClosed) await registerBlock(host, lastClosed.id, 'closed', lastClosed.name);
+    return;
+  }
+
+  var det = null, stats = null;
+  try { det = await api('/api/elections/detail?id=' + cur.id); } catch (e) {}
+  try { stats = await api('/api/elections/stats?id=' + cur.id); } catch (e) { stats = null; }
+  var e = (det && det.election) || cur;
+
+  /* where it stands */
+  var next = e.status === 'draft' ? ['Nominations open', e.nominations_open_at] : e.status === 'nominations' ? ['Voting opens', e.opens_at] : e.status === 'voting' ? ['Voting closes', e.closes_at] : null;
+  var head = el('div', 'card el-now');
+  var h = el('div', 'el-now-top'); h.appendChild(el('b', '', e.name)); h.appendChild(el('span', 'st ' + (e.status === 'voting' ? 'handled' : e.status === 'nominations' ? 'watching' : ''), PHASE[e.status] || e.status));
+  head.appendChild(h);
+  if (next) head.appendChild(el('p', '', next[0] + ' ' + fmtWhen(next[1]) + (next[1] ? ' (' + until(next[1]) + ')' : ' · set a date, or advance it by hand')));
+  if (access === 'edit' && e.status !== 'closed') head.appendChild(advanceRow(e));
+  host.appendChild(head);
+
+  var cands = (det && det.candidates) || [];
+  var pending = cands.filter(function(c){ return !c.withdrawn_at && c.status === 'applied'; });
+  var approved = cands.filter(function(c){ return !c.withdrawn_at && c.status === 'approved'; });
+  var figs = el('div', 'grid figs');
+  function fig(v, k, cls){ var c = el('div', 'card stat'); var vv = el('span', 'v' + (cls ? ' ' + cls : ''), v); c.appendChild(vv); c.appendChild(el('span', 'k', k)); figs.appendChild(c); }
+  if (stats){ fig(stats.turnout + '%', 'turnout · ' + ETH.fmt(stats.ballots) + ' of ' + ETH.fmt(stats.electorate)); }
+  else fig(ETH.fmt(cur.ballots || 0), 'ballots cast');
+  fig(String(pending.length), 'applications to decide', pending.length ? 'warn' : '');
+  fig(String(approved.length), 'candidates on the ballot');
+  if (stats) fig(String(stats.emptyContests), 'contests with no candidate', stats.emptyContests ? 'bad' : '');
+  host.appendChild(figs);
+
+  /* applications */
+  host.appendChild(secHead('Applications', pending.length ? pending.length + ' waiting' : 'none waiting'));
+  var box = el('div', 'card'); box.style.padding = '.4rem';
+  var rows = el('div', 'rows'); box.appendChild(rows);
+  var contestTitle = {}; ((det && det.contests) || []).forEach(function(c){ contestTitle[c.id] = c.title; });
+  if (!pending.length) rows.appendChild(el('p', 'empty', e.status === 'nominations' ? 'No applications are waiting.' : 'Applications open with nominations.'));
+  pending.forEach(function(c){
+    var row = el('div', 'row');
+    var a = el('div'); a.appendChild(el('b', '', c.player_name)); a.appendChild(el('span', 'sub', (contestTitle[c.contest_id] || 'Contest') + (c.party ? ' · ' + c.party : '') + (c.statement ? ' · “' + c.statement + '”' : '')));
+    row.appendChild(a);
+    if (access === 'edit'){
+      var btns = el('div', 'row-btns'); btns.style.display = 'flex'; btns.style.gap = '.4rem';
+      [['approved', 'Approve', 'btn-primary'], ['rejected', 'Reject', 'btn-outline']].forEach(function(d){
+        var b = el('button', 'btn btn-sm ' + d[2], d[1]); b.type = 'button';
+        b.addEventListener('click', async function(){
+          b.disabled = true;
+          try { await post('/api/elections/decide', { id:c.id, decision:d[0] }); row.remove(); }
+          catch (err){ b.disabled = false; alertRow(row, err.message); }
+        });
+        btns.appendChild(b);
+      });
+      row.appendChild(btns);
+    }
+    rows.appendChild(row);
+  });
+  host.appendChild(box);
+  if (access === 'edit' && (e.status === 'draft' || e.status === 'nominations')) host.appendChild(addCandidateForm((det && det.contests) || [], e));
+
+  /* contests that need candidates */
+  if (stats && (stats.emptyContests || stats.uncontestedSeats)){
+    host.appendChild(secHead('Contests to watch', 'before nominations close'));
+    var cw = el('div', 'card'); cw.style.padding = '.4rem'; var cr = el('div', 'rows'); cw.appendChild(cr);
+    stats.contests.filter(function(c){ return c.empty || c.uncontested; }).forEach(function(c){
+      var row = el('div', 'row'); var a = el('div'); a.appendChild(el('b', '', c.title)); a.appendChild(el('span', 'sub', c.seats + (c.seats === 1 ? ' seat' : ' seats')));
+      row.appendChild(a); row.appendChild(el('span', 'st ' + (c.empty ? '' : 'watching'), c.empty ? 'No candidates' : 'Uncontested'));
+      cr.appendChild(row);
+    });
+    host.appendChild(cw);
+  }
+
+  /* turnout */
+  if (stats && stats.byRegion && stats.byRegion.length){
+    host.appendChild(secHead('Turnout by region', 'share of eligible citizens who have voted'));
+    var two = el('div', 'two');
+    var c1 = el('div', 'card'); var t1 = el('div'); c1.appendChild(t1); two.appendChild(c1);
+    var c2 = el('div', 'card'); c2.appendChild(el('div', 'head')).appendChild(el('b', '', 'Ballots by hour since voting opened')); var t2 = el('div'); c2.appendChild(t2); two.appendChild(c2);
+    host.appendChild(two);
+    ETH.bars(t1, stats.byRegion.map(function(r){ return { name: r.name + ' · ' + r.ballots + '/' + r.eligible, value: r.turnout, color: r.turnout >= 50 ? '#1fa055' : r.turnout >= 25 ? '#f2c94c' : '#e5484d' }; }), { unit:'%' });
+    var hours = stats.byHour || [];
+    if (hours.length){
+      var maxH = hours[hours.length - 1].hour, vals = [];
+      for (var i = 0; i <= maxH; i++) vals.push(0);
+      hours.forEach(function(x){ vals[x.hour] = x.ballots; });
+      ETH.line(t2, { labels: vals.map(function(_, i){ return i + 'h'; }), zero:true, series:[{ name:'Ballots', color:'#1fa055', values: vals }] });
+    } else t2.appendChild(el('p', 'muted small', 'No ballots yet.'));
+  }
+
+  if (e.status === 'voting' || e.status === 'closed') await registerBlock(host, e.id, e.status);
+
+  if (access === 'edit') host.appendChild(await controlsCard(e));
+  var see = el('p', 'small muted'); see.style.marginTop = '1.2rem';
+  var a2 = el('a', '', 'See the ballot as citizens do'); a2.href = 'elections.html'; a2.style.color = 'var(--text)';
+  see.appendChild(a2); host.appendChild(see);
+  pastChart(host, all);
+}
+
+/* Moving the election on by hand. Each step also happens by itself on its date. */
+function advanceRow(e){
+  var next = { draft:'nominations', nominations:'voting', voting:'closed' }[e.status];
+  var label = { nominations:'Open nominations now', voting:'Open voting now', closed:'Close the election' }[next];
+  var row = el('div', 'el-advance'); row.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:1rem 0 0';
+  var b = el('button', 'btn btn-sm ' + (next === 'closed' ? 'btn-outline' : 'btn-primary'), label); b.type = 'button';
+  var msg = el('span', 'small'); row.appendChild(b); row.appendChild(msg);
+  b.addEventListener('click', async function(){
+    if (next === 'closed' && !confirm('Close ' + e.name + '?\n\nResults are published and nobody else can vote. This can\'t be undone.')) return;
+    b.disabled = true;
+    try { await post('/api/elections/status', { id:e.id, status:next }); electoral('edit'); }
+    catch (err){ msg.style.color = '#ff9a9d'; msg.textContent = err.message; b.disabled = false; }
+  });
+  return row;
+}
+
+/* Dates and the campaigning role, for the Electoral Secretary. */
+async function controlsCard(e){
+  var wrap = el('div', 'card'); wrap.style.marginTop = '12px';
+  wrap.appendChild(el('h3', '', 'Dates'));
+  var f = el('form', 'editor'); f.style.maxWidth = '40rem';
+  var css = 'background:var(--surface-3);color:var(--text);border:0;border-radius:6px;padding:.45rem .6rem;font:inherit;font-size:.86rem';
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function local(v){ if (!v) return ''; var d = new Date(v); if (isNaN(d)) return ''; return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function field(form, label, type, value){ var l = el('label', 'small muted', label); l.style.display = 'grid'; l.style.gap = '.25rem'; var i = el('input'); i.type = type; i.value = value; i.style.cssText = css; l.appendChild(i); form.appendChild(l); return i; }
+  var n1 = field(f, 'Nominations open', 'datetime-local', local(e.nominations_open_at));
+  var n2 = field(f, 'Voting opens', 'datetime-local', local(e.opens_at));
+  var n3 = field(f, 'Voting closes', 'datetime-local', local(e.closes_at));
+  var b = el('button', 'btn btn-primary btn-sm', 'Save dates'); b.type = 'submit'; b.style.justifySelf = 'start';
+  var msg = el('span', 'small'); f.appendChild(b); f.appendChild(msg);
+  f.addEventListener('submit', async function(ev){
+    ev.preventDefault(); b.disabled = true; msg.textContent = '';
+    function iso(v){ return v ? new Date(v).toISOString() : null; }
+    try { await post('/api/elections/schedule', { id:e.id, nominationsOpenAt:iso(n1.value), opensAt:iso(n2.value), closesAt:iso(n3.value) });
+      msg.style.color = 'var(--green-hi)'; msg.textContent = 'Saved.'; }
+    catch (err){ msg.style.color = '#ff9a9d'; msg.textContent = err.message; }
+    b.disabled = false;
+  });
+  wrap.appendChild(f);
+  wrap.appendChild(el('p', 'small muted', 'Leave a date blank to do that step by hand.'));
+
+  var h = el('h3', '', 'Candidate role'); h.style.marginTop = '1.2rem'; wrap.appendChild(h);
+  var f2 = el('form', 'editor'); f2.style.maxWidth = '40rem';
+  var role = field(f2, 'Discord role ID', 'text', ''); role.inputMode = 'numeric'; role.pattern = '[0-9]{15,22}'; role.placeholder = 'Right-click the role, Copy ID';
+  var b2 = el('button', 'btn btn-outline btn-sm', 'Save role'); b2.type = 'submit'; b2.style.justifySelf = 'start';
+  var msg2 = el('span', 'small'); f2.appendChild(b2); f2.appendChild(msg2);
+  try { var cur = await post('/api/elections/settings', {}); role.value = cur.candidateRoleId || ''; } catch (_e) {}
+  f2.addEventListener('submit', async function(ev){
+    ev.preventDefault(); b2.disabled = true; msg2.textContent = '';
+    try { await post('/api/elections/settings', { candidateRoleId: role.value.trim() }); msg2.style.color = 'var(--green-hi)'; msg2.textContent = 'Saved.'; }
+    catch (err){ msg2.style.color = '#ff9a9d'; msg2.textContent = err.message; }
+    b2.disabled = false;
+  });
+  wrap.appendChild(f2);
+  wrap.appendChild(el('p', 'small muted', 'Approved candidates get this role. It comes off when voting opens.'));
+  return wrap;
+}
+
+function secHead(title, meta){ var d = el('div', 'sec-head'); d.appendChild(el('h2', 'h-sec', title)); if (meta) d.appendChild(el('span', 'small muted', meta)); return d; }
+function alertRow(row, msg){ var m = row.querySelector('.err') || row.appendChild(el('span', 'small err')); m.style.color = '#ff9a9d'; m.textContent = msg; }
+
+function pastChart(host, all){
+  var past = all.filter(function(e){ return e.status === 'closed'; }).slice(0, 8).reverse();
+  if (!past.length) return;
+  host.appendChild(secHead('Past elections', 'ballots cast'));
+  var c = el('div', 'card'); var t = el('div'); c.appendChild(t); host.appendChild(c);
+  ETH.bars(t, past.map(function(e){ return { name:e.name, value:Number(e.ballots) || 0, color:'#2bc0c0' }; }), { unit:' ballots' });
+}
+
+/* Adding a candidate by hand, for people who apply in Discord or in person.
+   The Worker still checks they are a resident and, for a House seat, that
+   they live in that region. */
+function addCandidateForm(contests, e){
+  var wrap = el('div', 'card'); wrap.style.marginTop = '12px';
+  wrap.appendChild(el('h3', '', 'Add a candidate'));
+  wrap.appendChild(el('p', '', 'For applications made in Discord or in person. The candidate goes straight onto the ballot, and the decision is recorded under your name.'));
+  var f = el('form', 'editor add-cand');
+  var css = 'background:var(--surface-3);color:var(--text);border:0;border-radius:6px;padding:.45rem .6rem;font:inherit;font-size:.86rem;min-width:0';
+  function lab(text, input){ var l = el('label', 'small muted', text); l.style.display = 'grid'; l.style.gap = '.25rem'; input.style.cssText = css; l.appendChild(input); f.appendChild(l); return input; }
+  var sel = document.createElement('select');
+  contests.forEach(function(c){ var o = el('option', '', c.title + (c.kind === 'house' && c.region ? '' : '')); o.value = c.id; sel.appendChild(o); });
+  lab('Contest', sel);
+  var nm = document.createElement('input'); nm.placeholder = 'Minecraft username'; nm.required = true; nm.maxLength = 16; nm.pattern = '[A-Za-z0-9_]{3,16}'; nm.autocomplete = 'off'; nm.spellcheck = false;
+  lab('Candidate', nm);
+  var party = document.createElement('input'); party.placeholder = 'Optional'; party.maxLength = 60;
+  lab('Party', party);
+  var st = document.createElement('input'); st.placeholder = 'Optional, shown on the ballot'; st.maxLength = 500;
+  lab('Statement', st);
+  var b = el('button', 'btn btn-primary btn-sm', 'Add to the ballot'); b.type = 'submit'; b.style.justifySelf = 'start';
+  var msg = el('span', 'small'); f.appendChild(b); f.appendChild(msg);
+  if (!contests.length){ b.disabled = true; msg.textContent = 'This election has no contests yet.'; }
+  f.addEventListener('submit', async function(ev){
+    ev.preventDefault(); b.disabled = true; msg.textContent = '';
+    try {
+      var r = await post('/api/elections/candidates/add', { contestId:Number(sel.value), player:nm.value.trim(), party:party.value.trim() || null, statement:st.value.trim() || null });
+      msg.style.color = 'var(--green-hi)';
+      msg.textContent = r.candidate.name + ' is on the ballot for ' + sel.options[sel.selectedIndex].textContent + '.' + (r.role && !r.role.ok && r.role.detail === 'candidate has not linked Discord' ? ' They have not linked Discord, so give them the candidate role by hand.' : '');
+      nm.value = ''; party.value = ''; st.value = ''; b.disabled = false;
+    } catch (err) { msg.style.color = '#ff9a9d'; msg.textContent = err.message; b.disabled = false; }
+  });
+  wrap.appendChild(f); return wrap;
+}
+
+/* The register of voters: who has voted and when, for every resident. The
+   Electoral Secretary also sees each person's choices; the Worker decides
+   that, not this page. */
+async function registerBlock(host, id, status, name){
+  var reg;
+  try { reg = await api('/api/elections/register?id=' + id); } catch (err) { return; }
+  var v = reg.voters || [];
+  var voted = v.filter(function(x){ return x.voted; });
+  var first = voted.filter(function(x){ return !x.pastVotes; }).length;
+  var never = v.filter(function(x){ return !x.voted && !x.pastVotes; }).length;
+  host.appendChild(secHead('Register of voters' + (name ? ' · ' + name : ''), voted.length + ' of ' + v.length + ' residents voted'));
+
+  var two = el('div', 'two');
+  var c1 = el('div', 'card'); c1.appendChild(el('div', 'head')).appendChild(el('b', '', 'Who voted'));
+  var t1 = el('div'); c1.appendChild(t1); two.appendChild(c1);
+  ETH.donut(t1, [
+    { name:'Voted before', value: voted.length - first, color:'#1fa055' },
+    { name:'First time', value: first, color:'#f2c94c' },
+    { name:'Did not vote', value: v.length - voted.length, color:'#3d4b44' },
+  ], { center: v.length ? Math.round(voted.length / v.length * 100) + '%' : '0%', sub:'turnout' });
+  var c2 = el('div', 'card'); c2.appendChild(el('div', 'head')).appendChild(el('b', '', 'Participation'));
+  var ul = el('div', 'rows'); c2.appendChild(ul);
+  [['Voted in this election', voted.length], ['Voting for the first time', first], ['Have never voted', never], ['Past elections on record', reg.pastElections]].forEach(function(r){
+    var row = el('div', 'row'); row.appendChild(el('span', '', r[0])); row.appendChild(el('b', '', ETH.fmt(r[1]))); ul.appendChild(row);
+  });
+  two.appendChild(c2); host.appendChild(two);
+
+  var card = el('div', 'card'); card.style.marginTop = '12px'; card.style.padding = '.6rem';
+  var bar = el('div', 'reg-bar');
+  var chips = el('div', 'chips'); var mode = 'all';
+  var q = document.createElement('input'); q.type = 'search'; q.placeholder = 'Search name or town'; q.className = 'search';
+  [['all', 'Everyone'], ['voted', 'Voted'], ['not', 'Not voted']].forEach(function(m){
+    var c = el('button', 'chip' + (m[0] === 'all' ? ' on' : ''), m[1]); c.type = 'button';
+    c.addEventListener('click', function(){ mode = m[0]; chips.querySelectorAll('.chip').forEach(function(x){ x.classList.toggle('on', x === c); }); draw(); });
+    chips.appendChild(c);
+  });
+  bar.appendChild(chips); bar.appendChild(q); card.appendChild(bar);
+  if (reg.choicesShown){
+    var note = el('p', 'small muted', 'You can see each person\'s choices because you hold the Electoral Secretary role. Each time this list is opened, it is logged.');
+    note.style.margin = '.5rem .3rem'; card.appendChild(note);
+  }
+  var wrapT = el('div', 'table-wrap'); var tbl = el('table', 't'); wrapT.appendChild(tbl); card.appendChild(wrapT);
+  var thead = el('thead'); var hr = el('tr');
+  ['Voter', 'Town', 'Region', 'Voted', 'Past votes'].concat(reg.choicesShown ? ['Choices'] : []).forEach(function(h){ hr.appendChild(el('th', '', h)); });
+  thead.appendChild(hr); tbl.appendChild(thead); var tb = el('tbody'); tbl.appendChild(tb);
+  var more = el('button', 'btn btn-outline btn-sm', 'Show more'); more.type = 'button'; more.style.margin = '.6rem .3rem 0'; card.appendChild(more);
+  var limit = 50;
+  more.addEventListener('click', function(){ limit += 100; draw(); });
+  q.addEventListener('input', function(){ limit = 50; draw(); });
+  function draw(){
+    var term = q.value.trim().toLowerCase();
+    var rows = v.filter(function(x){
+      if (mode === 'voted' && !x.voted) return false;
+      if (mode === 'not' && x.voted) return false;
+      return !term || String(x.name).toLowerCase().indexOf(term) >= 0 || String(x.town || '').toLowerCase().indexOf(term) >= 0;
+    });
+    tb.textContent = '';
+    rows.slice(0, limit).forEach(function(x){
+      var tr = el('tr');
+      tr.appendChild(el('td', '', x.name)); tr.appendChild(el('td', '', x.town || '—')); tr.appendChild(el('td', '', x.region || 'Unassigned'));
+      tr.appendChild(el('td', x.voted ? '' : 'muted', x.voted ? fmtWhen(x.castAt) : 'Not yet'));
+      tr.appendChild(el('td', '', String(x.pastVotes)));
+      if (reg.choicesShown){
+        var td = el('td', 'choices');
+        (x.choices || []).forEach(function(c){ var s = el('span', 'choice'); s.appendChild(el('span', 'muted', c.contest + ': ')); s.appendChild(document.createTextNode(c.candidate)); td.appendChild(s); });
+        if (!(x.choices || []).length) td.textContent = '—';
+        tr.appendChild(td);
+      }
+      tb.appendChild(tr);
+    });
+    if (!rows.length){ var tr = el('tr'); var td = el('td', 'muted', 'Nobody matches.'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); }
+    more.hidden = rows.length <= limit;
+  }
+  draw();
+  host.appendChild(card);
+}
+
+/* Calling an election: a name and three dates, with sensible defaults
+   (nominations from tomorrow for a week, then three days of voting). */
+function callForm(){
+  var wrap = el('div', 'card'); wrap.style.marginTop = '12px';
+  wrap.appendChild(el('h3', '', 'Call an election'));
+  wrap.appendChild(el('p', '', 'Every office and each region\'s House seats. Seat counts are fixed when you call it.'));
+  var f = el('form', 'editor'); f.style.maxWidth = '40rem';
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function local(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':00'; }
+  var base = new Date(); base.setDate(base.getDate() + 1); base.setHours(18, 0, 0, 0);
+  var d1 = new Date(base), d2 = new Date(base), d3 = new Date(base); d2.setDate(d2.getDate() + 7); d3.setDate(d3.getDate() + 10);
+  var monthName = d1.toLocaleString('en-GB', { month:'long', year:'numeric' });
+  function field(label, type, value){
+    var l = el('label', 'small muted', label); l.style.display = 'grid'; l.style.gap = '.25rem';
+    var i = el('input'); i.type = type; i.value = value; i.required = type !== 'datetime-local' ? true : false;
+    i.style.cssText = 'background:var(--surface-3);color:var(--text);border:0;border-radius:6px;padding:.45rem .6rem;font:inherit;font-size:.86rem';
+    l.appendChild(i); f.appendChild(l); return i;
+  }
+  var name = field('Name', 'text', 'General election, ' + monthName); name.maxLength = 80;
+  var n1 = field('Nominations open', 'datetime-local', local(d1));
+  var n2 = field('Voting opens', 'datetime-local', local(d2));
+  var n3 = field('Voting closes', 'datetime-local', local(d3));
+  var b = el('button', 'btn btn-primary btn-sm', 'Call the election'); b.type = 'submit'; b.style.justifySelf = 'start';
+  var msg = el('span', 'small'); f.appendChild(b); f.appendChild(msg);
+  f.addEventListener('submit', async function(ev){
+    ev.preventDefault(); b.disabled = true; msg.textContent = '';
+    function iso(v){ return v ? new Date(v).toISOString() : null; }
+    try {
+      var r = await post('/api/elections/create', { name:name.value.trim(), nominationsOpenAt:iso(n1.value), opensAt:iso(n2.value), closesAt:iso(n3.value) });
+      msg.style.color = 'var(--green-hi)'; msg.textContent = 'Called, with ' + r.contests + ' contests on the ballot.';
+      setTimeout(function(){ electoral('edit'); }, 900);
+    } catch (e) { msg.style.color = '#ff9a9d'; msg.textContent = e.message; b.disabled = false; }
+  });
+  wrap.appendChild(f); return wrap;
+}
+</script>
+</body>
+</html>

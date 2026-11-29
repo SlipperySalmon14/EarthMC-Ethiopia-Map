@@ -7,299 +7,94 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Karla:wght@400;500;600;700&family=Martian+Mono:wght@400;600&family=Noto+Serif+Ethiopic:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/government.css?v=1">
+<script>document.documentElement.setAttribute('data-look','b');</script>
 
-<style>
-/* ===========================================================================
-   GOVERNMENT
-
-   Two branches and a House, set like a printed register of the state rather
-   than a dashboard. The Republic in the emblem's blue, the Crown in its gold;
-   the flag's three colours stay on the page edge and under the title, and
-   nowhere else, so they mean "Ethiopia" and not decoration.
-
-   Class names here are deliberately not the theme's (.branch, .region,
-   .chamber, .person): the shared theme restyles those on every page, and
-   this layout needs to be its own.
-   =========================================================================== */
-.back{
-  display:inline-block; margin-bottom:1rem;
-  font-family:var(--data); font-size:var(--step--1);
-  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low);
-  text-decoration:none;
-}
-.back:hover{ color:var(--gold); }
-.topbar{ display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:1.6rem; }
-.topbar .spacer{ margin-left:auto; }
-.topbar a.btn{ text-decoration:none; }
-.topbar .btn.war{ border-color:color-mix(in srgb, var(--red) 45%, transparent); color:#ff9b9b; }
-
-.masthead{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:1.5rem; align-items:start;
-  padding-bottom:1.4rem; margin-bottom:1.4rem; }
-.masthead .lede{ max-width:40rem; color:var(--text-mid); margin:.9rem 0 0; line-height:1.6; }
-.masthead .seal{ width:clamp(4.5rem, 8vw, 6.5rem); height:auto; opacity:.9; }
-@media (max-width:640px){ .masthead{ grid-template-columns:1fr; } .masthead .seal{ display:none; } }
-
-/* The tally: three facts, one line, read before anything else. */
-.tally{ display:flex; flex-wrap:wrap; gap:.4rem 2rem; margin:0 0 1.8rem; font-size:.9rem; color:var(--text-low); }
-.tally b{ font-family:var(--data); font-weight:600; color:var(--text); font-size:1.05rem; margin-right:.3rem; }
-.tally span{ white-space:nowrap; }
-
-/* --- the two wings -------------------------------------------------------- */
-.wings{ display:grid; grid-template-columns:1fr 1fr; gap:1rem; align-items:start; }
-@media (max-width:900px){ .wings{ grid-template-columns:1fr; } }
-
-.wing{ --w:var(--blue); position:relative; border-radius:var(--r-lg); border:1px solid var(--line);
-  background:linear-gradient(180deg, color-mix(in srgb, var(--w) 7%, transparent), transparent 9rem), var(--surface);
-  padding:1.3rem 1.4rem 1.1rem; overflow:hidden; }
-.wing.crown{ --w:var(--gold); }
-.wing::before{ content:''; position:absolute; left:0; right:0; top:0; height:2px;
-  background:linear-gradient(90deg, var(--w), color-mix(in srgb, var(--w) 20%, transparent)); }
-.wing-head{ display:flex; align-items:baseline; justify-content:space-between; gap:1rem; margin-bottom:1.1rem; }
-.wing-head h2{ font-family:var(--hud); font-weight:700; font-size:1.2rem; letter-spacing:.08em; text-transform:uppercase;
-  color:var(--text); margin:0; }
-.wing-head .what{ font-family:var(--display); font-style:italic; font-size:.95rem; color:color-mix(in srgb, var(--w) 75%, white); }
-
-/* The head of each wing, as a portrait. */
-.sovereign{ display:flex; gap:1.1rem; align-items:center; padding:.2rem 0 1.2rem; margin-bottom:.3rem;
-  border-bottom:1px solid var(--line); }
-.bust{ flex:none; width:5.6rem; height:5.6rem; border-radius:12px; position:relative; overflow:hidden;
-  background:radial-gradient(80% 80% at 50% 25%, color-mix(in srgb, var(--w) 22%, transparent), transparent 70%), #0d0b09;
-  box-shadow:0 0 0 1px color-mix(in srgb, var(--w) 45%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--w) 45%, transparent); }
-.bust img{ position:absolute; left:50%; bottom:0; width:78%; transform:translateX(-50%); image-rendering:pixelated; }
-.bust.empty{ box-shadow:0 0 0 1px var(--line-hot); background:#0d0b09; }
-.bust.empty svg{ position:absolute; inset:18% 22% 0; color:var(--line-hot); }
-.sovereign .title{ margin:0; font-family:var(--display); font-style:italic; font-size:.95rem; color:var(--text-low); }
-.sovereign .name{ margin:.15rem 0 0; font-family:var(--display); font-weight:600; font-size:clamp(1.35rem, 1.1rem + 1vw, 1.75rem);
-  line-height:1.15; overflow-wrap:anywhere; }
-.sovereign .name.vacant{ color:var(--text-low); font-weight:400; font-style:italic; }
-.sovereign .also{ margin:.35rem 0 0; font-size:.84rem; color:var(--text-low); }
-
-/* The Republic's register: office, a leader of dots, who holds it. */
-.register{ list-style:none; margin:0; padding:0; }
-.register li{ display:flex; align-items:center; gap:.6rem; padding:.55rem 0; border-bottom:1px solid rgba(255,255,255,.04); }
-.register li:last-child{ border-bottom:0; }
-.register .office{ font-family:var(--display); font-size:1rem; white-space:nowrap; }
-.register .dots{ flex:1; min-width:1rem; height:1px; margin-top:.45rem;
-  background-image:radial-gradient(circle, rgba(245,241,232,.22) 1px, transparent 1.2px); background-size:6px 2px; background-repeat:repeat-x; }
-.register .holders{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.35rem .8rem; }
-@media (max-width:520px){
-  .register li{ flex-wrap:wrap; gap:.3rem .6rem; }
-  .register .dots{ display:none; }
-  .register .holders{ width:100%; justify-content:flex-start; }
-}
-
-/* A person, wherever one appears: their head, then their name. */
-.pp{ display:inline-flex; align-items:center; gap:.45rem; min-width:0; font-size:.92rem; font-weight:600; color:var(--text); }
-.pp img, .pp .noface{ width:22px; height:22px; flex:none; border-radius:4px; image-rendering:pixelated; background:#0d0b09; }
-.pp .noface{ display:inline-block; box-shadow:inset 0 0 0 1px var(--line-hot); }
-.pp .nm{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.pp .nm.unlinked{ font-style:italic; font-weight:400; color:var(--text-mid); }
-.pp .pt{ font-size:.68rem; font-weight:700; padding:.05rem .35rem; border-radius:4px; color:var(--party);
-  border:1px solid color-mix(in srgb, var(--party) 50%, transparent); }
-.vac{ font-family:var(--display); font-style:italic; color:var(--text-low); font-size:.95rem; }
-
-/* The Crown's ranks: a row of faces under each rank, higher ranks larger. */
-.rank{ padding:.85rem 0; border-bottom:1px solid rgba(255,255,255,.04); }
-.rank:last-child{ border-bottom:0; padding-bottom:.2rem; }
-.rank-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:.6rem; }
-.rank-head h3{ margin:0; font-family:var(--display); font-weight:400; font-size:1.02rem; }
-.rank-head .n{ font-family:var(--data); font-size:.72rem; color:var(--text-low); }
-.court{ display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--cell, 5.4rem), 1fr)); gap:.7rem .5rem; }
-.courtier{ display:flex; flex-direction:column; align-items:center; gap:.35rem; min-width:0; text-align:center; }
-.courtier img, .courtier .noface{ width:var(--face, 34px); height:var(--face, 34px); border-radius:6px; image-rendering:pixelated;
-  background:#0d0b09; box-shadow:0 0 0 1px rgba(255,255,255,.06); }
-.courtier .noface{ display:block; box-shadow:inset 0 0 0 1px var(--line-hot); }
-.courtier .nm{ max-width:100%; font-size:.76rem; font-weight:600; color:var(--text-mid); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.courtier .nm.unlinked{ font-style:italic; font-weight:400; color:var(--text-low); }
-.rank.r1{ --face:42px; --cell:6.2rem; } .rank.r2{ --face:36px; } .rank.r3{ --face:32px; } .rank.r4, .rank.r5{ --face:28px; --cell:5rem; }
-
-/* --- the House ------------------------------------------------------------ */
-.block{ margin-top:2.8rem; }
-.block-head{ display:flex; align-items:baseline; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
-.block-head h2{ margin:0; font-family:var(--hud); font-weight:700; font-size:1.15rem; letter-spacing:.08em; text-transform:uppercase; }
-.block-head .meta{ margin-left:auto; font-size:.86rem; color:var(--text-low); }
-
-.hall{ border-radius:var(--r-lg); border:1px solid var(--line); background:var(--surface); padding:1.1rem 1.3rem 1.2rem; }
-.hall-top{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
-.hall-top p{ margin:0; font-size:.88rem; color:var(--text-low); }
-.hall-top .views{ margin-left:auto; display:flex; gap:.3rem; }
-.hall-top .views .btn{ padding:.3rem .75rem; font-size:.76rem; }
-.hall svg{ display:block; width:100%; max-width:52rem; height:auto; margin:.4rem auto 0; overflow:visible; }
-.hall svg .lbl{ font-family:var(--body); font-size:12.5px; font-weight:600; fill:var(--text-mid); }
-.hall svg .lbl .c{ font-family:var(--data); font-weight:400; font-size:10.5px; fill:var(--text-low); }
-.hall svg .lead{ stroke:rgba(245,241,232,.16); stroke-width:1; fill:none; }
-.hall svg .well-n{ font-family:var(--display); font-weight:600; font-size:52px; fill:var(--text); }
-.hall svg .well-k{ font-family:var(--body); font-size:13px; fill:var(--text-low); }
-.hall svg .well-w{ font-family:var(--body); font-size:12px; font-weight:600; }
-.hall svg .maj{ font-family:var(--data); font-size:10px; fill:var(--text-low); }
-.seat{ cursor:pointer; transition:opacity .15s ease; }
-.seat.dim{ opacity:.16; }
-
-/* The share of the House, region by region: a strip, solid where the seats
-   are filled and hatched where they are empty. */
-.share{ display:flex; height:14px; border-radius:7px; overflow:hidden; margin:1.1rem 0 .8rem; gap:2px; }
-.share > span{ position:relative; min-width:6px; background:repeating-linear-gradient(135deg,
-    color-mix(in srgb, var(--rc) 40%, transparent) 0 3px, color-mix(in srgb, var(--rc) 14%, transparent) 3px 6px);
-  cursor:pointer; transition:opacity .15s ease; }
-.share > span > i{ position:absolute; left:0; top:0; bottom:0; background:var(--rc); }
-.share > span.dim{ opacity:.25; }
-.key{ display:grid; grid-template-columns:repeat(auto-fill, minmax(15rem, 1fr)); gap:.35rem 1.2rem; margin:0; padding:0; list-style:none; }
-.key li{ display:flex; align-items:baseline; gap:.5rem; font-size:.88rem; cursor:pointer; padding:.15rem 0; }
-.key li::before{ content:''; flex:none; width:.7rem; height:.7rem; border-radius:3px; background:var(--rc); transform:translateY(.05rem); }
-.key li b{ font-weight:600; }
-.key li span{ margin-left:auto; font-family:var(--data); font-size:.74rem; color:var(--text-low); white-space:nowrap; }
-.key li.dim{ opacity:.35; }
-.readout{ min-height:1.4rem; margin-top:.8rem; font-size:.86rem; color:var(--text-low); }
-.readout b{ color:var(--text); }
-
-.seats-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(14.5rem, 1fr)); gap:.7rem; margin-top:.9rem; }
-.rcard{ --rc:#888; position:relative; border-radius:var(--r-md); border:1px solid var(--line); background:var(--surface);
-  padding:.8rem .9rem .85rem 1.05rem; transition:border-color .15s ease, opacity .15s ease; }
-.rcard::before{ content:''; position:absolute; left:0; top:.7rem; bottom:.7rem; width:3px; border-radius:0 3px 3px 0; background:var(--rc); }
-.rcard.dim{ opacity:.4; }
-.rcard-head{ display:flex; align-items:baseline; justify-content:space-between; gap:.6rem; margin-bottom:.55rem; }
-.rcard-head .rn{ font-family:var(--display); font-weight:600; font-size:1.02rem; }
-.rcard-head .st{ font-family:var(--data); font-size:.72rem; color:var(--text-low); white-space:nowrap; }
-.rcard-head .st.short{ color:#ff8f8f; }
-.rcard-head .st.over{ color:var(--gold); }
-.rcard .reps{ display:flex; flex-direction:column; gap:.4rem; }
-.rcard .none{ font-family:var(--display); font-style:italic; color:var(--text-low); font-size:.92rem; }
-
-.legend{ display:flex; flex-wrap:wrap; gap:.4rem 1rem; margin-top:.9rem; }
-.legend span{ display:inline-flex; align-items:center; gap:.4rem; font-size:.86rem; color:var(--text-mid); }
-.legend i{ width:.75rem; height:.75rem; border-radius:50%; display:inline-block; }
-.legend b{ font-family:var(--data); color:var(--text); }
-
-/* --- elections and parties (citizens) ------------------------------------- */
-.callout{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap; border-radius:var(--r-md); border:1px solid var(--line);
-  background:var(--surface); padding:1rem 1.15rem; }
-.callout .t{ font-family:var(--display); font-weight:600; font-size:1.15rem; }
-.callout .s{ font-size:.86rem; color:var(--text-low); margin-top:.15rem; }
-.callout .btn{ margin-left:auto; text-decoration:none; }
-.links{ display:flex; gap:1.4rem; flex-wrap:wrap; margin-top:.9rem; font-size:.9rem; }
-.links a{ color:var(--gold); text-decoration:none; }
-.links a:hover{ text-decoration:underline; }
-
-.party-list{ display:flex; flex-wrap:wrap; gap:.5rem; }
-.party-chip{ display:inline-flex; align-items:center; gap:.5rem; padding:.4rem .7rem; }
-.party-chip img{ width:22px; height:22px; min-width:22px; max-width:22px; max-height:22px; border-radius:2px; object-fit:cover; flex:none; }
-.party-chip .pn{ font-family:var(--display); font-weight:600; font-size:.9rem; }
-.party-chip .pc{ font-family:var(--data); font-size:.66rem; color:var(--text-low); }
-[hidden]{ display:none !important; }
-
-/* --- admin --------------------------------------------------------------- */
-.admin{
-  margin-top:2.6rem; border:1px dashed var(--rule);
-  border-radius:var(--r-md); padding:1.1rem 1.2rem; background:var(--ink-raised);
-}
-.admin h2{ font-size:var(--step-1); margin-bottom:.2rem; }
-.admin .hint{ color:var(--text-low); font-size:var(--step--1); margin:0 0 1.1rem; }
-.admin fieldset{ border:none; padding:0; margin:0 0 1.4rem; }
-.admin legend{
-  font-family:var(--data); font-size:var(--step--1); letter-spacing:.08em;
-  text-transform:uppercase; color:var(--gold); padding:0; margin-bottom:.6rem;
-}
-.fields{ display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-end; }
-.f{ display:flex; flex-direction:column; gap:.25rem; }
-.f label{ font-family:var(--data); font-size:.66rem; color:var(--text-low); letter-spacing:.05em; }
-.f input, .f select{
-  background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:var(--r-sm); padding:.5rem .6rem; font-family:var(--body); font-size:.84rem;
-  min-width:9rem;
-}
-.f input:focus, .f select:focus{ border-color:var(--gold); }
-.msg{ font-family:var(--data); font-size:var(--step--1); margin-top:.7rem; min-height:1.2em; }
-.msg.ok{ color:var(--green); }
-.msg.err{ color:var(--red); }
-
-.mlist{ display:flex; flex-direction:column; gap:.35rem; margin-bottom:.8rem; }
-.mrow{
-  display:flex; align-items:center; gap:.6rem; flex-wrap:wrap;
-  padding:.45rem .6rem; background:var(--ink); border:1px solid var(--rule);
-  border-left:3px solid var(--party,var(--rule)); border-radius:var(--r-sm);
-}
-.mrow .mname{ font-family:var(--display); font-weight:600; font-size:.92rem; }
-.mrow .mmeta{ font-family:var(--data); font-size:.66rem; color:var(--text-low); }
-.mrow .macts{ margin-left:auto; display:flex; gap:.3rem; }
-.mrow .btn{ padding:.24rem .5rem; font-size:.66rem; }
-.mrow.arch{ opacity:.62; border-left-style:dashed; }
-.mrow .warn{ color:var(--red); font-family:var(--data); font-size:.66rem; }
-.mrow img{
-  width:20px; height:20px; min-width:20px; max-width:20px; max-height:20px;
-  border-radius:2px; object-fit:cover; flex:none;
-}
-.danger:hover{ color:var(--red) !important; border-color:var(--red-dim) !important; }
-
-/* The seat apportionment's own working, shown rather than asserted. */
-.basis{ width:100%; border-collapse:collapse; font-family:var(--data); font-size:.7rem; }
-.basis th{ text-align:left; font-weight:400; color:var(--text-low); font-size:.62rem;
-  letter-spacing:.05em; text-transform:uppercase; padding:.35rem .5rem;
-  border-bottom:1px solid var(--rule); }
-.basis td{ padding:.35rem .5rem; border-bottom:1px solid var(--rule-soft);
-  font-variant-numeric:tabular-nums; }
-.basis td.n{ text-align:right; }
-.basis td.rn{ font-family:var(--body); color:var(--text); font-weight:600; }
-.basis td.seat{ color:var(--gold); font-weight:600; }
-
-.empty{
-  border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.3rem;
-  text-align:center; color:var(--text-mid); font-size:var(--step--1);
-}
-footer{
-  margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
-  display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
-  font-family:var(--data); font-size:var(--step--1); color:var(--text-low);
-}
-</style>
 </head>
 <body>
 
-<div class="flag-edge" aria-hidden="true"></div>
-
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="index.html" id="backLink">&#8592; <span id="backText" data-en="Ecosystem" data-am="ሥርዓት">Ecosystem</span></a>
-    <span class="spacer"></span>
-    <!-- Both stay hidden until the page knows the visitor can open them: a
-         visa holder never sees either, and War only shows for Defence. -->
-    <a class="btn" href="elections.html" id="electionsLink" hidden>Elections</a>
-    <a class="btn war" href="war.html" id="warLink" hidden>War Department</a>
-    <div class="lang" role="group" aria-label="Language">
-      <button class="btn" type="button" data-set-lang="en" aria-pressed="true">EN</button>
-      <button class="btn" type="button" data-set-lang="am" aria-pressed="false" lang="am">አማርኛ</button>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a class="back" href="index.html" id="backLink"><span id="backText" data-en="Home" data-am="መነሻ">Home</span></a> · <span data-en="Government" data-am="መንግሥት">Government</span></span>
+    <div class="me">
+      <!-- Both stay hidden until the page knows the visitor can open them: a
+           visa holder never sees either, and War only shows for Defence. -->
+      <a class="btn btn-outline btn-sm" href="elections.html" id="electionsLink" hidden>Elections</a>
+      <a class="btn btn-outline btn-sm war" href="war.html" id="warLink" hidden>War Department</a>
+      <span id="authSlot"></span>
     </div>
-    <span id="authSlot"></span>
   </div>
+<div class="page">
 
-  <header class="masthead">
-    <div>
-      <h1 data-slot="title" data-en="Government" data-am="መንግሥት">Government</h1>
-      <p data-slot="subtitle" class="sub" data-en="Offices of State" data-am="የመንግሥት ሹመቶች">Offices of State</p>
-      <p class="lede" data-en="The Republic of Ethiopia governs itself through two branches: a democratic Republic, whose offices are elected, and a meritocratic Crown. Every name here is read live from the Discord server."
-         data-am="የኢትዮጵያ ሪፐብሊክ በሁለት ቅርንጫፎች ይተዳደራል፤ ሹመቶቹ በምርጫ የሚያዙበት ዴሞክራሲያዊ ሪፐብሊክ እና በብቃት ላይ የተመሠረተ ዘውድ። እዚህ ያለው እያንዳንዱ ስም በቀጥታ ከዲስኮርድ ይነበባል።">
-        The Republic of Ethiopia governs itself through two branches: a democratic Republic, whose offices are elected,
-        and a meritocratic Crown. Every name here is read live from the Discord server.
-      </p>
-    </div>
-    <svg class="seal" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-      <circle cx="50" cy="50" r="46" fill="#17539e"/>
-      <g fill="#edb912">
-        <polygon points="50.00,20.00 56.74,40.73 78.53,40.73 60.90,53.54 67.63,74.27 50.00,61.46 32.37,74.27 39.10,53.54 21.47,40.73 43.26,40.73"/>
-        <path d="M48.50,17.03 L51.50,17.03 L51.04,4.01 L48.96,4.01 Z
-                 M80.89,38.39 L81.82,41.24 L94.06,36.78 L93.41,34.80 Z
-                 M70.59,75.79 L68.17,77.55 L76.19,87.82 L77.88,86.59 Z
-                 M31.83,77.55 L29.41,75.79 L22.12,86.59 L23.81,87.82 Z
-                 M18.18,41.24 L19.11,38.39 L6.59,34.80 L5.94,36.78 Z"/>
-      </g>
-    </svg>
+  <header class="g-hero">
+    <span class="kicker" data-en="Republic of Ethiopia" data-am="የኢትዮጵያ ሪፐብሊክ">Republic of Ethiopia</span>
+    <h1 class="h-hero" data-slot="title" data-en="Government" data-am="መንግሥት">Government</h1>
+    <p class="lede" data-en="The Republic is elected. The Crown is earned."
+       data-am="አገሪቱን ሁለት ቅርንጫፎች ያስተዳድራሉ፤ ዜጎች የሚመርጡት ሪፐብሊክ እና በብቃት የሚገኝ ዘውድ። እያንዳንዱ ስም በቀጥታ ከዲስኮርድ ይነበባል።">The Republic is elected. The Crown is earned.</p>
   </header>
+
+  <div class="heads">
+    <section class="head rep" aria-label="Head of the Republic">
+      <span class="branch" data-en="The Republic" data-am="ሪፐብሊክ">The Republic</span>
+      <div id="heroRepublic"><p class="empty">Loading…</p></div>
+    </section>
+    <section class="head crown" aria-label="Head of the Crown">
+      <span class="branch" data-en="The Crown" data-am="ዘውድ">The Crown</span>
+      <div id="heroCrown"><p class="empty">Loading…</p></div>
+    </section>
+  </div>
 
   <p class="tally" id="tally" aria-live="polite">&nbsp;</p>
 
-  <div class="wings">
+  <section class="block" id="electionsBlock" hidden style="margin-top:1.6rem">
+    <div class="block-head">
+      <h2 data-en="Elections" data-am="ምርጫዎች">Elections</h2>
+      <span class="meta" id="electionMeta">&mdash;</span>
+    </div>
+    <div id="electionCard"></div>
+    <p class="links">
+      <a href="elections.html">Past elections and results &#8594;</a>
+      <a href="growth.html">How the nation changed under each government &#8594;</a>
+    </p>
+  </section>
+
+  <section class="block" aria-labelledby="howTitle">
+    <div class="block-head"><h2 id="howTitle" data-en="How Ethiopia is governed" data-am="ኢትዮጵያ እንዴት ትተዳደራለች">How Ethiopia is governed</h2></div>
+    <div class="how">
+      <div class="how-step">
+        <span class="how-n">1</span>
+        <h3>Citizens</h3>
+        <p>Anyone living in an Ethiopian town with a linked account can vote and stand.</p>
+      </div>
+      <div class="how-step rep">
+        <span class="how-n">2</span>
+        <h3>The Republic</h3>
+        <p>Citizens elect the President, Vice President, Treasurer, Speaker and the Secretaries who run each department.</p>
+      </div>
+      <div class="how-step house">
+        <span class="how-n">3</span>
+        <h3>The House of Representatives</h3>
+        <p>Each region elects representatives, with seats split by population, towns and land. Bills pass on a majority.</p>
+      </div>
+      <div class="how-step crown">
+        <span class="how-n">4</span>
+        <h3>The Crown</h3>
+        <p>The Emperor leads, and Crown titles are given for service, not elected.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="deptBlock" aria-labelledby="deptTitle" hidden>
+    <div class="block-head"><h2 id="deptTitle" data-en="Departments" data-am="መሥሪያ ቤቶች">Departments</h2><span class="meta">Each led by an elected Secretary</span></div>
+    <div class="depts-grid" id="depts"></div>
+  </section>
+
+<div class="wings">
     <section class="wing republic" aria-labelledby="repTitle">
       <div class="wing-head">
         <h2 id="repTitle" data-en="The Republic" data-am="ሪፐብሊክ">The Republic</h2>
@@ -326,17 +121,6 @@ footer{
     <div id="house"></div>
   </section>
 
-  <section class="block" id="electionsBlock" hidden>
-    <div class="block-head">
-      <h2>Elections</h2>
-      <span class="meta" id="electionMeta">&mdash;</span>
-    </div>
-    <div id="electionCard"></div>
-    <p class="links">
-      <a href="elections.html">Past elections and the record &#8594;</a>
-      <a href="growth.html">Past governments and how the nation grew under each &#8594;</a>
-    </p>
-  </section>
 
   <section class="block" id="partiesSection" hidden>
     <div class="block-head">
@@ -348,7 +132,7 @@ footer{
 
   <section class="admin" id="adminPanel" hidden>
     <h2 data-en="Admin" data-am="አስተዳዳሪ">Admin</h2>
-    <p class="hint">Only Managers see this panel. Changes appear on the page within five minutes.</p>
+    <p class="hint">Changes show on the page within five minutes.</p>
 
     <fieldset>
       <legend>Set a player's Minecraft name and party</legend>
@@ -415,8 +199,7 @@ footer{
     <fieldset>
       <legend>Regions</legend>
       <p class="hint" style="margin-bottom:.6rem">
-        Regions are checked against the map. One listed here but not drawn on the
-        map will never receive representatives.
+        A region needs to be drawn on the map to get seats.
       </p>
       <div class="mlist" id="regionManage"></div>
       <div class="fields">
@@ -452,10 +235,8 @@ footer{
     <fieldset style="margin-bottom:0">
       <legend>Recalculate House seats</legend>
       <p class="hint" style="margin-bottom:.7rem">
-        Seats are apportioned from live data — each region's residents, towns and
-        claimed chunks — using the House size saved above. Every region keeps its
-        guaranteed seat and the rest are shared out by largest remainder, the
-        method a citizen can check by hand after a close result.
+        Uses each region's residents, towns and chunks. Every region keeps its
+        guaranteed seat, and the rest go by largest remainder.
       </p>
       <p style="margin:0 0 .8rem"><button class="btn" type="button" id="recalc">Recalculate</button></p>
       <div id="basisBox"></div>
@@ -468,8 +249,11 @@ footer{
     <span id="stamp">&nbsp;</span>
   </footer>
 </div>
+</main>
+</div>
 
 <script src="assets/session.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
 <script src="assets/account-picker.js?v=1"></script>
 <script>
 'use strict';
@@ -555,7 +339,7 @@ function sovereign(office){
   var hs = (office && office.holders) || [];
   var p = hs[0] || null;
   var bust = p && p.mcName
-    ? '<div class="bust"><img src="https://minotar.net/bust/' + encodeURIComponent(p.mcName) + '/160.png" width="160" height="160" alt="" onerror="this.remove()"></div>'
+    ? '<div class="bust"><img src="https://minotar.net/bust/' + encodeURIComponent(p.mcName) + '/300.png" width="300" height="300" alt="" onerror="this.remove()"></div>'
     : '<div class="bust empty">' + SILHOUETTE + '</div>';
   var also = [];
   if (p && p.mcName && p.discordName && p.discordName.toLowerCase() !== p.mcName.toLowerCase()) also.push(esc(p.discordName) + ' on Discord');
@@ -573,8 +357,8 @@ function renderRepublic(offices){
   if (!offices || !offices.length){ host.innerHTML = '<p class="empty">No offices recorded.</p>'; return; }
   var head = offices.filter(function(o){ return o.isHead; })[0];
   var rest = offices.filter(function(o){ return o !== head; });
-  host.innerHTML = (head ? sovereign(head) : '') +
-    '<ul class="register">' + rest.map(function(o){
+  if ($('heroRepublic')) $('heroRepublic').innerHTML = head ? sovereign(head) : '<p class="empty">No head of the Republic recorded.</p>';
+  host.innerHTML = '<ul class="register">' + rest.map(function(o){
       var hs = o.holders || [];
       return '<li><span class="office">' + esc(o.title) + '</span><span class="dots" aria-hidden="true"></span>' +
         '<span class="holders">' + (hs.length ? hs.map(pp).join('') : '<span class="vac">vacant</span>') + '</span></li>';
@@ -586,7 +370,8 @@ function renderCrown(offices){
   if (!offices || !offices.length){ host.innerHTML = '<p class="empty">No offices recorded.</p>'; return; }
   var head = offices.filter(function(o){ return o.isHead; })[0];
   var rest = offices.filter(function(o){ return o !== head; });
-  host.innerHTML = (head ? sovereign(head) : '') + rest.map(function(o, i){
+  if ($('heroCrown')) $('heroCrown').innerHTML = head ? sovereign(head) : '<p class="empty">No head of the Crown recorded.</p>';
+  host.innerHTML = rest.map(function(o, i){
     var hs = o.holders || [];
     return '<div class="rank r' + Math.min(5, i + 1) + '"><div class="rank-head"><h3>' + esc(o.title) + '</h3>' +
       '<span class="n">' + (hs.length ? hs.length : '') + '</span></div>' +
@@ -1002,6 +787,33 @@ function renderParties(){
   }
 }
 
+
+/* --- departments ----------------------------------------------------------- */
+/* What each department is responsible for. Wording to be confirmed by the
+   government; the holders come live from Discord like everything else. */
+var DEPARTMENTS = [
+  { office:'Secretary of State', name:'Department of State', color:'#9b7bff', remit:'Foreign relations, treaties and diplomacy with other nations.' },
+  { office:'Secretary of Internal Affairs', name:'Internal Affairs', color:'#3b7be0', remit:'Citizenship, roles and order within the nation.' },
+  { office:'Secretary of Home Affairs', name:'Home Affairs', color:'#1fa055', remit:'Towns, land and claims, and keeping Ethiopian towns from falling.' },
+  { office:'Secretary of Infrastructure', name:'Infrastructure', color:'#ff8a3d', remit:'Roads, rail, highways and public building projects.' },
+  { office:'Secretary of Defense', name:'Defense', color:'#e5484d', remit:'National security, readiness and the defence of Ethiopian towns.' },
+  { office:'Treasurer', name:'Treasury', color:'#f2c94c', remit:'The national bank, revenue, spending and the public ledger.' },
+  { office:'Judicial Secretary', name:'Judiciary', color:'#c9c9c9', remit:'Disputes, rulings and the interpretation of the law.' },
+];
+function renderDepartments(offices){
+  var host = $('depts'); if (!host) return;
+  var byTitle = {}; (offices || []).forEach(function(o){ byTitle[o.title] = o; });
+  host.innerHTML = DEPARTMENTS.map(function(d){
+    var o = byTitle[d.office], p = o && o.holders && o.holders[0];
+    return '<div class="dcard" style="--dc:' + d.color + '">' +
+      '<div class="dcard-top"><b>' + esc(d.name) + '</b></div>' +
+      '<p>' + esc(d.remit) + '</p>' +
+      '<div class="dcard-who">' + (p ? face(p, 28) + '<span><span class="nm">' + esc(nameOf(p)) + '</span><span class="role">' + esc(d.office) + '</span></span>'
+        : '<span class="noface"></span><span><span class="nm vacant">Vacant</span><span class="role">' + esc(d.office) + '</span></span>') + '</div></div>';
+  }).join('');
+  $('deptBlock').hidden = false;
+}
+
 /* --- admin ---------------------------------------------------------------- */
 function say(el, text, ok){
   el.textContent = text;
@@ -1023,8 +835,7 @@ function renderBasis(res){
   if (!host) return;
   if (!res || !res.basis || !Object.keys(res.basis).length){
     host.innerHTML = '<p class="hint" style="margin:0">' +
-      'No region has any live data yet. Seats can only be apportioned once the ' +
-      'sweep has recorded towns against regions.</p>';
+      'No towns are in a region yet.</p>';
     return;
   }
 
@@ -1057,7 +868,7 @@ function renderBasis(res){
       num(res.totalSeats) + ' seats, ' + num(res.guaranteed) + ' guaranteed per region, ' +
       'shared out by ' + esc(res.method || 'largest remainder') + '.' +
       (res.overridden
-        ? ' <span style="color:var(--red)">Figures were overridden by hand — this is a model, not a real apportionment.</span>'
+        ? ' <span style="color:var(--red)">Numbers edited by hand. This is a test, not the real count.</span>'
         : '') +
     '</p>';
 }
@@ -1254,8 +1065,7 @@ async function loadAdminLists(){
     host.querySelectorAll('[data-rdel]').forEach(function(b){
       b.addEventListener('click', async function(){
         if (!confirm('Remove the region "' + b.dataset.rdel + '"?\n\n' +
-          'Its seats are released. Any representative holding its Discord role ' +
-          'moves to Unassigned rather than disappearing.')) return;
+          'Its representatives move to Unassigned.')) return;
         try {
           await api('/api/admin/regions?name=' + encodeURIComponent(b.dataset.rdel), { method:'DELETE' });
           say($('regionMsg'), 'Region removed.', true);
@@ -1332,14 +1142,14 @@ function ethiopiaProfileChip(me){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn) {
-    slot.innerHTML = '<button class="btn" type="button" id="logout">' +
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="logout" title="Sign out">' +
       ethiopiaProfileChip(me) + '</button>';
     $('logout').addEventListener('click', async function(){
       try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
       location.reload();
     });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API +
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API +
       '/api/auth/login?redirect=' + encodeURIComponent('/government.html') +
       '">Sign in with Discord</a>';
   }
@@ -1360,8 +1170,8 @@ async function renderElectionCard(){
   } catch (e) { /* elections not migrated yet */ }
 
   if (!live){
-    host.innerHTML = '<div class="callout"><div><div class="t">No election is running</div>' +
-      '<div class="s">The next one is announced in the Discord server.</div></div></div>';
+    host.innerHTML = '<div class="callout"><div><div class="t">No election is in progress</div>' +
+      '<div class="s">New elections are announced in Discord.</div></div></div>';
     if (meta) meta.textContent = 'nothing scheduled';
     return;
   }
@@ -1371,7 +1181,7 @@ async function renderElectionCard(){
     '<div><div class="t">' + esc(live.name) + '</div>' +
     '<div class="s">' + (voting ? 'Voting is open' : 'Nominations are open') +
       (live.acted ? ' · you have already ' + (voting ? 'voted' : 'applied') : '') + '</div></div>' +
-    '<a class="btn" href="elections.html">' + (voting ? 'Cast your ballot' : 'Stand, or see who is') + '</a></div>';
+    '<a class="btn" href="elections.html">' + (voting ? 'Cast your ballot' : 'View candidates or stand') + '</a></div>';
 }
 
 async function loadParties(){
@@ -1413,6 +1223,7 @@ async function load(){
     renderCrown(gov.monarchy);
     renderHouse(gov.house);
     renderTally();
+    renderDepartments(gov.republic);
     $('stamp').textContent = 'Live from Discord roles';
   } catch (err) {
     var msg = (member || isVisa)
@@ -1420,7 +1231,7 @@ async function load(){
           ? 'The bot token is not set on the Worker yet, so the roster cannot be read.'
           : 'Government records unavailable: ' + err.message)
       : 'Sign in with Discord to see who holds each office.';
-    ['republic', 'monarchy'].forEach(function(id){ $(id).innerHTML = '<p class="empty">' + esc(msg) + '</p>'; });
+    ['republic', 'monarchy', 'heroRepublic', 'heroCrown'].forEach(function(id){ $(id).innerHTML = '<p class="empty">' + esc(msg) + '</p>'; });
     $('chamber').innerHTML = '<p class="empty">' + esc(msg) + '</p>';
     $('house').innerHTML = '';
     $('tally').innerHTML = '&nbsp;';

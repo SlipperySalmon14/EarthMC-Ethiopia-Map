@@ -6,148 +6,33 @@
 <title>Growth · Ethiopia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Karla:wght@400;500;600&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=4">
-<style>
-.back{ display:inline-block; font-family:var(--data); font-size:var(--step--1);
-  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none; }
-.back:hover{ color:var(--gold); }
-.topbar{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem; }
-.topbar .spacer{ margin-left:auto; }
-.masthead{ border-bottom:1px solid var(--rule-soft); padding-bottom:1.2rem; margin-bottom:1.8rem; }
-.masthead h1{ font-size:var(--step-3); letter-spacing:-.03em; }
-.masthead .sub{ font-family:var(--display); font-weight:400; font-style:italic;
-  font-size:var(--step-1); letter-spacing:-.01em; color:var(--gold); margin:.35rem 0 0; }
-
-.stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.7rem; margin-bottom:1.4rem; }
-.stat{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.85rem 1rem; }
-.stat .n{ font-family:var(--data); font-weight:600; font-size:var(--step-1);
-  font-variant-numeric:tabular-nums; display:block; }
-.stat .k{ font-family:var(--data); font-size:.62rem; letter-spacing:.06em;
-  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem; }
-.stat .d{ font-family:var(--data); font-size:.62rem; margin-top:.25rem; display:block; }
-.stat.res{ --accent:var(--green); } .stat.res .n{ color:var(--green); }
-.stat.twn{ --accent:var(--blue); }
-.stat.chk{ --accent:var(--gold); }
-.stat.bal{ --accent:var(--gold); } .stat.bal .n{ color:var(--gold); }
-.up{ color:var(--green); } .down{ color:var(--red); } .flat{ color:var(--text-low); }
-
-.chartwrap{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-radius:var(--r-md); padding:.9rem 1rem 1rem; margin-bottom:1rem; }
-.chartwrap h3{ font-size:var(--step-0); margin:0 0 .1rem; }
-.chartwrap .cap{ font-family:var(--data); font-size:.62rem; color:var(--text-low); margin:0; }
-.chartwrap canvas{ width:100%; height:200px; display:block; margin-top:.7rem; cursor:crosshair; }
-.rangebar{ display:flex; align-items:center; gap:.45rem; flex-wrap:wrap;
-  margin:.6rem 0 0; font-family:var(--data); font-size:.68rem; }
-.rangebar .rl{ color:var(--text-low); }
-.rangebar input[type=date]{ background:var(--ink); color:var(--text);
-  border:1px solid var(--rule); border-radius:3px; padding:.25rem .4rem;
-  font-family:var(--data); font-size:.68rem; color-scheme:dark; }
-.rangebar input[type=date]:focus{ border-color:var(--gold); outline:none; }
-.rangebar .rn{ margin-left:auto; color:var(--text-low); font-size:.62rem; }
-
-.section-head{ position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
-  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 .9rem; }
-.section-head::after{ content:''; position:absolute; left:0; bottom:-1px;
-  width:3.2rem; height:2px; background:linear-gradient(90deg,
-    var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%); }
-.section-head h2{ font-size:var(--step-1); }
-.section-head .meta{ margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-
-.tools{ display:flex; gap:.4rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.8rem; }
-.f{ display:flex; flex-direction:column; gap:.25rem; flex:1 1 12rem; }
-.f label{ font-family:var(--data); font-size:.62rem; color:var(--text-low); }
-.f input, .f select{ background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:var(--r-sm); padding:.42rem .55rem; font-family:var(--body); font-size:.84rem; width:100%; }
-.f input:focus, .f select:focus{ border-color:var(--gold); outline:none; }
-
-table{ width:100%; border-collapse:collapse; font-size:var(--step--1); }
-th{ font-family:var(--data); font-size:.62rem; letter-spacing:.06em; text-transform:uppercase;
-  color:var(--text-low); text-align:left; font-weight:400; padding:.45rem .5rem;
-  border-bottom:1px solid var(--rule); cursor:pointer; }
-th:hover{ color:var(--gold); }
-td{ padding:.45rem .5rem; border-bottom:1px solid var(--rule-soft);
-  font-family:var(--data); font-size:.72rem; font-variant-numeric:tabular-nums; }
-td.n{ text-align:right; }
-td.name{ color:var(--text); font-weight:600; font-family:var(--body); }
-tr.pick{ cursor:pointer; }
-tr.pick:hover td{ background:var(--ink-raised); }
-
-.tpanel{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--gold); border-radius:var(--r-md); padding:1rem 1.1rem;
-  margin:.8rem 0 1.4rem; }
-.tpanel .head{ display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap; }
-.tpanel h3{ font-size:var(--step-1); margin:0; }
-.tpanel .close{ margin-left:auto; background:none; border:0; color:var(--text-low);
-  font-size:1.1rem; cursor:pointer; line-height:1; }
-.tpanel .close:hover{ color:var(--gold); }
-/* Residents and chunks get a chart each: at about twelve chunks per resident a
-   shared axis is always dominated by chunks and residents lies flat. */
-.tsplit{ margin-top:.8rem; }
-.tsplit h4{ font-family:var(--data); font-size:.64rem; letter-spacing:.05em;
-  text-transform:uppercase; color:var(--text-low); margin:0 0 .2rem; font-weight:400; }
-.tsplit canvas{ width:100%; height:120px; display:block; }
-
-.log{ display:flex; flex-direction:column; gap:0; }
-.ev{ display:flex; align-items:baseline; gap:.6rem; padding:.4rem .2rem;
-  border-bottom:1px solid var(--rule-soft); font-size:var(--step--1); }
-.ev:last-child{ border-bottom:none; }
-.ev .ico{ width:1.1rem; text-align:center; flex:0 0 auto; }
-.ev .who{ font-weight:600; }
-.ev .at{ margin-left:auto; font-family:var(--data); font-size:.62rem;
-  color:var(--text-low); white-space:nowrap; }
-.ev.join .ico{ color:var(--green); }
-.ev.left .ico{ color:var(--red); }
-.ev.move .ico{ color:var(--blue); }
-/* A purge is not a departure and is not coloured like one. */
-.ev.purged .ico{ color:var(--text-low); }
-.ev.purged .who{ font-weight:400; color:var(--text-mid); }
-.ev .why{ font-family:var(--data); font-size:.6rem; color:var(--text-low); margin-left:.35rem; }
-/* One sweep's events share its timestamp — when they were NOTICED — so they are
-   grouped under it rather than repeating the same clock reading down the page. */
-.sweep{ margin-bottom:1rem; }
-.sweep-head{ display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap;
-  padding:.45rem .2rem; border-bottom:1px solid var(--rule);
-  font-family:var(--data); font-size:.66rem; color:var(--text-low); }
-.sweep-head b{ color:var(--text); font-weight:600; }
-.sweep-head .count{ margin-left:auto; }
-.sweep-head .warn{ color:var(--gold); }
-
-.pager{ display:flex; gap:.4rem; align-items:center; margin-top:.8rem; }
-.pager .where{ font-family:var(--data); font-size:.65rem; color:var(--text-low); margin-left:.4rem; }
-.empty{ border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem; text-align:center;
-  color:var(--text-mid); font-size:var(--step--1); }
-.note{ font-family:var(--data); font-size:.66rem; color:var(--text-low); margin:.5rem 0 0; }
-footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
-  display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
-  font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/growth-v2.css?v=1">
 </head>
 <body>
-<div class="flag-edge" aria-hidden="true"></div>
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="index.html">&#8592; Home</a>
-    <span class="spacer"></span>
-    <span id="authSlot"></span>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a href="index.html" data-en="Home" data-am="መነሻ">Home</a> · <span data-en="Growth" data-am="እድገት">Growth</span></span>
+    <div class="me"><span id="authSlot"></span></div>
   </div>
-
-  <header class="masthead">
-    <h1 data-slot="title">Growth</h1>
-    <p class="sub" data-slot="subtitle">How the nation has risen and fallen</p>
-  </header>
-
-  <div id="body"><p class="empty">Loading&#8230;</p></div>
+<div class="gr">
+  <div id="body"><p class="gr-quiet" style="padding-top:40px">Loading&#8230;</p></div>
 
   <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
+</div>
+</main>
 </div>
 
 <!-- Loaded before the inline script, which calls load() at once: with chart.js
      at the foot of the page a fast /api/me could reach paintCharts() before
      EthChart existed. -->
 <script src="assets/session.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
 <script src="assets/chart.js?v=3"></script>
 
 <script>
@@ -265,14 +150,14 @@ function paintCharts(){
   EthChart.line($('cPeople'), rows, {
     lines: [{ key:'residents', color:'#189d4d', width:2.2, label:'Citizens' }],
     xFormat: axisLabel,
-    emptyText: 'No history yet — the first snapshot lands on the next sweep',
+    emptyText: 'No history yet',
   });
   EthChart.line($('cLand'), rows, {
-    lines: [{ key:'chunks', color:'#e0a92a', width:2.2, label:'Chunks' }],
+    lines: [{ key:'chunks', color:'#d0d0d0', width:2, label:'Chunks' }],
     xFormat: axisLabel,
   });
   EthChart.line($('cTowns'), rows, {
-    lines: [{ key:'towns', color:'#2f6fb8', width:2.2, label:'Towns' }],
+    lines: [{ key:'towns', color:'#d0d0d0', width:2, label:'Towns' }],
     xFormat: axisLabel,
   });
   wireRange();
@@ -288,7 +173,7 @@ function paintCharts(){
           : d.toLocaleDateString('en-GB', { day:'2-digit', month:'short' });
       },
       format: function(v){ return v + ' on'; },
-      emptyText: 'No samples yet — the first lands within a minute of the cron going live',
+      emptyText: 'No data yet',
     });
   }
 }
@@ -349,55 +234,43 @@ function stampOf(iso){
       d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
 }
 
+function head(name){
+  return /^[A-Za-z0-9_]{3,16}$/.test(name || '')
+    ? '<img class="ev-face" src="https://minotar.net/helm/' + encodeURIComponent(name) + '/40.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'
+    : '<span class="ev-face town"></span>';
+}
+function evRow(e){
+  var t = EV[e.kind]; if (!t) return '';
+  var purged = isPurge(e), town = e.kind === 'town_joined' || e.kind === 'town_left';
+  var verb = purged ? 'removed from ' + esc(e.town_name) + ' after 42 days offline'
+    : e.kind === 'resident_joined' ? 'joined ' + esc(e.town_name)
+    : e.kind === 'resident_left' ? 'left ' + esc(e.town_name)
+    : e.kind === 'resident_moved' ? 'moved from ' + esc(e.from_town) + ' to ' + esc(e.town_name)
+    : e.kind === 'town_joined' ? 'joined the nation' : 'left the nation';
+  var tag = purged ? 'inactive' : t.cls === 'join' ? 'in' : t.cls === 'left' ? 'out' : 'moved';
+  return '<div class="ev ' + (purged ? 'purged' : t.cls) + '">' + (town ? '<span class="ev-face town">' + esc(String(e.subject || '?').charAt(0)) + '</span>' : head(e.subject)) +
+    '<span class="ev-text"><b>' + esc(e.subject) + '</b> ' + verb + '</span><span class="ev-tag ' + tag + '">' + tag + '</span></div>';
+}
 function renderLog(){
   if (!events || !events.events.length){
-    return '<p class="empty">' + (evTown
-      ? 'Nothing recorded for ' + esc(evTown) + ' in this period.'
-      : 'No changes recorded yet. The log starts from the second sweep — the ' +
-        'first one only records who is already here.') + '</p>';
+    return '<p class="gr-quiet">' + (evTown ? 'Nothing recorded for ' + esc(evTown) + ' in this period.'
+      : 'Nothing has changed ' + periodWord() + '.') + '</p>';
   }
   var pages = Math.max(1, Math.ceil(events.total / EV_PAGE));
   var groups = [];
   events.events.forEach(function(e){
     var last = groups[groups.length - 1];
-    if (last && last.at === e.occurred_at) last.rows.push(e);
-    else groups.push({ at: e.occurred_at, rows: [e] });
+    if (last && last.at === e.occurred_at) last.rows.push(e); else groups.push({ at: e.occurred_at, rows: [e] });
   });
-
-  var out = groups.map(function(g){
-    var purges = g.rows.filter(isPurge).length;
-    var joins = g.rows.filter(function(e){ return EV[e.kind] && EV[e.kind].cls === 'join'; }).length;
-    var lefts = g.rows.filter(function(e){ return EV[e.kind] && EV[e.kind].cls === 'left' && !isPurge(e); }).length;
-    /* Dozens of departures at once is usually a town leaving with its people —
-       or a partial fetch; the page says it cannot tell which. */
-    var big = (g.rows.length - purges) >= 25;
-    return '<div class="sweep"><div class="sweep-head">' +
-        '<b>' + esc(stampOf(g.at)) + '</b>' +
-        '<span>noticed by one sweep</span>' +
-        (big ? '<span class="warn">large batch — a town leaving, or a partial sweep</span>' : '') +
-        '<span class="count">' + g.rows.length + ' change' + (g.rows.length === 1 ? '' : 's') +
-          (joins && lefts ? ' · ' + joins + ' in, ' + lefts + ' out' : '') +
-          (purges ? ' · ' + purges + ' purged' : '') + '</span>' +
-      '</div><div class="log">' +
-      g.rows.map(function(e){
-        var t = EV[e.kind];
-        if (!t) return '';
-        var purged = isPurge(e);
-        return '<div class="ev ' + (purged ? 'purged' : t.cls) + '">' +
-          '<span class="ico">' + (purged ? '○' : t.ico) + '</span>' +
-          '<span>' + (purged
-            ? '<span class="who">' + esc(e.subject) + '</span> purged from ' + esc(e.town_name) +
-              '<span class="why">42-day inactivity · last seen ' + e.days_offline + 'd ago</span>'
-            : t.text(e)) + '</span></div>';
-      }).join('') + '</div></div>';
-  }).join('');
-
-  return out +
-  '<div class="pager">' +
-    '<button class="btn" type="button" id="evPrev"' + (evPage <= 0 ? ' disabled' : '') + '>Previous</button>' +
-    '<button class="btn" type="button" id="evNext"' + (evPage + 1 >= pages ? ' disabled' : '') + '>Next</button>' +
-    '<span class="where">Page ' + (evPage + 1) + ' of ' + pages + ' · ' + num(events.total) + ' changes</span>' +
-  '</div>';
+  return groups.map(function(g){
+    var big = g.rows.filter(function(e){ return !isPurge(e); }).length >= 25;
+    return '<p class="ev-when">' + esc(stampOf(g.at)) + '</p>' +
+      (big ? '<p class="gr-note">Big jump. A town may have left, or the count was incomplete.</p>' : '') +
+      g.rows.map(evRow).join('');
+  }).join('') +
+  '<div class="gr-pager"><button type="button" id="evPrev"' + (evPage <= 0 ? ' disabled' : '') + '>Newer</button>' +
+    '<button type="button" id="evNext"' + (evPage + 1 >= pages ? ' disabled' : '') + '>Older</button>' +
+    '<span>Page ' + (evPage + 1) + ' of ' + pages + '</span></div>';
 }
 
 /* --- one town ------------------------------------------------------------- */
@@ -440,7 +313,7 @@ async function showTown(name){
     xFormat: axisLabel, emptyText: 'No history for this town yet',
   });
   EthChart.line($('cTownChunks'), openTownSeries, {
-    lines: [{ key:'chunks', color:'#e0a92a', width:2, label:'Chunks' }],
+    lines: [{ key:'chunks', color:'#d0d0d0', width:2, label:'Chunks' }],
     xFormat: axisLabel, emptyText: 'No history for this town yet',
   });
   var close = $('tclose');
@@ -451,11 +324,8 @@ async function showTown(name){
     var box = $('townlog');
     if (box){
       box.innerHTML = ev.events.length
-        ? '<div class="log" style="margin-top:.8rem">' + ev.events.map(function(e){
-            var t = EV[e.kind];
-            return t ? '<div class="ev ' + t.cls + '"><span class="ico">' + t.ico + '</span><span>' + t.text(e) + '</span></div>' : '';
-          }).join('') + '</div>'
-        : '<p class="note">No comings or goings recorded for this town.</p>';
+        ? ev.events.map(evRow).join('')
+        : '<p class="gr-quiet">No comings or goings recorded for this town.</p>';
     }
   } catch (_e) { /* the charts above are the point */ }
   host.scrollIntoView({ behavior:'smooth', block:'nearest' });
@@ -480,7 +350,7 @@ function townTable(){
   });
   if (!rows.length){
     return '<p class="empty">' + (search ? 'No town matches “' + esc(search) + '”.'
-      : 'No towns recorded yet — the first sweep will fill this in.') + '</p>';
+      : 'No towns yet.') + '</p>';
   }
   return '<table><thead><tr>' + COLS.map(function(c){
       return '<th data-k="' + c.k + '"' + (c.n ? ' style="text-align:right"' : '') + '>' +
@@ -495,7 +365,7 @@ function townTable(){
 function staleNote(){
   var s = (hist && hist.series) || [];
   var latest = s[s.length - 1] || {};
-  if (!latest.day) return '<p class="note" style="margin:.1rem 0 0">No history recorded yet.</p>';
+  if (!latest.day) return '<p class="gr-note">No history recorded yet.</p>';
   var when = latest.takenAt || latest.taken_at || latest.day;
   /* Hour keys like 2026-10-02T21 are not valid instants, so they are padded
      before parsing — otherwise every age reads as unknown. */
@@ -508,68 +378,59 @@ function staleNote(){
   var ageWord = !isFinite(ageH) ? 'at an unknown time' : ageH < 1.5 ? 'about an hour ago'
     : ageH < 48 ? Math.round(ageH) + ' hours ago' : Math.round(ageH / 24) + ' days ago';
   var live = now && now.live;
-  return '<p class="note" style="margin:.1rem 0 0' + (bad ? ';color:var(--red)' : '') + '">' +
-    (live ? 'The figures above are live, the same as on every other page. ' : '') +
-    'The charts and the town table below were last recorded ' + esc(ageWord) + ' (' + esc(String(when).slice(0, 16)) + ')' +
-    (bad ? ' — the sweep has stopped, so they end there until it runs again.' : '.') + '</p>';
+  return '<p class="gr-note' + (bad ? ' bad' : '') + '">' +
+    'Charts last updated ' + esc(ageWord) +
+    (bad ? '. Updates have stopped.' : '.') + '</p>';
 }
 
+var PERIODS = [[1,'Today'],[3,'3 days'],[7,'Week'],[30,'Month'],[90,'3 months'],[365,'Year']];
+function periodWord(){ return days === 1 ? 'today' : days === 7 ? 'this week' : days === 30 ? 'this month' : days === 365 ? 'this year' : 'in the last ' + days + ' days'; }
+function change(key){
+  var s = (hist && hist.series) || [], v = liveOr(key);
+  if (!s.length || v == null || s[0][key] == null) return null;
+  return v - (Number(s[0][key]) || 0);
+}
+/* The page leads with the one answer people come for: is the nation growing? */
+function headline(){
+  var d = change('residents');
+  if (d === null) return 'Ethiopia has <b>' + num(liveOr('residents')) + '</b> citizens';
+  if (d === 0) return 'No change in citizens ' + periodWord();
+  return 'Ethiopia ' + (d > 0 ? 'gained' : 'lost') + ' <b class="' + (d > 0 ? 'up' : 'down') + '">' + num(Math.abs(d)) + ' citizen' + (Math.abs(d) === 1 ? '' : 's') + '</b> ' + periodWord();
+}
+function fig(key, label){
+  var d = change(key);
+  return '<div><b>' + num(liveOr(key)) + '</b><span>' + label + (d ? ' <em class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '+' : '') + num(d) + '</em>' : '') + '</span></div>';
+}
 function render(){
-  var out = '<div class="stats">' +
-      '<div class="stat res"><span class="n">' + num(liveOr('residents')) + '</span>' +
-        '<span class="k">Citizens</span>' + deltaText('residents') + '</div>' +
-      '<div class="stat twn"><span class="n">' + num(liveOr('towns')) + '</span>' +
-        '<span class="k">Towns</span>' + deltaText('towns') + '</div>' +
-      '<div class="stat chk"><span class="n">' + num(liveOr('chunks')) + '</span>' +
-        '<span class="k">Chunks claimed</span>' + deltaText('chunks') + '</div>' +
-      (now && now.live
-        ? '<div class="stat bal"><span class="n">' + gold(now.live.balance) + '</span>' +
-            '<span class="k">In the nation bank</span><span class="d flat">live</span></div>'
-        : '') +
-    '</div>' + staleNote();
+  var out = '<header class="gr-head">' +
+    '<p class="gr-label">Growth</p>' +
+    '<h1 class="gr-h1">' + headline() + '</h1>' +
+    '<div class="gr-figs">' + fig('residents', 'citizens') + fig('towns', 'towns') + fig('chunks', 'chunks claimed') +
+      (now && now.live ? '<div><b>' + gold(now.live.balance) + '</b><span>in the nation bank</span></div>' : '') + '</div>' +
+    '<div class="seg" role="group" aria-label="Period">' + PERIODS.map(function(p){
+      return '<button type="button" data-period="' + p[0] + '" aria-pressed="' + (days === p[0]) + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+    staleNote() + '</header>';
 
-  out += '<div class="tools" style="margin-top:1rem">' +
-    '<div class="f" style="flex:0 0 10rem"><label for="days">Period</label>' +
-      '<select id="days">' + [1, 3, 7, 30, 90, 365].map(function(d){
-        return '<option value="' + d + '"' + (days === d ? ' selected' : '') + '>' +
-          (d === 365 ? 'Year' : d === 1 ? 'Today' : d + ' days') + '</option>'; }).join('') +
-      '</select></div>' +
-      '<span class="note" style="margin:0 0 .5rem .2rem">' + (hist.hourly ? 'hourly points' : 'daily averages') + '</span>' +
-    '</div>';
+  out += '<section class="gr-sec"><div class="gr-sec-head"><h2>Citizens</h2>' + rangeBar() + '</div>' +
+    '<div class="gr-chart big"><canvas id="cPeople"></canvas></div>' +
+    '<div class="gr-pair"><div><h3>Land claimed</h3><div class="gr-chart"><canvas id="cLand"></canvas></div></div>' +
+    '<div><h3>Towns</h3><div class="gr-chart"><canvas id="cTowns"></canvas></div></div></div></section>';
 
-  /* Who is actually on — the one figure here that says whether anyone plays. */
   if (online){
     var missing = online.expectedSamples ? Math.round((1 - (online.samples / online.expectedSamples)) * 100) : 0;
-    out += '<div class="chartwrap"><h3>Who is actually on</h3>' +
-      '<p class="cap">Ethiopians in game, sampled every minute' +
-        (online.bucketMinutes > 1 ? ' · averaged into ' + online.bucketMinutes + '-minute points' : '') +
-        (online.peak ? ' · peak ' + online.peak.online + ' on ' + esc(stampOf(online.peak.at)) : '') + '</p>' +
-      '<div class="tools" style="margin:.6rem 0 0">' +
-        '<div class="f" style="flex:0 0 10rem"><label for="ohrs">Window</label>' +
-          '<select id="ohrs">' + [6, 24, 72, 168, 720].map(function(h){
-            return '<option value="' + h + '"' + (onlineHours === h ? ' selected' : '') + '>' +
-              (h < 24 ? h + ' hours' : h === 24 ? 'Today' : (h / 24) + ' days') + '</option>';
-          }).join('') + '</select></div></div>' +
-      '<canvas id="cOnline"></canvas>' +
-      '<p class="note">A floor, not an exact count — anyone who has opted out of the EarthMC API never appears in it.' +
-        (missing > 5 ? ' ' + missing + '% of expected samples are missing from this window.' : '') + '</p></div>';
+    out += '<section class="gr-sec"><div class="gr-sec-head"><h2>Who is playing</h2>' +
+      '<div class="seg" role="group" aria-label="Window">' + [[6,'6 hours'],[24,'Today'],[72,'3 days'],[168,'Week'],[720,'Month']].map(function(h){
+        return '<button type="button" data-hours="' + h[0] + '" aria-pressed="' + (onlineHours === h[0]) + '">' + h[1] + '</button>'; }).join('') + '</div></div>' +
+      (online.peak ? '<p class="gr-quiet">Busiest: <b>' + online.peak.online + ' online</b> on ' + esc(stampOf(online.peak.at)) + '</p>' : '') +
+      '<div class="gr-chart"><canvas id="cOnline"></canvas></div>' +
+      '<p class="gr-note">Players who hide their status aren\'t counted.' +
+        (missing > 5 ? ' ' + missing + '% of samples are missing from this window.' : '') + '</p></section>';
   }
 
-  out += rangeBar();
-  out += '<div class="chartwrap"><h3>Citizens</h3><p class="cap">Everyone living in an Ethiopian town, as recorded.</p>' +
-      '<canvas id="cPeople"></canvas></div>' +
-    '<div class="chartwrap"><h3>Land</h3><p class="cap">Total chunks claimed across every town.</p>' +
-      '<canvas id="cLand"></canvas></div>' +
-    '<div class="chartwrap"><h3>Towns</h3><p class="cap">How many towns fly the flag.</p>' +
-      '<canvas id="cTowns"></canvas></div>';
-
-  out += '<div class="section-head"><h2>Towns</h2><span class="meta">click one for its own history</span></div>' +
-    '<div class="tools"><div class="f"><label for="q">Search towns</label>' +
-      '<input id="q" placeholder="Addis, Gondar…" value="' + esc(search) + '"></div></div>' +
-    '<div id="tpanel"></div><div id="towntable">' + townTable() + '</div>';
-
-  out += '<div class="section-head"><h2>Comings and goings</h2><span class="meta">grouped by the sweep that noticed them</span></div>' +
-    '<div id="log">' + renderLog() + '</div>';
+  out += '<div class="gr-cols"><section class="gr-sec"><div class="gr-sec-head"><h2>Comings and goings</h2></div><div id="log">' + renderLog() + '</div></section>';
+  out += '<section class="gr-sec"><div class="gr-sec-head"><h2>Towns</h2>' +
+      '<input class="gr-search" id="q" type="search" placeholder="Find a town" value="' + esc(search) + '" aria-label="Find a town"></div>' +
+    '<div id="tpanel"></div><div id="towntable">' + townTable() + '</div></section></div>';
 
   $('body').innerHTML = out;
   paintCharts();
@@ -578,13 +439,15 @@ function render(){
 }
 
 function wire(){
-  var d = $('days');
-  if (d) d.addEventListener('change', function(){ days = Number(d.value); openTown = null; evPage = 0; load(); });
-  var oh = $('ohrs');
-  if (oh) oh.addEventListener('change', async function(){
-    onlineHours = Number(oh.value);
-    try { online = await api('/api/nation/online?hours=' + onlineHours); } catch (_e) { online = null; }
-    render();
+  document.querySelectorAll('[data-period]').forEach(function(b){
+    b.addEventListener('click', function(){ days = Number(b.dataset.period); openTown = null; evPage = 0; load(); });
+  });
+  document.querySelectorAll('[data-hours]').forEach(function(b){
+    b.addEventListener('click', async function(){
+      onlineHours = Number(b.dataset.hours);
+      try { online = await api('/api/nation/online?hours=' + onlineHours); } catch (_e) { online = null; }
+      render();
+    });
   });
   var q = $('q');
   if (q) q.addEventListener('input', function(){ search = q.value; $('towntable').innerHTML = townTable(); wireTable(); });
@@ -642,13 +505,13 @@ function ethiopiaProfileChip(me){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn" type="button" id="signout">' + ethiopiaProfileChip(me) + '</button>';
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' + ethiopiaProfileChip(me) + '</button>';
     $('signout').addEventListener('click', async function(){
       try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
       location.reload();
     });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API + '/api/auth/login?redirect=' +
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
       encodeURIComponent('/growth.html') + '">Sign in with Discord</a>';
   }
 }
@@ -661,7 +524,7 @@ async function load(){
     hist = await api('/api/nation/history?days=' + days);
   } catch (e){
     if (e.status === 401){
-      $('body').innerHTML = '<p class="empty">Sign in as a verified citizen of Ethiopia to see the nation\'s history.</p>';
+      $('body').innerHTML = '<p class="empty">Sign in as a citizen to see this.</p>';
       $('stamp').textContent = 'Not signed in';
       return;
     }

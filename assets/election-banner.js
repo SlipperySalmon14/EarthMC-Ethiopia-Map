@@ -76,57 +76,61 @@
     el.id = 'electionBar';
     el.style.cssText =
       'position:sticky;top:0;z-index:9000;display:flex;align-items:center;gap:.8rem;' +
-      'flex-wrap:wrap;padding:.55rem 1rem;font-family:"Martian Mono",monospace;' +
-      'font-size:.7rem;color:#12100c;background:' + (voting ? '#189d4d' : '#edb912') + ';' +
-      'box-shadow:0 2px 10px rgba(0,0,0,.4)';
+      'flex-wrap:wrap;padding:.55rem 1rem;font-family:var(--font,system-ui,sans-serif);' +
+      'font-size:.86rem;color:#0b0e0d;background:' + (voting ? '#2bbd68' : '#f2c94c') + ';' +
+      'box-shadow:0 2px 10px rgba(0,0,0,.35)';
     el.innerHTML =
       '<b>' + (voting ? 'Voting is open' : 'Nominations are open') + '</b>' +
       '<span style="opacity:.85">' + esc(live.name) +
         (left ? ' \u00b7 ' + (voting ? 'closes ' : 'voting opens ') + left : '') + '</span>' +
       '<a href="elections.html" style="margin-left:auto;background:#12100c;color:#f4efe4;' +
-        'text-decoration:none;padding:.3rem .8rem;border-radius:999px;font-weight:600">' +
-        (voting ? 'Cast your ballot' : 'Stand or see who is') + '</a>';
-    document.body.insertBefore(el, document.body.firstChild);
+        'text-decoration:none;padding:.32rem .85rem;border-radius:6px;font-weight:700">' +
+        (voting ? 'Cast your ballot' : 'See candidates') + '</a>';
+    /* In the site shell it sits at the top of the content area, above the
+       page's own top bar; on older pages, at the top of the page. */
+    var main = document.querySelector('.main');
+    if (main) { el.style.position = 'relative'; main.insertBefore(el, main.firstChild); }
+    else document.body.insertBefore(el, document.body.firstChild);
   }
 
   function modal(live) {
     if (document.getElementById('electionModal')) return;
     var voting = live.status === 'voting';
     var left = remaining(voting ? live.closes_at : live.opens_at);
-    var accent = voting ? '#189d4d' : '#edb912';
+    var accent = voting ? '#2bbd68' : '#f2c94c';
 
     var wrap = document.createElement('div');
     wrap.id = 'electionModal';
     wrap.style.cssText =
       'position:fixed;inset:0;z-index:9800;display:flex;align-items:center;' +
-      'justify-content:center;padding:1.2rem;background:rgba(8,7,5,.55)';
+      'justify-content:center;padding:1.2rem;background:rgba(0,0,0,.6)';
 
     wrap.innerHTML =
       '<div role="dialog" aria-modal="true" aria-label="Election notice" style="' +
-        'max-width:26rem;width:100%;background:#16130f;border:1px solid #2f2a23;' +
-        'border-top:3px solid ' + accent + ';border-radius:10px;padding:1.6rem 1.5rem;' +
+        'max-width:26rem;width:100%;background:#141a17;border:1px solid #26302b;' +
+        'border-top:3px solid ' + accent + ';border-radius:12px;padding:1.6rem 1.5rem;' +
         'box-shadow:0 20px 60px rgba(0,0,0,.7);text-align:center;position:relative">' +
         '<button type="button" id="electionModalX" aria-label="Close" style="' +
           'position:absolute;top:.6rem;right:.7rem;background:none;border:0;' +
-          'color:#756c5d;font-size:1.3rem;line-height:1;cursor:pointer">&times;</button>' +
-        '<div style="font-family:Martian Mono,monospace;font-size:.62rem;' +
-          'letter-spacing:.12em;text-transform:uppercase;color:' + accent + '">' +
+          'color:#717b76;font-size:1.3rem;line-height:1;cursor:pointer">&times;</button>' +
+        '<div style="font-family:var(--font,system-ui,sans-serif);font-size:.74rem;font-weight:700;' +
+          'letter-spacing:.08em;text-transform:uppercase;color:' + accent + '">' +
           (voting ? 'Voting is open' : 'Nominations are open') + '</div>' +
-        '<div style="font-family:Fraunces,Georgia,serif;font-size:1.5rem;font-weight:600;' +
-          'color:#f4efe4;margin:.5rem 0 .3rem">' + esc(live.name) + '</div>' +
-        '<p style="font-family:Karla,sans-serif;font-size:.86rem;color:#b3a894;margin:0 0 1.2rem">' +
+        '<div style="font-family:var(--font,system-ui,sans-serif);font-size:1.5rem;font-weight:700;letter-spacing:-.02em;' +
+          'color:#eef1ef;margin:.5rem 0 .3rem">' + esc(live.name) + '</div>' +
+        '<p style="font-family:var(--font,system-ui,sans-serif);font-size:.9rem;line-height:1.5;color:#a7b0ab;margin:0 0 1.2rem">' +
           (voting
-            ? 'One account, one ballot. ' + (left ? 'Voting closes ' + left + '.' : '')
-            : 'Apply to stand for an office or a House seat. ' +
+            ? (left ? 'Voting closes ' + left + '.' : 'Voting is open now.')
+            : 'You can stand for an office or a House seat. ' +
               (left ? 'Voting opens ' + left + '.' : '')) +
         '</p>' +
         '<a href="elections.html" style="display:inline-block;background:' + accent + ';' +
-          'color:#12100c;text-decoration:none;font-family:Martian Mono,monospace;' +
-          'font-size:.8rem;font-weight:600;padding:.6rem 1.4rem;border-radius:999px">' +
-          (voting ? 'Cast your ballot' : 'See the ballot') + '</a>' +
+          'color:#0b0e0d;text-decoration:none;font-family:var(--font,system-ui,sans-serif);' +
+          'font-size:.9rem;font-weight:700;padding:.6rem 1.4rem;border-radius:6px">' +
+          (voting ? 'Cast your ballot' : 'View the candidates') + '</a>' +
         '<div style="margin-top:.9rem"><button type="button" id="electionModalLater" style="' +
-          'background:none;border:0;color:#756c5d;font-family:Martian Mono,monospace;' +
-          'font-size:.68rem;cursor:pointer;text-decoration:underline">Not now</button></div>' +
+          'background:none;border:0;color:#717b76;font-family:var(--font,system-ui,sans-serif);' +
+          'font-size:.82rem;cursor:pointer;text-decoration:underline">Not now</button></div>' +
       '</div>';
 
     document.body.appendChild(wrap);

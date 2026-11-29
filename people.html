@@ -6,92 +6,97 @@
 <title>People · Ethiopia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Karla:wght@400;500;600&family=Martian+Mono:wght@400;600&family=Noto+Serif+Ethiopic:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/legacy.css?v=1">
+<link rel="stylesheet" href="assets/legacy-bridge.css?v=1">
 <style>
-.back{ display:inline-block; font-family:var(--data); font-size:var(--step--1);
-  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none; }
-.back:hover{ color:var(--gold); }
-.topbar{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.6rem; }
-.topbar .spacer{ margin-left:auto; }
-.masthead{ border-bottom:1px solid var(--rule); padding-bottom:1.2rem; margin-bottom:1.2rem; }
-.masthead h1{ font-size:var(--step-3); letter-spacing:-.03em; }
-.masthead .sub{ font-family:var(--data); font-size:var(--step--1); letter-spacing:.15em;
-  text-transform:uppercase; color:var(--gold); margin:.5rem 0 0; }
-
-.counts{ display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1.1rem; }
-.count{ font-family:var(--data); font-size:.68rem; padding:.3rem .6rem;
+.legacy.legacy .back{display:inline-block; font-family:var(--data); font-size:var(--step--1);
+  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none;}
+.legacy.legacy .back:hover{color:var(--gold);}
+.legacy.legacy .topbar{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.6rem;}
+.legacy.legacy .topbar .spacer{margin-left:auto;}
+.legacy.legacy .masthead{border-bottom:1px solid var(--rule); padding-bottom:1.2rem; margin-bottom:1.2rem;}
+.legacy.legacy .masthead h1{font-size:var(--step-3); letter-spacing:-.03em;}
+.legacy.legacy .masthead .sub{font-family:var(--data); font-size:var(--step--1); letter-spacing:.15em;
+  text-transform:uppercase; color:var(--gold); margin:.5rem 0 0;}
+.legacy.legacy .counts{display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1.1rem;}
+.legacy.legacy .count{font-family:var(--data); font-size:.68rem; padding:.3rem .6rem;
   background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--accent,var(--rule)); border-radius:2px; color:var(--text-mid); }
-.count b{ color:var(--text); font-variant-numeric:tabular-nums; }
-.count.v{ --accent:var(--green); } .count.e{ --accent:var(--gold); }
-.count.u{ --accent:var(--red); } .count.b{ --accent:var(--red); }
-
-.tools{ display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem; align-items:center; }
-.tools input, .tools select{ background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:2px; padding:.45rem .6rem; font-family:var(--data); font-size:.78rem; }
-.tools input{ flex:1 1 12rem; min-width:0; }
-.tools input:focus, .tools select:focus{ border-color:var(--gold); }
-
-.plist{ display:flex; flex-direction:column; gap:.4rem; }
-.p{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--state,var(--rule)); border-radius:3px; padding:.7rem .85rem; }
-.p.verified{ --state:var(--green); }
-.p.entered{ --state:var(--gold); }
-.p.unknown{ --state:var(--red-dim); }
-.p.open{ border-color:var(--gold); }
-.p-head{ display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; cursor:pointer; }
-.p-face{ width:24px; height:24px; border-radius:2px; image-rendering:pixelated;
-  background:var(--ink-high); flex:none; }
-.p-name{ font-family:var(--display); font-weight:600; font-size:var(--step-0); }
-.p-name.unnamed{ color:var(--text-low); font-style:italic; }
-.p-tag{ font-family:var(--data); font-size:.6rem; letter-spacing:.05em; text-transform:uppercase;
-  padding:.1rem .35rem; border:1px solid var(--rule); border-radius:2px; color:var(--text-low); }
-.p-tag.tier-manager{ color:var(--gold); border-color:var(--gold-dim); }
-.p-tag.tier-treasurer{ color:var(--green); border-color:var(--green-dim); }
-.p-tag.party{ color:var(--pc,var(--text-mid)); border-color:var(--pc,var(--rule)); }
-.p-tag.indep{ color:var(--text-mid); border-style:dashed; }
-.p-tag.ban{ color:var(--red); border-color:var(--red-dim); }
-.p-right{ margin-left:auto; font-family:var(--data); font-size:.68rem;
-  color:var(--text-low); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.p-body{ margin-top:.8rem; padding-top:.8rem; border-top:1px solid var(--rule); }
-.grid2{ display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.7rem; margin-bottom:.9rem; }
-.kv{ font-family:var(--data); font-size:.7rem; }
-.kv dt{ color:var(--text-low); font-size:.62rem; letter-spacing:.05em; text-transform:uppercase; }
-.kv dd{ margin:.15rem 0 0; color:var(--text); }
-.fund{ display:grid; grid-template-columns:repeat(4,1fr); gap:.5rem; margin-bottom:.9rem; }
-.fund div{ background:var(--ink); border:1px solid var(--rule-soft); border-radius:2px; padding:.45rem .55rem; }
-.fund .n{ font-family:var(--data); font-weight:600; font-size:.85rem; display:block;
-  font-variant-numeric:tabular-nums; }
-.fund .k{ font-family:var(--data); font-size:.58rem; letter-spacing:.05em;
-  text-transform:uppercase; color:var(--text-low); }
-.fund .paid .n{ color:var(--green); } .fund .comm .n{ color:var(--gold); }
-.fields{ display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-end; }
-.f{ display:flex; flex-direction:column; gap:.25rem; }
-.f label{ font-family:var(--data); font-size:.62rem; color:var(--text-low); letter-spacing:.05em; }
-.f input, .f select{ background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:2px; padding:.4rem .5rem; font-family:var(--data); font-size:.75rem; min-width:8rem; }
-.f input:focus, .f select:focus{ border-color:var(--gold); }
-.f.wide{ flex:1 1 16rem; }
-.f.wide input{ width:100%; }
-.msg{ font-family:var(--data); font-size:.68rem; margin-top:.6rem; min-height:1em; }
-.msg.ok{ color:var(--green); } .msg.err{ color:var(--red); }
-.empty{ border:1px dashed var(--rule); border-radius:3px; padding:1.4rem; text-align:center;
-  color:var(--text-mid); font-size:var(--step--1); }
-footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
+  border-left:3px solid var(--accent,var(--rule)); border-radius:2px; color:var(--text-mid);}
+.legacy.legacy .count b{color:var(--text); font-variant-numeric:tabular-nums;}
+.legacy.legacy .count.v{--accent:var(--green);}
+.legacy.legacy .count.e{--accent:var(--gold);}
+.legacy.legacy .count.u{--accent:var(--red);}
+.legacy.legacy .count.b{--accent:var(--red);}
+.legacy.legacy .tools{display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem; align-items:center;}
+.legacy.legacy .tools input, .legacy.legacy .tools select{background:var(--ink); color:var(--text); border:1px solid var(--rule);
+  border-radius:2px; padding:.45rem .6rem; font-family:var(--data); font-size:.78rem;}
+.legacy.legacy .tools input{flex:1 1 12rem; min-width:0;}
+.legacy.legacy .tools input:focus, .legacy.legacy .tools select:focus{border-color:var(--gold);}
+.legacy.legacy .plist{display:flex; flex-direction:column; gap:.4rem;}
+.legacy.legacy .p{background:var(--ink-raised); border:1px solid var(--rule);
+  border-left:3px solid var(--state,var(--rule)); border-radius:3px; padding:.7rem .85rem;}
+.legacy.legacy .p.verified{--state:var(--green);}
+.legacy.legacy .p.entered{--state:var(--gold);}
+.legacy.legacy .p.unknown{--state:var(--red-dim);}
+.legacy.legacy .p.open{border-color:var(--gold);}
+.legacy.legacy .p-head{display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; cursor:pointer;}
+.legacy.legacy .p-face{width:24px; height:24px; border-radius:2px; image-rendering:pixelated;
+  background:var(--ink-high); flex:none;}
+.legacy.legacy .p-name{font-family:var(--display); font-weight:600; font-size:var(--step-0);}
+.legacy.legacy .p-name.unnamed{color:var(--text-low); font-style:italic;}
+.legacy.legacy .p-tag{font-family:var(--data); font-size:.6rem; letter-spacing:.05em; text-transform:uppercase;
+  padding:.1rem .35rem; border:1px solid var(--rule); border-radius:2px; color:var(--text-low);}
+.legacy.legacy .p-tag.tier-manager{color:var(--gold); border-color:var(--gold-dim);}
+.legacy.legacy .p-tag.tier-treasurer{color:var(--green); border-color:var(--green-dim);}
+.legacy.legacy .p-tag.party{color:var(--pc,var(--text-mid)); border-color:var(--pc,var(--rule));}
+.legacy.legacy .p-tag.indep{color:var(--text-mid); border-style:dashed;}
+.legacy.legacy .p-tag.ban{color:var(--red); border-color:var(--red-dim);}
+.legacy.legacy .p-right{margin-left:auto; font-family:var(--data); font-size:.68rem;
+  color:var(--text-low); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.legacy.legacy .p-body{margin-top:.8rem; padding-top:.8rem; border-top:1px solid var(--rule);}
+.legacy.legacy .grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.7rem; margin-bottom:.9rem;}
+.legacy.legacy .kv{font-family:var(--data); font-size:.7rem;}
+.legacy.legacy .kv dt{color:var(--text-low); font-size:.62rem; letter-spacing:.05em; text-transform:uppercase;}
+.legacy.legacy .kv dd{margin:.15rem 0 0; color:var(--text);}
+.legacy.legacy .fund{display:grid; grid-template-columns:repeat(4,1fr); gap:.5rem; margin-bottom:.9rem;}
+.legacy.legacy .fund div{background:var(--ink); border:1px solid var(--rule-soft); border-radius:2px; padding:.45rem .55rem;}
+.legacy.legacy .fund .n{font-family:var(--data); font-weight:600; font-size:.85rem; display:block;
+  font-variant-numeric:tabular-nums;}
+.legacy.legacy .fund .k{font-family:var(--data); font-size:.58rem; letter-spacing:.05em;
+  text-transform:uppercase; color:var(--text-low);}
+.legacy.legacy .fund .paid .n{color:var(--green);}
+.legacy.legacy .fund .comm .n{color:var(--gold);}
+.legacy.legacy .fields{display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-end;}
+.legacy.legacy .f{display:flex; flex-direction:column; gap:.25rem;}
+.legacy.legacy .f label{font-family:var(--data); font-size:.62rem; color:var(--text-low); letter-spacing:.05em;}
+.legacy.legacy .f input, .legacy.legacy .f select{background:var(--ink); color:var(--text); border:1px solid var(--rule);
+  border-radius:2px; padding:.4rem .5rem; font-family:var(--data); font-size:.75rem; min-width:8rem;}
+.legacy.legacy .f input:focus, .legacy.legacy .f select:focus{border-color:var(--gold);}
+.legacy.legacy .f.wide{flex:1 1 16rem;}
+.legacy.legacy .f.wide input{width:100%;}
+.legacy.legacy .msg{font-family:var(--data); font-size:.68rem; margin-top:.6rem; min-height:1em;}
+.legacy.legacy .msg.ok{color:var(--green);}
+.legacy.legacy .msg.err{color:var(--red);}
+.legacy.legacy .empty{border:1px dashed var(--rule); border-radius:3px; padding:1.4rem; text-align:center;
+  color:var(--text-mid); font-size:var(--step--1);}
+.legacy.legacy footer{margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
-  font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
+  font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
 </style>
 </head>
 <body>
-<div class="flag-edge" aria-hidden="true"></div>
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="index.html">&#8592; Ecosystem</a>
-    <span class="spacer"></span>
-    <span id="authSlot"></span>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a href="index.html" data-en="Home" data-am="መነሻ">Home</a> · <span data-en="People" data-am="ሰዎች">People</span></span>
+    <div class="me"><span id="authSlot"></span></div>
   </div>
+<div class="page legacy" id="legacy" data-art="user" style="--hero-ic:var(--ic-user)">
 
   <header class="masthead">
     <h1 data-slot="title">People</h1>
@@ -142,6 +147,8 @@ footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   </div>
 
   <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
+</div>
+</main>
 </div>
 
 <script>
@@ -359,9 +366,8 @@ function renderIngame(){
 
   $('ingameMeta').textContent = data.ingameOnly.length + ' of ' + data.ingameTotal + ' residents';
   $('ingameNote').textContent = data.ingameOnly.length
-    ? 'These players are in Ethiopia in game but no Discord account here carries their name. ' +
-      'Either they are not in the server, or nobody has set their Minecraft name yet.'
-    : 'Every resident of the nation is matched to a Discord account.';
+    ? 'In Ethiopia in game, but not linked to a Discord account here.'
+    : 'Everyone is linked.';
 
   var q = $('q').value.trim().toLowerCase();
   var shown = q ? data.ingameOnly.filter(function(n){ return n.toLowerCase().indexOf(q) !== -1; })
@@ -401,14 +407,14 @@ function renderCounts(){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn" type="button" id="signout">' +
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' +
       esc(me.discordName || 'Signed in') + ' \u00b7 ' + esc(me.tier) + '</button>';
     $('signout').addEventListener('click', async function(){
       try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
       location.reload();
     });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API + '/api/auth/login?redirect=' +
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
       encodeURIComponent('/people.html') + '">Sign in with Discord</a>';
   }
 }
@@ -441,6 +447,7 @@ async function load(quiet){
 load();
 </script>
 <script src="assets/pagetext.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
 </body>
 </html>
 

@@ -6,181 +6,70 @@
 <title>Elections · Ethiopia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Karla:wght@400;500;600&family=Martian+Mono:wght@400;600&family=Noto+Serif+Ethiopic:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=3">
-<style>
-.back{ display:inline-block; font-family:var(--data); font-size:var(--step--1);
-  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none; }
-.back:hover{ color:var(--gold); }
-.topbar{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem; }
-.topbar .spacer{ margin-left:auto; }
-.masthead{ border-bottom:1px solid var(--rule-soft); padding-bottom:1.2rem; margin-bottom:1.6rem; }
-.masthead h1{ font-size:var(--step-3); letter-spacing:-.03em; }
-.masthead .sub{ font-family:var(--display); font-weight:400; font-style:italic;
-  font-size:var(--step-1); letter-spacing:-.01em; color:var(--gold); margin:.35rem 0 0; }
-
-/* The status of an election is the single most load-bearing thing on this
-   page — what you may do depends entirely on it — so it gets a banner rather
-   than a tag lost among others. */
-.phase{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap;
-  padding:.85rem 1.1rem; border-radius:var(--r-md); margin-bottom:1.4rem;
-  background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--accent,var(--text-low)); }
-.phase .ph{ font-family:var(--data); font-size:var(--step-0); color:var(--accent,var(--text)); }
-.phase .det{ font-family:var(--data); font-size:.7rem; color:var(--text-mid); }
-.phase .acts{ margin-left:auto; display:flex; gap:.35rem; flex-wrap:wrap; }
-.phase.draft{ --accent:var(--text-low); }
-.phase.nominations{ --accent:var(--gold); }
-.phase.voting{ --accent:var(--green); }
-.phase.closed{ --accent:var(--blue); }
-
-.section-head{ position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
-  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 1rem; }
-.section-head::after{ content:''; position:absolute; left:0; bottom:-1px;
-  width:3.2rem; height:2px; background:linear-gradient(90deg,
-    var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%); }
-.section-head h2{ font-size:var(--step-2); }
-.section-head .meta{ margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-
-/* --- the ballot ---------------------------------------------------------- */
-.contest{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md);
-  padding:.9rem 1rem; margin-bottom:.7rem; }
-.contest.office{ --accent:var(--gold); }
-.contest.house{ --accent:var(--green); }
-.contest.done{ --accent:var(--blue); }
-.contest-head{ display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap; margin-bottom:.55rem; }
-.contest-head h3{ font-family:var(--display); font-weight:600; font-size:var(--step-0); margin:0; }
-.contest-head .seats{ font-family:var(--data); font-size:.64rem; letter-spacing:.05em;
-  text-transform:uppercase; color:var(--text-low); }
-.contest-head .picked{ margin-left:auto; font-family:var(--data); font-size:.66rem; color:var(--green); }
-.contest-head .picked.over{ color:var(--red); }
-
-.cands{ display:flex; flex-direction:column; gap:.3rem; }
-.cand{ display:flex; align-items:center; gap:.55rem; padding:.45rem .6rem;
-  background:var(--ink); border:1px solid var(--rule); border-radius:var(--r-sm);
-  cursor:pointer; transition:border-color .12s ease, background .12s ease; }
-.cand:hover{ border-color:var(--gold-dim); }
-.cand.on{ border-color:var(--green); background:rgba(24,157,77,.10); }
-.cand.locked{ cursor:default; opacity:.85; }
-.cand .face{ width:22px; height:22px; border-radius:2px; image-rendering:pixelated;
-  background:var(--ink-raised); flex:none; }
-.cand .nm{ font-family:var(--data); font-size:.78rem; color:var(--text); }
-.cand .party{ font-family:var(--data); font-size:.62rem; color:var(--text-low);
-  padding-left:.4rem; border-left:1px solid var(--rule); }
-.cand .st{ font-size:var(--step--1); color:var(--text-mid); flex:1 1 8rem; min-width:0; }
-.cand .votes{ margin-left:auto; font-family:var(--data); font-weight:600;
-  font-variant-numeric:tabular-nums; color:var(--gold); }
-.cand .win{ font-family:var(--data); font-size:.6rem; letter-spacing:.05em;
-  text-transform:uppercase; color:var(--green); border:1px solid var(--green-dim);
-  border-radius:2px; padding:.08rem .3rem; }
-.cand-none{ font-family:var(--data); font-size:.7rem; color:var(--red); padding:.4rem .1rem; }
-
-.castbar{ position:sticky; bottom:0; z-index:10; margin-top:1rem;
-  background:var(--ink); border-top:1px solid var(--rule); padding:.8rem 0;
-  display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
-.castbar .prog{ font-family:var(--data); font-size:.72rem; color:var(--text-low); }
-.castbar .prog b{ color:var(--text); }
-
-.receipt{ background:var(--ink-raised); border:1px solid var(--green-dim);
-  border-left:3px solid var(--green); border-radius:var(--r-md); padding:1rem 1.1rem; }
-.receipt .code{ font-family:var(--data); font-weight:600; font-size:var(--step-2);
-  letter-spacing:.14em; color:var(--green); display:block; margin:.4rem 0; }
-
-/* --- the regional map ----------------------------------------------------
-   Drawn from the same region polygons the main map stores, at a fixed size.
-   Nothing interactive, no Leaflet — it exists to say where each region is and
-   how its seats stand, which is a picture, not a tool. */
-.regmap{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-radius:var(--r-md); padding:1rem; }
-.regmap svg{ display:block; width:100%; height:auto; }
-.regmap .rlabel{ font-family:var(--data); font-size:9px; fill:var(--text-mid); }
-.regmap .rseats{ font-family:var(--data); font-size:8px; fill:var(--text-low); }
-.regmap-key{ display:flex; flex-wrap:wrap; gap:.7rem; margin-top:.7rem;
-  font-family:var(--data); font-size:.64rem; color:var(--text-low); }
-.regmap-key i{ width:.7rem; height:.7rem; border-radius:2px; display:inline-block; margin-right:.3rem; }
-
-/* --- statistics ---------------------------------------------------------- */
-.stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr)); gap:.6rem; margin-bottom:1rem; }
-.stat{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.75rem .9rem; }
-.stat .n{ font-family:var(--data); font-weight:600; font-size:var(--step-1);
-  font-variant-numeric:tabular-nums; display:block; }
-.stat .k{ font-family:var(--data); font-size:.6rem; letter-spacing:.06em;
-  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem; }
-.stat.good{ --accent:var(--green); } .stat.good .n{ color:var(--green); }
-.stat.warn{ --accent:var(--gold); } .stat.warn .n{ color:var(--gold); }
-.stat.bad{ --accent:var(--red); } .stat.bad .n{ color:var(--red); }
-
-.tabs{ display:flex; gap:.3rem; flex-wrap:wrap; margin-bottom:.8rem; }
-.tab{ font-family:var(--data); font-size:.72rem; padding:.35rem .7rem;
-  background:var(--ink-raised); border:1px solid var(--rule); border-radius:var(--r-sm);
-  color:var(--text-mid); cursor:pointer; }
-.tab:hover{ border-color:var(--gold-dim); color:var(--text); }
-.tab.on{ background:var(--gold); border-color:var(--gold); color:var(--ink); font-weight:600; }
-
-table{ width:100%; border-collapse:collapse; font-size:var(--step--1); }
-th{ font-family:var(--data); font-size:.62rem; letter-spacing:.06em; text-transform:uppercase;
-  color:var(--text-low); text-align:left; font-weight:400; padding:.45rem .5rem;
-  border-bottom:1px solid var(--rule); }
-td{ padding:.45rem .5rem; border-bottom:1px solid var(--rule-soft);
-  font-family:var(--data); font-size:.72rem; font-variant-numeric:tabular-nums; }
-td.n{ text-align:right; }
-td.name{ color:var(--text); font-weight:600; font-family:var(--body); }
-/* Turnout as a bar behind the number: forty rows of percentages are a wall,
-   forty bars are a shape you can read in one pass. */
-.tbar{ position:relative; }
-.tbar span{ position:absolute; left:0; top:0; bottom:0; background:rgba(24,157,77,.20);
-  border-radius:2px; }
-.tbar b{ position:relative; font-weight:600; }
-tr.zero td{ color:var(--red); }
-
-.hours{ display:flex; align-items:flex-end; gap:2px; height:5rem; margin-top:.5rem; }
-.hours .h{ flex:1 1 0; background:var(--green); border-radius:1px 1px 0 0; min-height:1px; }
-.hours-x{ display:flex; justify-content:space-between; font-family:var(--data);
-  font-size:.6rem; color:var(--text-low); margin-top:.25rem; }
-
-.admin{ margin-top:2rem; border:1px dashed var(--rule); border-radius:var(--r-md);
-  padding:1.1rem 1.2rem; background:var(--ink-raised); }
-.admin h2{ font-size:var(--step-1); margin-bottom:.2rem; }
-.admin .hint{ color:var(--text-low); font-size:var(--step--1); margin:0 0 1rem; }
-.fields{ display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-end; }
-.f{ display:flex; flex-direction:column; gap:.25rem; }
-.f label{ font-family:var(--data); font-size:.62rem; color:var(--text-low); letter-spacing:.05em; }
-.f input, .f select{ background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:var(--r-sm); padding:.42rem .55rem; font-family:var(--body); font-size:.82rem; min-width:9rem; }
-.f input:focus, .f select:focus{ border-color:var(--gold); outline:none; }
-.msg{ font-family:var(--data); font-size:var(--step--1); margin-top:.6rem; min-height:1.1em; }
-.msg.ok{ color:var(--green); } .msg.err{ color:var(--red); }
-.empty{ border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem; text-align:center;
-  color:var(--text-mid); font-size:var(--step--1); }
-.note{ font-family:var(--data); font-size:.66rem; color:var(--text-low); margin:.5rem 0 0; }
-footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
-  display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
-  font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/government.css?v=1">
+<link rel="stylesheet" href="assets/elections.css?v=1">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<style>#timeline.idle{display:none}
+#timeline{gap:16px;margin:4px 0 8px}
+#timeline li{background:none;border:0;border-radius:0;padding:0}
+#timeline li::before{height:3px;margin-bottom:8px}
+#timeline li.now{background:none;border:0}
+#timeline b{font-size:14px;font-weight:600;color:var(--text-2)}
+#timeline li.now b{color:var(--text)}
+#timeline li.now b::after{display:none}
+@media (max-width:1000px){#timeline{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){#timeline{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#timeline b{font-size:12px}}
+body.el-live .lede{display:none}
+.el-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 1rem}
+.el-top .el-manage{margin:0}
+.el-back{background:none;border:0;padding:0;color:var(--text-2,#a7b0ab);font:inherit;font-size:14px;cursor:pointer}
+.el-back:hover{color:var(--text)}
+.el-manage{margin:0 0 1rem;text-align:right}.el-manage a{color:var(--green-hi,#3ddc84);font-weight:600;text-decoration:none}
+.el-past{display:grid}.el-past-row{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:baseline;text-align:left;background:none;border:0;border-bottom:1px solid var(--line-soft,rgba(255,255,255,.08));padding:14px 0;color:var(--text);font:inherit;cursor:pointer}
+.el-past-row b{font-size:16px}.el-past-row span{color:var(--text-2,#a7b0ab);font-size:14px}.el-past-row .n{font-variant-numeric:tabular-nums}
+.el-past-row:hover b{text-decoration:underline}</style>
 </head>
 <body>
-<div class="flag-edge" aria-hidden="true"></div>
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="government.html">&#8592; Government</a>
-    <span class="spacer"></span>
-    <span id="authSlot"></span>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a class="back" href="government.html">Government</a> · Elections</span>
+    <div class="me"><span id="authSlot"></span></div>
   </div>
+<div class="page">
 
-  <header class="masthead">
-    <h1 data-slot="title">Elections</h1>
-    <p class="sub" data-slot="subtitle">One account, one ballot</p>
+  <header class="g-hero">
+    <span class="kicker">Republic of Ethiopia</span>
+    <h1 class="h-hero" data-slot="title">Elections</h1>
+    <p class="lede" data-slot="subtitle">Citizens elect every Republic office and House seat. One ballot per account.</p>
   </header>
+
+  <ol class="timeline" id="timeline" aria-label="How an election runs">
+    <li data-step="draft"><b>Called</b></li>
+    <li data-step="nominations"><b>Nominations</b></li>
+    <li data-step="voting"><b>Voting</b></li>
+    <li data-step="closed"><b>Results</b></li>
+  </ol>
+
+
+  <section class="block" id="historyBlock" hidden>
+    <div class="block-head"><h2>Turnout by election</h2><span class="meta">ballots cast</span></div>
+    <div class="card"><div id="historyChart"></div></div>
+  </section>
 
   <div id="body"><p class="empty">Loading&#8230;</p></div>
 
-  <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
+  <footer><span>Republic of Ethiopia</span><span id="stamp">&nbsp;</span></footer>
+</div>
+</main>
 </div>
 
 <script src="assets/session.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
 <script>
 'use strict';
 var API = 'https://earthmc-ethiopia-proxy.ethiopianempire2.workers.dev';
@@ -234,7 +123,7 @@ function fatal(err){
   var p = document.createElement('p');
   p.className = 'empty';
   p.style.cssText = 'color:var(--red);border-color:var(--red-dim);text-align:left';
-  p.textContent = 'This page failed to load: ' + ((err && err.message) || err);
+  p.textContent = 'Something went wrong: ' + ((err && err.message) || err);
   host.appendChild(p);
   try { console.error('[elections]', err); } catch (e) {}
 }
@@ -355,7 +244,7 @@ function contestBlock(c){
       (voting ? '<span class="picked' + (over ? ' over' : '') + '">' +
         picked.length + ' of ' + c.seats + ' marked</span>' : '') +
       (result && result.tiedAt !== null && result.tiedAt !== undefined
-        ? '<span class="picked over">tied on ' + num(result.tiedAt) + ' — undecided</span>' : '') +
+        ? '<span class="picked over">tie at ' + num(result.tiedAt) + '</span>' : '') +
     '</div><div class="cands">' + rows + '</div>' + standRow(c, cands) + '</div>';
 }
 
@@ -365,8 +254,7 @@ function renderBallot(){
 
   if (e.status === 'voting' && detail.voter && detail.voter.hasVoted){
     out += '<div class="receipt"><div style="font-family:var(--data);font-size:.7rem;' +
-      'color:var(--text-low)">Your ballot is cast. Keep this receipt — it is how you ' +
-      'confirm it was counted as you cast it, once the record is published.</div>' +
+      'color:var(--text-low)">Voted. Keep this receipt to check your ballot once results are out.</div>' +
       '<span class="code">' + esc(detail.voter.receipt) + '</span>' +
       '<div class="note">Cast ' + esc(when(detail.voter.castAt)) + '</div></div>';
   } else if (e.status === 'voting' && !detail.voter){
@@ -400,8 +288,7 @@ function renderCastBar(){
     '<span class="prog"><b>' + filled + '</b> of ' + contests.length + ' contests marked' +
       (over ? ' · <span style="color:var(--red)">too many marked somewhere</span>' : '') + '</span>' +
     '<button class="btn" type="button" id="castBtn"' + (over ? ' disabled' : '') + '>Cast ballot</button>' +
-    '<span class="note" style="margin:0">You may leave contests blank. ' +
-      'A ballot can only be cast once.</span></div>';
+    '<span class="note" style="margin:0">Blank contests are fine. You can only vote once, and only the Electoral Secretary can see your choices.</span></div>';
 }
 
 /* --- the regional map ----------------------------------------------------
@@ -653,7 +540,7 @@ function renderStats(){
   var worst = s.byRegion.length ? s.byRegion[s.byRegion.length - 1] : null;
 
   var out = '<div class="section-head"><h2>Statistics</h2>' +
-    '<span class="meta">who voted and from where — never what they voted</span></div>';
+    '<span class="meta">who voted, not how</span></div>';
 
   out += '<div class="stats">' +
     '<div class="stat good"><span class="n">' + s.turnout.toFixed(1) + '%</span>' +
@@ -694,8 +581,7 @@ function renderStats(){
       }).join('') + '</div><div class="hours-x"><span>hour ' + s.byHour[0].hour +
         '</span><span>peak ' + peak + '</span><span>hour ' +
         s.byHour[s.byHour.length - 1].hour + '</span></div>' +
-        '<p class="note">Hours since polls opened. A flat tail means the vote is over, ' +
-        'not that people are still deciding.</p>';
+        '<p class="note">Votes by hour since voting opened.</p>';
     }
   } else {
     out += '<table><thead><tr><th>Contest</th><th style="text-align:right">Seats</th>' +
@@ -766,14 +652,11 @@ function renderAdmin(){
   var locked = e.status === 'voting' || e.status === 'closed';
 
   return '<section class="admin"><h2>Electoral Secretary</h2>' +
-    '<p class="hint">Only the Electoral Secretary sees this. Closing is one-way — ' +
-    'a closed election cannot be reopened, because a result that can be seen and ' +
-    'then added to is not a result.</p>' +
+    '<p class="hint">A closed election can\'t be reopened.</p>' +
     (next
       ? '<p style="margin:0 0 .8rem"><button class="btn" type="button" id="advance">' +
         esc(label) + '</button>' +
-        '<span class="note" style="margin-left:.6rem">Or wait — the schedule does this ' +
-        'on its own, checked every minute.</span></p>'
+        '<span class="note" style="margin-left:.6rem">Or leave it to the schedule.</span></p>'
       : '<p class="note" style="margin:0 0 .8rem">This election is closed.</p>') +
 
     '<div class="section-head" style="margin:1rem 0 .4rem"><h2 style="font-size:var(--step-0)">' +
@@ -787,7 +670,7 @@ function renderAdmin(){
       : renderApplications()) +
 
     '<div class="section-head" style="margin:1.2rem 0 .4rem"><h2 style="font-size:var(--step-0)">' +
-      'Schedule</h2><span class="meta">checked every minute</span></div>' +
+      'Schedule</h2></div>' +
     '<div class="fields">' +
       '<div class="f"><label for="sNoms">Nominations open</label>' +
         '<input id="sNoms" type="datetime-local" value="' + localDt(e.nominations_open_at) + '"></div>' +
@@ -808,21 +691,14 @@ function renderAdmin(){
         'value="' + esc(detail.candidateRoleId || '') + '"></div>' +
       '<button class="btn" type="button" id="saveRole">Save</button>' +
     '</div>' +
-    '<p class="note">Given on approval and taken back from everyone when voting opens — ' +
-      'campaigning is over by then. Right-click the role in Discord with developer mode ' +
-      'on and choose Copy ID.</p>' +
+    '<p class="note">Candidates get this role when approved and lose it when voting opens. In Discord, right-click the role and choose Copy ID (needs developer mode).</p>' +
     '<p class="msg" id="adminMsg"></p></section>';
 }
 
 function renderNewElection(){
   return '<section class="admin"><h2>Call an election</h2>' +
-    '<p class="hint">Builds the whole ballot: every office, plus one contest per region ' +
-    'carrying that region\'s seat count as it stands right now. Those counts are frozen ' +
-    'into the election — apportionment moves as people join and leave, and a House whose ' +
-    'seat counts changed halfway through its own election would be indefensible.' +
-    '<br><br>The three dates run it for you: nominations open, voting opens, voting closes. ' +
-    'Each is checked every minute, so you set them once and stop thinking about it. Leave ' +
-    'any blank to move that step by hand instead.</p>' +
+    '<p class="hint">Every office, plus each region\'s House seats at today\'s counts. ' +
+    'Each date moves the election on by itself. Leave one blank to do that step by hand.</p>' +
     '<div class="fields">' +
       '<div class="f" style="flex:1 1 14rem"><label for="eName">Name</label>' +
         '<input id="eName" placeholder="General election, Meskerem 2026" maxlength="80"></div>' +
@@ -836,6 +712,39 @@ function renderNewElection(){
     '</div><p class="msg" id="createMsg"></p></section>';
 }
 
+
+/* The Electoral Secretary runs elections from their department workspace.
+   This page is the citizen's: the ballot. */
+function manageLink(){
+  var deps = (me && me.departments) || [];
+  var can = deps.some(function(d){ return d.key === 'electoral'; }) || (me && me.tier === 'manager' && !me.testMode);
+  return can ? '<p class="el-manage"><a href="department.html?d=electoral">Manage elections &#8594;</a></p>' : '';
+}
+
+/* --- the hub above the election: where we are, and past turnout ----------- */
+function updateHub(){
+  var status = detail && detail.election ? detail.election.status : null;
+  var order = ['draft', 'nominations', 'voting', 'closed'], at = order.indexOf(status);
+  document.querySelectorAll('#timeline li').forEach(function(li, i){
+    li.classList.toggle('done', at >= 0 && i < at);
+    li.classList.toggle('now', i === at);
+  });
+  $('timeline').classList.toggle('idle', at < 0);
+  /* During a live election the ballot is why people came: it goes straight
+     under the timeline, and the explainers move below it. */
+  var live = status === 'nominations' || status === 'voting';
+  document.body.classList.toggle('el-live', !!detail);
+  var body = $('body'), facts = document.querySelector('.facts'), hist = $('historyBlock');
+  if (live && facts && facts.previousElementSibling !== body){ body.after(facts); facts.after(hist); facts.classList.add('after'); }
+  if (!live && facts && body.previousElementSibling !== hist){ $('timeline').after(facts); facts.after(hist); facts.classList.remove('after'); }
+  var past = (list && list.elections || []).filter(function(e){ return e.status === 'closed'; }).slice(0, 8).reverse();
+  var hb = $('historyBlock');
+  if (hb && past.length && window.ETH && !detail){
+    hb.hidden = false;
+    ETH.bars($('historyChart'), past.map(function(e){ return { name:e.name, value:Number(e.ballots) || 0, color:'#1fa055' }; }), { unit:' ballots' });
+  } else if (hb) hb.hidden = true;
+}
+
 /* --- render --------------------------------------------------------------- */
 
 function render(){
@@ -843,52 +752,48 @@ function render(){
 
   if (!detail){
     out += '<div class="section-head"><h2>Elections</h2>' +
-      '<span class="meta">' + (list && list.elections ? list.elections.length : 0) + ' on record</span></div>';
+      '</div>';
+    out = manageLink() + out;
     out += (list && list.elections && list.elections.length)
-      ? '<table><thead><tr><th>Election</th><th>Status</th>' +
-        '<th style="text-align:right">Ballots</th><th></th></tr></thead><tbody>' +
-        list.elections.map(function(e){
-          return '<tr><td class="name">' + esc(e.name) + '</td>' +
-            '<td>' + esc(e.status) + '</td><td class="n">' + num(e.ballots) + '</td>' +
-            '<td><button class="btn" type="button" data-open="' + e.id + '" ' +
-            'style="padding:.24rem .6rem;font-size:.68rem">Open</button></td></tr>';
-        }).join('') + '</tbody></table>'
-      : '<p class="empty">No election has been called yet.</p>';
-    if (list && list.canManage) out += renderNewElection();
+      ? '<div class="el-past">' + list.elections.map(function(e){
+          return '<button type="button" class="el-past-row" data-open="' + e.id + '">' +
+            '<b>' + esc(e.name) + '</b>' +
+            '<span>' + esc(e.status === 'closed' ? 'Closed ' + when(e.closed_at) : e.status === 'draft' ? 'Not open yet' : e.status) + '</span>' +
+            '<span class="n">' + num(e.ballots) + ' ballots</span></button>';
+        }).join('') + '</div>'
+      : '<p class="empty">No election has been called.</p>';
     $('body').innerHTML = out;
     wire();
+    updateHub();
     return;
   }
 
   var e = detail.election;
   var det = e.status === 'voting' && e.closes_at ? 'closes ' + when(e.closes_at)
-    : e.status === 'nominations' ? 'anyone may stand'
+    : e.status === 'nominations' ? 'nominations are open'
     : e.status === 'closed' ? 'closed ' + when(e.closed_at)
     : 'not yet open';
 
-  out += '<p style="margin:0 0 .9rem"><button class="btn" type="button" id="backList" ' +
-    'style="padding:.26rem .7rem;font-size:.7rem">&#8592; All elections</button></p>';
+  out += '<div class="el-top"><button type="button" id="backList" class="el-back">&#8592; All elections</button>' + manageLink() + '</div>';
 
   out += '<div class="phase ' + esc(e.status) + '">' +
     '<span class="ph">' + esc(e.name) + '</span>' +
-    '<span class="det">' + esc(e.status) + ' · ' + esc(det) + '</span>' +
+    '<span class="det">' + esc(det) + (e.status === 'voting' || e.status === 'closed' ? ' · ' + num(((list && list.elections) || []).filter(function(x){ return x.id === e.id; }).map(function(x){ return x.ballots; })[0] || 0) + ' ballots cast' : '') + '</span>' +
     (detail.voter && detail.voter.region
       ? '<span class="det">you vote from ' + esc(detail.voter.region) + '</span>' : '') +
     '</div>';
 
   if (e.status === 'nominations' && detail.voter){
-    out += '<p class="note" style="margin:0 0 1rem">Nominations are open. Stand for a ' +
-      'contest by picking it below — House seats are limited to the region you live in.</p>';
+    out += '<p class="note" style="margin:0 0 1rem">Nominations are open. Pick a contest to stand. ' +
+      'House seats are for your own region.</p>';
   }
 
-  out += renderRegionMap();
   out += renderBallot();
   out += renderCastBar();
-  out += renderStats();
-  out += renderAdmin();
 
   $('body').innerHTML = out;
   wire();
+  updateHub();
 }
 
 function wire(){
@@ -1019,7 +924,7 @@ async function castBallot(){
     });
     marks = {};
     window.alert('Ballot cast.\n\nYour receipt is ' + r.receipt +
-      '\n\nKeep it — it is how you confirm your ballot was counted as you cast it.');
+      '\n\nKeep it to check your ballot once results are out.');
     loadDetail();
   } catch (e){ window.alert('Could not cast: ' + e.message); }
 }
@@ -1098,14 +1003,14 @@ function ethiopiaProfileChip(me){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn" type="button" id="signout">' +
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' +
       ethiopiaProfileChip(me) + '</button>';
     $('signout').addEventListener('click', async function(){
       try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
       location.reload();
     });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API + '/api/auth/login?redirect=' +
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
       encodeURIComponent('/elections.html') + '">Sign in with Discord</a>';
   }
 }
@@ -1114,26 +1019,8 @@ async function loadDetail(){
   detail = await api('/api/elections/detail?id=' + electionId);
   marks = {};
 
-  /* Each of these is optional and independently allowed to fail: the tally is
-     for everyone, the stats are for the Electoral Secretary, and the regions
-     need citizenship. A 401 on any one of them must not take the ballot down
-     with it. */
+  /* The tally is for everyone once results are out; a failure must not take the ballot down. */
   try { tally = await api('/api/elections/tally?id=' + electionId); } catch (_e) { tally = null; }
-  try { stats = await api('/api/elections/stats?id=' + electionId); } catch (_e) { stats = null; }
-  /* Read back through the settings endpoint, which returns the current value
-     on any call — no separate GET to keep in step with the POST. */
-  if (detail.canManage){
-    try {
-      var r = await api('/api/elections/settings', { method:'POST',
-        headers:{'Content-Type':'application/json'}, body: JSON.stringify({}) });
-      detail.candidateRoleId = r.candidateRoleId || '';
-    } catch (_e) { detail.candidateRoleId = ''; }
-  }
-  if (!regions){
-    try {
-      regions = await (await fetch(API + '/regions', { credentials:'include' })).json();
-    } catch (_e) { regions = null; }
-  }
 
   render();
   $('stamp').textContent = detail.election.status;
@@ -1147,8 +1034,8 @@ async function load(){
     list = await api('/api/elections');
   } catch (e){
     if (e.status === 401){
-      $('body').innerHTML = '<p class="empty">Sign in as a verified citizen of Ethiopia ' +
-        'to see elections.</p>';
+      $('body').innerHTML = '<p class="empty">Sign in as a verified citizen of Ethiopia to view ' +
+        'elections, stand for office and vote.</p>';
       $('stamp').textContent = 'Not signed in';
       return;
     }
@@ -1162,7 +1049,7 @@ async function load(){
   if (live){ electionId = live.id; await loadDetail(); return; }
 
   render();
-  $('stamp').textContent = (list.elections || []).length + ' on record';
+  $('stamp').textContent = '';
 }
 
 load().catch(fatal);

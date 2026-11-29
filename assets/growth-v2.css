@@ -1,0 +1,91 @@
+/* Growth, rebuilt 2026-11-29. Leads with the answer (is the nation growing?),
+   then the citizens chart, then people: who arrived and who left, with faces. */
+.gr{max-width:1120px; margin:0 auto; padding:8px 32px 48px; font-family:var(--font); color:var(--text);}
+.gr a{color:inherit;}
+.gr-head{padding:28px 0 4px;}
+.gr-label{margin:0; color:var(--text-2); font-size:15px; font-weight:600;}
+.gr-h1{margin:6px 0 0; font-size:44px; line-height:1.1; font-weight:800; letter-spacing:-.02em; max-width:22ch;}
+.gr-h1 b{font-weight:800;}
+.gr-h1 .up{color:var(--green-hi);}
+.gr-h1 .down{color:var(--red);}
+.gr-figs{display:flex; flex-wrap:wrap; gap:14px 44px; margin:26px 0 22px;}
+.gr-figs b{display:block; font-size:26px; font-weight:800; font-variant-numeric:tabular-nums;}
+.gr-figs span{color:var(--text-2); font-size:14px;}
+.gr-figs em{font-style:normal; font-weight:600; margin-left:4px;}
+.gr-figs em.up{color:var(--green-hi);}
+.gr-figs em.down{color:var(--red);}
+.gr .seg{display:inline-flex; flex-wrap:wrap; background:var(--surface-2); border-radius:999px; padding:3px;}
+.gr .seg button{font:inherit; font-size:13px; font-weight:600; color:var(--text-2); background:none; border:0; border-radius:999px; padding:5px 12px; cursor:pointer;}
+.gr .seg button[aria-pressed="true"]{background:var(--surface-3); color:var(--text);}
+.gr-note{margin:12px 0 0; color:var(--text-3); font-size:13px;}
+.gr-note.bad{color:var(--red);}
+.gr-quiet{margin:0 0 10px; color:var(--text-2); font-size:14px;}
+.gr-quiet b{color:var(--text);}
+
+.gr-sec{padding-top:40px;}
+.gr-sec-head{display:flex; align-items:center; justify-content:space-between; gap:12px 16px; flex-wrap:wrap; margin-bottom:12px;}
+.gr-sec h2{margin:0; font-size:22px; font-weight:700; letter-spacing:-.01em;}
+.gr-sec h3{margin:0 0 6px; font-size:15px; font-weight:600; color:var(--text-2);}
+.gr-chart{position:relative;}
+.gr-chart canvas{width:100%; height:180px; display:block; cursor:crosshair;}
+.gr-chart.big canvas{height:280px;}
+.gr-pair{display:grid; grid-template-columns:1fr 1fr; gap:32px; margin-top:28px;}
+
+.rangebar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; color:var(--text-3);}
+.rangebar input[type=date]{font:inherit; font-size:13px; color:var(--text); background:var(--surface-2); border:0; border-radius:8px; padding:5px 8px; color-scheme:dark;}
+.rangebar .btn{font:inherit; font-size:13px; font-weight:600; color:var(--text); background:var(--surface-2); border:0; border-radius:999px; padding:5px 12px; cursor:pointer;}
+.rangebar .rn{display:none;}
+
+.gr-cols{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:48px;}
+
+/* Comings and goings */
+.ev-when{margin:20px 0 4px; font-size:13px; font-weight:600; color:var(--text-3);}
+.ev-when:first-child{margin-top:0;}
+.ev{display:grid; grid-template-columns:32px 1fr auto; gap:12px; align-items:center; padding:8px 0;}
+.ev-face{width:32px; height:32px; border-radius:7px; image-rendering:pixelated; background:var(--surface-2);}
+.ev-face.town{display:grid; place-items:center; font-weight:800; font-size:14px; color:var(--text-2);}
+.ev-text{font-size:15px; color:var(--text-2); min-width:0; overflow-wrap:anywhere;}
+.ev-text b{color:var(--text); font-weight:600;}
+.ev-tag{font-size:12px; font-weight:600; color:var(--text-3);}
+.ev-tag.in{color:var(--green-hi);}
+.ev-tag.out{color:var(--text-2);}
+.ev.purged .ev-text b{font-weight:500; color:var(--text-2);}
+.gr-pager{display:flex; align-items:center; gap:12px; margin-top:16px; font-size:14px; color:var(--text-2);}
+.gr-pager button{font:inherit; font-size:14px; font-weight:600; color:var(--text); background:var(--surface-2); border:0; border-radius:999px; padding:7px 16px; cursor:pointer;}
+.gr-pager button:disabled{opacity:.4; cursor:default;}
+
+/* Towns */
+.gr-search{font:inherit; font-size:14px; color:var(--text); background:var(--surface-2); border:0; border-radius:999px; padding:8px 14px; width:200px;}
+.gr table{width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums;}
+.gr th{font-size:13px; font-weight:600; color:var(--text-3); text-align:left; padding:8px 0; border-bottom:1px solid var(--line); cursor:pointer; user-select:none;}
+.gr th:hover{color:var(--text);}
+.gr td{padding:10px 0; border-bottom:1px solid var(--line-soft);}
+.gr td.n, .gr th[style*="right"]{text-align:right;}
+.gr td.name{font-weight:600;}
+.gr tr.pick{cursor:pointer;}
+.gr tr.pick:hover td{background:rgba(255,255,255,.03);}
+.tpanel{background:rgba(255,255,255,.045); border-radius:14px; padding:18px 20px; margin-bottom:18px;}
+.tpanel .head{display:flex; align-items:baseline; gap:12px;}
+.tpanel h3{margin:0; font-size:22px; font-weight:800; color:var(--text);}
+.tpanel .close{margin-left:auto; font:inherit; font-size:20px; color:var(--text-2); background:none; border:0; cursor:pointer;}
+.tpanel .cap{margin:4px 0 0; color:var(--text-2); font-size:14px;}
+.tsplit{margin-top:14px;}
+.tsplit h4{margin:0 0 4px; font-size:13px; font-weight:600; color:var(--text-2);}
+.tsplit h4 .up{color:var(--green-hi);} .tsplit h4 .down{color:var(--red);}
+.tsplit canvas{width:100%; height:110px; display:block;}
+#townlog{margin-top:12px;}
+
+.gr footer{margin-top:48px; padding-top:16px; border-top:1px solid var(--line-soft); display:flex; justify-content:space-between; gap:16px; color:var(--text-3); font-size:13px;}
+@media (max-width: 900px){
+  .gr{padding:4px 16px 40px;}
+  .gr-h1{font-size:32px;}
+  .gr-figs{gap:12px 28px;}
+  .gr-figs b{font-size:22px;}
+  .gr-pair, .gr-cols{grid-template-columns:1fr; gap:0;}
+  .gr-pair > div{margin-top:24px;}
+  .gr-chart.big canvas{height:220px;}
+  .gr-search{width:100%;}
+  .gr .rangebar{display:none;}
+  .gr .seg{flex-wrap:nowrap; overflow-x:auto; max-width:100%; scrollbar-width:none;}
+  .gr .seg button{white-space:nowrap;}
+}

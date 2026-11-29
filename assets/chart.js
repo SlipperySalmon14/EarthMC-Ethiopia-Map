@@ -1,6 +1,8 @@
 /* ===========================================================================
    Ethiopia Ecosystem — shared chart  (v3)
    ---------------------------------------------------------------------------
+   v4 (2026-11-29): plain. No glow, no gradient fill, the site's own font.
+   The glow and fill were two of the "AI-made" tells (see the design doc).
    v3: the Economy page's palette and its glowing lines. Pages still pass the
    colours they always did; the old flag values are mapped to the new ones
    here, so every chart on the site changed without any page being edited.
@@ -31,7 +33,7 @@
 
   var PALETTE = {
     green: '#22c55e', gold: '#fcd116', red: '#ef4444', blue: '#4d8dff',
-    rule: 'rgba(255,255,255,.07)', label: '#958d7d', text: '#f5f1e8', ink: '#0f0d0b',
+    rule: 'rgba(255,255,255,.07)', label: '#7a7a7a', text: '#f5f5f5', ink: '#0f0d0b',
   };
 
   /* The colours pages were written with, mapped to the console palette, so a
@@ -43,6 +45,7 @@
   function tone(c) { return REMAP[String(c || '').toLowerCase()] || c || PALETTE.gold; }
 
   var num = function (n) { return (Number(n) || 0).toLocaleString('en-US'); };
+  function font(px, weight) { return (weight || '') + ' ' + px + 'px ' + cssVar('--font', 'Figtree, system-ui, sans-serif'); }
 
   /* Every live chart, so one resize listener serves the whole page. */
   var charts = [];
@@ -73,7 +76,7 @@
       'position:absolute;pointer-events:none;opacity:0;transition:opacity .1s ease;' +
       'background:rgba(15,13,11,.97);border:1px solid rgba(245,241,232,.2);' +
       'border-radius:10px;padding:.5rem .65rem;' +
-      'font-family:' + cssVar('--body', 'Karla, sans-serif') + ';font-size:.78rem;line-height:1.5;' +
+      'font-family:' + cssVar('--font', 'Figtree, sans-serif') + ';font-size:.78rem;line-height:1.5;' +
       'white-space:nowrap;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.55)';
 
     host.appendChild(over);
@@ -129,7 +132,7 @@
 
     if (!rows || !rows.length) {
       ctx.fillStyle = PALETTE.label;
-      ctx.font = '13px Karla, sans-serif';
+      ctx.font = font(13);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(opts.emptyText || 'Nothing recorded in this period', w / 2, h / 2);
@@ -172,7 +175,7 @@
 
     /* gridlines + value labels */
     ctx.strokeStyle = PALETTE.rule; ctx.lineWidth = 1;
-    ctx.fillStyle = PALETTE.label; ctx.font = '10px "Martian Mono", monospace';
+    ctx.fillStyle = PALETTE.label; ctx.font = font(11);
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (var g = 0; g <= 4; g++) {
       var v = min + (max - min) * (g / 4), yy = Math.round(Y(v)) + 0.5;
@@ -191,7 +194,7 @@
     }
 
     /* optional gradient fill, for single-line charts where it reads as volume */
-    if (opts.fill && lines.length === 1) {
+    if (false && opts.fill && lines.length === 1) {
       var c0 = lines[0].color;
       var grad = ctx.createLinearGradient(0, padT, 0, h - padB);
       grad.addColorStop(0, c0 + '40');
@@ -215,12 +218,7 @@
         });
       };
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      ctx.save();
-      ctx.shadowColor = l.color; ctx.shadowBlur = 12;
-      ctx.strokeStyle = l.color; ctx.globalAlpha = 0.55; ctx.lineWidth = (l.width || 1.8) + 2;
-      path(); ctx.stroke();
-      ctx.restore();
-      ctx.strokeStyle = l.color; ctx.lineWidth = l.width || 1.8;
+      ctx.strokeStyle = l.color; ctx.lineWidth = l.width || 2;
       path(); ctx.stroke();
       /* One reading is still a reading — draw it as a dot or it is invisible. */
       if (flat) {
@@ -316,7 +314,6 @@
       if (!p) return;
       ys.push(p.y);
       ctx.save();
-      ctx.shadowColor = l.color; ctx.shadowBlur = 10;
       ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff'; ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = l.color; ctx.stroke();
@@ -331,10 +328,10 @@
     lines.forEach(function (l) {
       html += '<div style="display:flex;gap:.5rem;align-items:center">' +
         '<i style="width:.5rem;height:.5rem;border-radius:999px;background:' + l.color +
-        ';box-shadow:0 0 6px ' + l.color + ';display:inline-block;flex:none"></i>' +
+        ';display:inline-block;flex:none"></i>' +
         '<span style="color:' + PALETTE.label + '">' + escapeHtml(l.label || l.key) + '</span>' +
         '<b style="margin-left:auto;padding-left:.8rem;color:' + PALETTE.text +
-        ';font-family:\'Martian Mono\',monospace;font-size:.74rem;font-variant-numeric:tabular-nums">' +
+        ';font-size:.8rem;font-variant-numeric:tabular-nums">' +
         escapeHtml(fmt(Number(row[l.key]) || 0, l.key)) + '</b></div>';
     });
     ov.tip.innerHTML = html;

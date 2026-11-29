@@ -9,226 +9,191 @@
      recently you had signed in elsewhere on the site. It has to wrap fetch
      before the page script below makes its first call. -->
 <script src="assets/session.js?v=2"></script>
+<script src="assets/shell.js?v=1"></script>
 <title>Shop · Ethiopia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Karla:wght@400;500;600&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/legacy.css?v=1">
+<link rel="stylesheet" href="assets/legacy-bridge.css?v=1">
+<link rel="stylesheet" href="assets/shop.css?v=1">
 <style>
-.back{ display:inline-block; font-family:var(--data); font-size:var(--step--1);
-  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none; }
-.back:hover{ color:var(--gold); }
-.topbar{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem; }
-.topbar .spacer{ margin-left:auto; }
-.masthead{ border-bottom:1px solid var(--rule-soft); padding-bottom:1.2rem; margin-bottom:1.8rem; }
-.masthead h1{ font-size:var(--step-3); letter-spacing:-.03em; }
-/* Was tracked-out mono caps — the commonest tell of a generated page, and it
-   sat under every heading on the site. A subtitle is a phrase, so it is set
-   like one: the display face, italic, in gold. */
-.masthead .sub{ font-family:var(--display); font-weight:400; font-style:italic;
-  font-size:var(--step-1); letter-spacing:-.01em; color:var(--gold); margin:.35rem 0 0; }
-
-/* ---------------------------------------------------------------------------
-   THE FLOOR
-   The plan is the point of this page, so it gets the space and everything else
-   sits under it. Drawn from the building's real block data, which is why the
-   aisles read as aisles: the green/gold/red down the spine is the carpet that
-   is actually there, in the palette the site already uses.
-   --------------------------------------------------------------------------- */
-.floorwrap{ position:relative; border:1px solid var(--rule); border-radius:var(--r-md);
-  background:#0b0a08; overflow:hidden; touch-action:none; }
-#floor{ display:block; width:100%; height:auto; cursor:grab;
-  /* An <image> inside SVG is natively draggable. Pressing one starts an image
-     drag, which shows the no-drop cursor and swallows the click that should
-     have selected the barrel underneath. */
-  -webkit-user-drag:none; user-select:none; -webkit-user-select:none; }
-#floor image{ -webkit-user-drag:none; pointer-events:none; }
-#floor.dragging{ cursor:grabbing; }
-
-.floorbar{ display:flex; gap:.35rem; align-items:center; flex-wrap:wrap; margin-bottom:.6rem; }
-.lv{ font-family:var(--data); font-size:.72rem; padding:.35rem .7rem; background:var(--ink-raised);
-  border:1px solid var(--rule); border-radius:var(--r-sm); color:var(--text-mid); cursor:pointer; }
-.lv:hover{ border-color:var(--gold-dim); color:var(--text); }
-.lv.on{ background:var(--gold); border-color:var(--gold); color:var(--ink); font-weight:600; }
-.zoom{ margin-left:auto; display:flex; gap:.25rem; }
-.zoom button{ font-family:var(--data); font-size:.8rem; width:2rem; height:1.9rem; line-height:1;
+.legacy.legacy .back{display:inline-block; font-family:var(--data); font-size:var(--step--1);
+  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none;}
+.legacy.legacy .back:hover{color:var(--gold);}
+.legacy.legacy .topbar{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem;}
+.legacy.legacy .topbar .spacer{margin-left:auto;}
+.legacy.legacy .masthead{border-bottom:1px solid var(--rule-soft); padding-bottom:1.2rem; margin-bottom:1.8rem;}
+.legacy.legacy .masthead h1{font-size:var(--step-3); letter-spacing:-.03em;}
+.legacy.legacy .masthead .sub{font-family:var(--display); font-weight:400; font-style:italic;
+  font-size:var(--step-1); letter-spacing:-.01em; color:var(--gold); margin:.35rem 0 0;}
+.legacy.legacy .floorwrap{position:relative; border:1px solid var(--rule); border-radius:var(--r-md);
+  background:#0b0a08; overflow:hidden; touch-action:none;}
+.legacy.legacy #floor{display:block; width:100%; height:auto; cursor:grab;
+  
+  -webkit-user-drag:none; user-select:none; -webkit-user-select:none;}
+.legacy.legacy #floor image{-webkit-user-drag:none; pointer-events:none;}
+.legacy.legacy #floor.dragging{cursor:grabbing;}
+.legacy.legacy .floorbar{display:flex; gap:.35rem; align-items:center; flex-wrap:wrap; margin-bottom:.6rem;}
+.legacy.legacy .lv{font-family:var(--data); font-size:.72rem; padding:.35rem .7rem; background:var(--ink-raised);
+  border:1px solid var(--rule); border-radius:var(--r-sm); color:var(--text-mid); cursor:pointer;}
+.legacy.legacy .lv:hover{border-color:var(--gold-dim); color:var(--text);}
+.legacy.legacy .lv.on{background:var(--gold); border-color:var(--gold); color:var(--ink); font-weight:600;}
+.legacy.legacy .zoom{margin-left:auto; display:flex; gap:.25rem;}
+.legacy.legacy .zoom button{font-family:var(--data); font-size:.8rem; width:2rem; height:1.9rem; line-height:1;
   background:var(--ink-raised); border:1px solid var(--rule); border-radius:var(--r-sm);
-  color:var(--text-mid); cursor:pointer; }
-.zoom button:hover{ border-color:var(--gold-dim); color:var(--gold); }
-
-/* Barrel states carry meaning, so they are the only saturated things on the
-   plan. Everything structural stays near the ground colour. */
-.b-empty{ fill:#2a241c; stroke:#3a3229; stroke-width:.06; }
-.b-sell { fill:var(--green); stroke:#0a3f1e; stroke-width:.06; }
-.b-buy  { fill:var(--blue);  stroke:#0d2c53; stroke-width:.06; }
-.b-low  { fill:var(--red);   stroke:#5c0f13; stroke-width:.06; }
-.b-hit  { fill:transparent; cursor:pointer; outline:none; }
-/* Chrome draws its default focus ring around an SVG shape as an ellipse that
-   can dwarf the shape itself. Replaced rather than removed — keyboard users
-   still need to see where they are. */
-.b-hit:focus{ outline:none; }
-.b-hit:focus-visible{ outline:none; stroke:var(--gold); stroke-width:.18; }
-.b-sel  { fill:none; stroke:var(--gold); stroke-width:.28; }
-.itemtag{ font-family:var(--data); font-size:.42px; fill:var(--text); paint-order:stroke;
-  stroke:#0b0a08; stroke-width:.14px; text-anchor:middle; pointer-events:none; }
-/* Minecraft art is 16 pixels square. Left to itself the browser blurs it into
-   mush at this scale, so nearest-neighbour is not a style choice here. */
-#floor image{ image-rendering:pixelated; pointer-events:none; }
-.dicon{ width:1.1rem; height:1.1rem; image-rendering:pixelated;
-  vertical-align:-.15rem; margin-right:.4rem; }
-
-.legend{ display:flex; gap:.9rem; flex-wrap:wrap; margin-top:.6rem;
-  font-family:var(--data); font-size:.64rem; color:var(--text-low); }
-.legend i{ display:inline-block; width:.62rem; height:.62rem; border-radius:1px;
-  margin-right:.3rem; vertical-align:-1px; }
-
-/* --- the detail card slides over the plan rather than pushing it down, so the
-       barrel you clicked stays where you clicked it --- */
-.detail{ position:absolute; left:.6rem; right:.6rem; bottom:.6rem; max-width:22rem;
+  color:var(--text-mid); cursor:pointer;}
+.legacy.legacy .zoom button:hover{border-color:var(--gold-dim); color:var(--gold);}
+.legacy.legacy .b-empty{fill:#2a241c; stroke:#3a3229; stroke-width:.06;}
+.legacy.legacy .b-sell{fill:var(--green); stroke:#0a3f1e; stroke-width:.06;}
+.legacy.legacy .b-buy{fill:var(--blue);  stroke:#0d2c53; stroke-width:.06;}
+.legacy.legacy .b-low{fill:var(--red);   stroke:#5c0f13; stroke-width:.06;}
+.legacy.legacy .b-hit{fill:transparent; cursor:pointer; outline:none;}
+.legacy.legacy .b-hit:focus{outline:none;}
+.legacy.legacy .b-hit:focus-visible{outline:none; stroke:var(--gold); stroke-width:.18;}
+.legacy.legacy .b-sel{fill:none; stroke:var(--gold); stroke-width:.28;}
+.legacy.legacy .itemtag{font-family:var(--data); font-size:.42px; fill:var(--text); paint-order:stroke;
+  stroke:#0b0a08; stroke-width:.14px; text-anchor:middle; pointer-events:none;}
+.legacy.legacy #floor image{image-rendering:pixelated; pointer-events:none;}
+.legacy.legacy .dicon{width:1.1rem; height:1.1rem; image-rendering:pixelated;
+  vertical-align:-.15rem; margin-right:.4rem;}
+.legacy.legacy .legend{display:flex; gap:.9rem; flex-wrap:wrap; margin-top:.6rem;
+  font-family:var(--data); font-size:.64rem; color:var(--text-low);}
+.legacy.legacy .legend i{display:inline-block; width:.62rem; height:.62rem; border-radius:1px;
+  margin-right:.3rem; vertical-align:-1px;}
+.legacy.legacy .detail{position:absolute; left:.6rem; right:.6rem; bottom:.6rem; max-width:22rem;
   background:rgba(16,14,11,.96); border:1px solid var(--rule); border-left:3px solid var(--gold);
-  border-radius:var(--r-md); padding:.8rem .9rem; }
-.detail h3{ font-size:var(--step-0); margin:0 0 .1rem; }
-.detail .coords{ font-family:var(--data); font-size:.62rem; color:var(--text-low); margin:0 0 .5rem; }
-.detail .close{ position:absolute; top:.5rem; right:.6rem; background:none; border:0;
-  color:var(--text-low); font-size:1rem; cursor:pointer; line-height:1; }
-.detail .close:hover{ color:var(--gold); }
-
-.kv{ display:flex; justify-content:space-between; gap:.6rem; font-family:var(--data);
-  font-size:.7rem; padding:.26rem 0; border-bottom:1px solid var(--rule-soft); }
-.kv:last-child{ border-bottom:none; }
-.kv dt{ color:var(--text-low); margin:0; }
-.kv dd{ margin:0; color:var(--text); font-variant-numeric:tabular-nums; text-align:right; }
-.kv dd.g{ color:var(--green); } .kv dd.gold{ color:var(--gold); } .kv dd.r{ color:var(--red); }
-
-.section-head{ position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
-  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 .9rem; }
-/* The flag as a section marker, matching the home page. Repeating the three
-   bands here means the identity does structural work on every page instead of
-   living only in the left edge. */
-.section-head::after{ content:''; position:absolute; left:0; bottom:-1px;
+  border-radius:var(--r-md); padding:.8rem .9rem;}
+.legacy.legacy .detail h3{font-size:var(--step-0); margin:0 0 .1rem;}
+.legacy.legacy .detail .coords{font-family:var(--data); font-size:.62rem; color:var(--text-low); margin:0 0 .5rem;}
+.legacy.legacy .detail .close{position:absolute; top:.5rem; right:.6rem; background:none; border:0;
+  color:var(--text-low); font-size:1rem; cursor:pointer; line-height:1;}
+.legacy.legacy .detail .close:hover{color:var(--gold);}
+.legacy.legacy .kv{display:flex; justify-content:space-between; gap:.6rem; font-family:var(--data);
+  font-size:.7rem; padding:.26rem 0; border-bottom:1px solid var(--rule-soft);}
+.legacy.legacy .kv:last-child{border-bottom:none;}
+.legacy.legacy .kv dt{color:var(--text-low); margin:0;}
+.legacy.legacy .kv dd{margin:0; color:var(--text); font-variant-numeric:tabular-nums; text-align:right;}
+.legacy.legacy .kv dd.g{color:var(--green);}
+.legacy.legacy .kv dd.gold{color:var(--gold);}
+.legacy.legacy .kv dd.r{color:var(--red);}
+.legacy.legacy .section-head{position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
+  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 .9rem;}
+.legacy.legacy .section-head::after{content:''; position:absolute; left:0; bottom:-1px;
   width:3.2rem; height:2px; background:linear-gradient(90deg,
-    var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%); }
-
-.section-head h2{ font-size:var(--step-1); }
-.section-head .meta{ margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-
-.stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.7rem; margin-bottom:1.4rem; }
-.stat{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.85rem 1rem; }
-.stat .n{ font-family:var(--data); font-weight:600; font-size:var(--step-1);
-  font-variant-numeric:tabular-nums; display:block; }
-.stat .k{ font-family:var(--data); font-size:.62rem; letter-spacing:.06em;
-  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem; }
-.stat.in{ --accent:var(--green); } .stat.in .n{ color:var(--green); }
-.stat.out{ --accent:var(--blue); }
-.stat.net{ --accent:var(--gold); } .stat.net .n{ color:var(--gold); }
-.stat.warn{ --accent:var(--red); } .stat.warn .n{ color:var(--red); }
-
-.tools{ display:flex; gap:.4rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.8rem; }
-.f{ display:flex; flex-direction:column; gap:.25rem; flex:1 1 12rem; }
-.f label{ font-family:var(--data); font-size:.62rem; color:var(--text-low); }
-.f input, .f select{ background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:var(--r-sm); padding:.42rem .55rem; font-family:var(--body); font-size:.84rem; width:100%; }
-.f input:focus, .f select:focus{ border-color:var(--gold); outline:none; }
-
-table{ width:100%; border-collapse:collapse; font-size:var(--step--1); }
-th{ font-family:var(--data); font-size:.62rem; letter-spacing:.06em; text-transform:uppercase;
+    var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%);}
+.legacy.legacy .section-head h2{font-size:var(--step-1);}
+.legacy.legacy .section-head .meta{margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
+.legacy.legacy .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.7rem; margin-bottom:1.4rem;}
+.legacy.legacy .stat{background:var(--ink-raised); border:1px solid var(--rule);
+  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.85rem 1rem;}
+.legacy.legacy .stat .n{font-family:var(--data); font-weight:600; font-size:var(--step-1);
+  font-variant-numeric:tabular-nums; display:block;}
+.legacy.legacy .stat .k{font-family:var(--data); font-size:.62rem; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem;}
+.legacy.legacy .stat.in{--accent:var(--green);}
+.legacy.legacy .stat.in .n{color:var(--green);}
+.legacy.legacy .stat.out{--accent:var(--blue);}
+.legacy.legacy .stat.net{--accent:var(--gold);}
+.legacy.legacy .stat.net .n{color:var(--gold);}
+.legacy.legacy .stat.warn{--accent:var(--red);}
+.legacy.legacy .stat.warn .n{color:var(--red);}
+.legacy.legacy .tools{display:flex; gap:.4rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.8rem;}
+.legacy.legacy .f{display:flex; flex-direction:column; gap:.25rem; flex:1 1 12rem;}
+.legacy.legacy .f label{font-family:var(--data); font-size:.62rem; color:var(--text-low);}
+.legacy.legacy .f input, .legacy.legacy .f select{background:var(--ink); color:var(--text); border:1px solid var(--rule);
+  border-radius:var(--r-sm); padding:.42rem .55rem; font-family:var(--body); font-size:.84rem; width:100%;}
+.legacy.legacy .f input:focus, .legacy.legacy .f select:focus{border-color:var(--gold); outline:none;}
+.legacy.legacy table{width:100%; border-collapse:collapse; font-size:var(--step--1);}
+.legacy.legacy th{font-family:var(--data); font-size:.62rem; letter-spacing:.06em; text-transform:uppercase;
   color:var(--text-low); text-align:left; font-weight:400; padding:.45rem .5rem;
-  border-bottom:1px solid var(--rule); cursor:pointer; }
-th:hover{ color:var(--gold); }
-td{ padding:.45rem .5rem; border-bottom:1px solid var(--rule-soft);
-  font-family:var(--data); font-size:.72rem; font-variant-numeric:tabular-nums; }
-td.n{ text-align:right; }
-td.name{ color:var(--text); font-weight:600; font-family:var(--body); }
-tr.pick{ cursor:pointer; }
-tr.pick:hover td{ background:var(--ink-raised); }
-.pos{ color:var(--green); } .neg{ color:var(--red); } .zero{ color:var(--text-low); }
-.bar{ height:.3rem; background:var(--ink); border-radius:999px; overflow:hidden; margin-top:.22rem; }
-.bar span{ display:block; height:100%; background:var(--green); border-radius:999px; }
-
-/* Canvas rather than a charting library, matching treasury.html: a couple of
-   lines on a dark ground does not justify the dependency, and the page stays
-   free of third-party script. */
-.chartwrap{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-radius:var(--r-md); padding:.9rem 1rem 1rem; margin-bottom:1.4rem; }
-.chartwrap h3{ font-size:var(--step-0); margin:0 0 .1rem; }
-.chartwrap .cap{ font-family:var(--data); font-size:.62rem; color:var(--text-low); margin:0; }
-.chartwrap canvas{ width:100%; height:220px; display:block; margin-top:.7rem; }
-.keys{ display:flex; gap:.9rem; flex-wrap:wrap; margin-top:.5rem;
-  font-family:var(--data); font-size:.64rem; color:var(--text-low); }
-.keys i{ display:inline-block; width:.7rem; height:.16rem; border-radius:999px;
-  margin-right:.3rem; vertical-align:.18rem; }
-
-/* Item art is 16px square — nearest-neighbour, or the browser turns it to mush. */
-.ticon{ width:1rem; height:1rem; image-rendering:pixelated; vertical-align:-.18rem;
-  margin-right:.45rem; }
-.dicon{ width:1.1rem; height:1.1rem; image-rendering:pixelated;
-  vertical-align:-.15rem; margin-right:.4rem; }
-
-/* The item panel opens in place under the row, so the table it came from
-   stays on screen and you keep your place in the list. */
-.ipanel{ background:var(--ink-raised); border:1px solid var(--rule);
+  border-bottom:1px solid var(--rule); cursor:pointer;}
+.legacy.legacy th:hover{color:var(--gold);}
+.legacy.legacy td{padding:.45rem .5rem; border-bottom:1px solid var(--rule-soft);
+  font-family:var(--data); font-size:.72rem; font-variant-numeric:tabular-nums;}
+.legacy.legacy td.n{text-align:right;}
+.legacy.legacy td.name{color:var(--text); font-weight:600; font-family:var(--body);}
+.legacy.legacy tr.pick{cursor:pointer;}
+.legacy.legacy tr.pick:hover td{background:var(--ink-raised);}
+.legacy.legacy .pos{color:var(--green);}
+.legacy.legacy .neg{color:var(--red);}
+.legacy.legacy .zero{color:var(--text-low);}
+.legacy.legacy .bar{height:.3rem; background:var(--ink); border-radius:999px; overflow:hidden; margin-top:.22rem;}
+.legacy.legacy .bar span{display:block; height:100%; background:var(--green); border-radius:999px;}
+.legacy.legacy .chartwrap{background:var(--ink-raised); border:1px solid var(--rule);
+  border-radius:var(--r-md); padding:.9rem 1rem 1rem; margin-bottom:1.4rem;}
+.legacy.legacy .chartwrap h3{font-size:var(--step-0); margin:0 0 .1rem;}
+.legacy.legacy .chartwrap .cap{font-family:var(--data); font-size:.62rem; color:var(--text-low); margin:0;}
+.legacy.legacy .chartwrap canvas{width:100%; height:220px; display:block; margin-top:.7rem;}
+.legacy.legacy .keys{display:flex; gap:.9rem; flex-wrap:wrap; margin-top:.5rem;
+  font-family:var(--data); font-size:.64rem; color:var(--text-low);}
+.legacy.legacy .keys i{display:inline-block; width:.7rem; height:.16rem; border-radius:999px;
+  margin-right:.3rem; vertical-align:.18rem;}
+.legacy.legacy .ticon{width:1rem; height:1rem; image-rendering:pixelated; vertical-align:-.18rem;
+  margin-right:.45rem;}
+.legacy.legacy .dicon{width:1.1rem; height:1.1rem; image-rendering:pixelated;
+  vertical-align:-.15rem; margin-right:.4rem;}
+.legacy.legacy .ipanel{background:var(--ink-raised); border:1px solid var(--rule);
   border-left:3px solid var(--gold); border-radius:var(--r-md); padding:1rem 1.1rem;
-  margin:.8rem 0 1.4rem; }
-.ipanel .head{ display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap; }
-.ipanel h3{ font-size:var(--step-1); margin:0; }
-.ipanel .close{ margin-left:auto; background:none; border:0; color:var(--text-low);
-  font-size:1.1rem; cursor:pointer; line-height:1; }
-.ipanel .close:hover{ color:var(--gold); }
-.ipanel canvas{ width:100%; height:170px; display:block; margin-top:.8rem; }
-.ipanel .figs{ display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));
-  gap:.5rem; margin-top:.8rem; }
-.fig{ background:var(--ink); border:1px solid var(--rule); border-radius:var(--r-sm);
-  padding:.5rem .6rem; }
-.fig .n{ font-family:var(--data); font-weight:600; font-size:var(--step-0);
-  font-variant-numeric:tabular-nums; display:block; }
-.fig .k{ font-family:var(--data); font-size:.58rem; letter-spacing:.05em;
-  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.15rem; }
-
-/* Two short leaderboards side by side — what earns most, and what earns most
-   per unit moved. They answer different questions and disagree often. */
-.boards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:.7rem; }
-.board{ background:var(--ink-raised); border:1px solid var(--rule); border-radius:var(--r-md);
-  padding:.85rem 1rem; }
-.board h3{ font-size:var(--step-0); margin:0 0 .6rem; }
-.brow{ display:flex; align-items:center; gap:.5rem; padding:.32rem 0;
-  border-bottom:1px solid var(--rule-soft); font-family:var(--data); font-size:.7rem; }
-.brow:last-child{ border-bottom:none; }
-.brow .r{ color:var(--text-low); width:1.1rem; }
-.brow .nm{ flex:1; color:var(--text); font-family:var(--body); }
-.brow .v{ font-variant-numeric:tabular-nums; color:var(--gold); }
-
-.empty{ border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem; text-align:center;
-  color:var(--text-mid); font-size:var(--step--1); }
-.note{ font-family:var(--data); font-size:.66rem; color:var(--text-low); margin:.5rem 0 0; }
-footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
+  margin:.8rem 0 1.4rem;}
+.legacy.legacy .ipanel .head{display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap;}
+.legacy.legacy .ipanel h3{font-size:var(--step-1); margin:0;}
+.legacy.legacy .ipanel .close{margin-left:auto; background:none; border:0; color:var(--text-low);
+  font-size:1.1rem; cursor:pointer; line-height:1;}
+.legacy.legacy .ipanel .close:hover{color:var(--gold);}
+.legacy.legacy .ipanel canvas{width:100%; height:170px; display:block; margin-top:.8rem;}
+.legacy.legacy .ipanel .figs{display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));
+  gap:.5rem; margin-top:.8rem;}
+.legacy.legacy .fig{background:var(--ink); border:1px solid var(--rule); border-radius:var(--r-sm);
+  padding:.5rem .6rem;}
+.legacy.legacy .fig .n{font-family:var(--data); font-weight:600; font-size:var(--step-0);
+  font-variant-numeric:tabular-nums; display:block;}
+.legacy.legacy .fig .k{font-family:var(--data); font-size:.58rem; letter-spacing:.05em;
+  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.15rem;}
+.legacy.legacy .boards{display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:.7rem;}
+.legacy.legacy .board{background:var(--ink-raised); border:1px solid var(--rule); border-radius:var(--r-md);
+  padding:.85rem 1rem;}
+.legacy.legacy .board h3{font-size:var(--step-0); margin:0 0 .6rem;}
+.legacy.legacy .brow{display:flex; align-items:center; gap:.5rem; padding:.32rem 0;
+  border-bottom:1px solid var(--rule-soft); font-family:var(--data); font-size:.7rem;}
+.legacy.legacy .brow:last-child{border-bottom:none;}
+.legacy.legacy .brow .r{color:var(--text-low); width:1.1rem;}
+.legacy.legacy .brow .nm{flex:1; color:var(--text); font-family:var(--body);}
+.legacy.legacy .brow .v{font-variant-numeric:tabular-nums; color:var(--gold);}
+.legacy.legacy .empty{border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem; text-align:center;
+  color:var(--text-mid); font-size:var(--step--1);}
+.legacy.legacy .note{font-family:var(--data); font-size:.66rem; color:var(--text-low); margin:.5rem 0 0;}
+.legacy.legacy footer{margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
-  font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-
-@media (max-width:640px){
-  .detail{ max-width:none; }
-  .floorbar{ gap:.25rem; }
-}
+  font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
+@media (max-width:640px){.legacy.legacy .detail{max-width:none;}
+.legacy.legacy .floorbar{gap:.25rem;}}
 </style>
 </head>
 <body>
-<div class="flag-edge" aria-hidden="true"></div>
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="index.html">&#8592; Ecosystem</a>
-    <span class="spacer"></span>
-    <span id="authSlot"></span>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a href="index.html" data-en="Home" data-am="መነሻ">Home</a> · <span data-en="Shop" data-am="ሱቅ">Shop</span></span>
+    <div class="me"><span id="authSlot"></span></div>
   </div>
+<div class="page legacy" id="legacy" data-art="shop" style="--hero-ic:var(--ic-shop)">
 
-  <header class="masthead">
-    <h1 data-slot="title">Shop</h1>
-    <p class="sub" data-slot="subtitle">The floor, and what moves across it</p>
+  <header class="p-hero">
+    <span class="kicker" data-en="Shop" data-am="ሱቅ">Shop</span>
+    <h1 data-slot="title" data-en="The national megashop" data-am="ብሔራዊ ሱቅ">The national megashop</h1>
+    <p class="lede" data-slot="subtitle" id="shopLine">&nbsp;</p>
   </header>
 
   <div id="body"><p class="empty">Loading&#8230;</p></div>
 
   <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
+</div>
+</main>
 </div>
 
 <script>
@@ -518,8 +483,7 @@ function detailCard(){
 
   if (!s){
     out += '<h3>Barrel</h3><p class="coords">' + sel.x + ', ' + y + ', ' + sel.z + '</p>' +
-      '<p class="note">Built, but no shop sign yet. It will appear here once ' +
-      'a QuickShop is set on it.</p></div>';
+      '<p class="note">No shop sign yet.</p></div>';
     return out;
   }
 
@@ -801,8 +765,8 @@ function drawSeries(canvas, rows, opts){
   ctx.clearRect(0, 0, w, h);
 
   if (!rows.length){
-    ctx.fillStyle = '#756c5d';
-    ctx.font = '12px "Martian Mono", monospace';
+    ctx.fillStyle = '#7a7a7a';
+    ctx.font = '13px ' + (getComputedStyle(document.documentElement).getPropertyValue('--font') || 'sans-serif');
     ctx.textAlign = 'center';
     ctx.fillText(opts.emptyText || 'Nothing recorded in this period', w / 2, h / 2);
     return;
@@ -828,8 +792,8 @@ function drawSeries(canvas, rows, opts){
   };
   var Y = function(v){ return padT + (1 - (v - min) / (max - min)) * (h - padT - padB); };
 
-  ctx.strokeStyle = '#2b2620'; ctx.lineWidth = 1;
-  ctx.fillStyle = '#756c5d'; ctx.font = '10px "Martian Mono", monospace';
+  ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#7a7a7a'; ctx.font = '11px ' + (getComputedStyle(document.documentElement).getPropertyValue('--font') || 'sans-serif');
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (var g = 0; g <= 4; g++){
     var v = min + (max - min) * (g / 4), yy = Math.round(Y(v)) + 0.5;
@@ -860,7 +824,7 @@ function drawSeries(canvas, rows, opts){
   });
 
   /* First and last date only. Every label would collide at 90 days. */
-  ctx.fillStyle = '#756c5d'; ctx.font = '10px "Martian Mono", monospace';
+  ctx.fillStyle = '#7a7a7a'; ctx.font = '11px ' + (getComputedStyle(document.documentElement).getPropertyValue('--font') || 'sans-serif');
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
   ctx.fillText(when(rows[0].day), padL, h - padB + 7);
@@ -874,11 +838,10 @@ function paintCharts(){
   if (!stats) return;
   drawSeries($('cMain'), stats.daily || [], {
     lines: [
-      { key:'sold_gold',   color:'#189d4d' },
-      { key:'bought_gold', color:'#2f6fb8' },
-      { key:'net_gold',    color:'#e0a92a', width:2.2 },
+      { key:'sold_gold',   color:'#1fa055', width:2 },
+      { key:'bought_gold', color:'#7a7a7a', width:2 },
     ],
-    emptyText: 'No trades yet — this fills as the shop sells',
+    emptyText: 'No trades yet',
   });
 }
 
@@ -972,7 +935,7 @@ function itemTable(){
   if (!rows.length){
     return '<p class="empty">' + (search
       ? 'Nothing matches “' + esc(search) + '”.'
-      : 'No shops found. The stock poll may not have run yet.') + '</p>';
+      : 'No shops found.') + '</p>';
   }
 
   /* The inline bar tracks revenue once there is any, and stock before then, so
@@ -1024,14 +987,14 @@ function boards(){
           '<span class="v">' + val(r) + '</span></div>';
       }).join('');
     };
-    return '<div class="section-head"><h2>Leaders</h2>' +
-      '<span class="meta">by stock — sales figures start once trading is recorded</span></div>' +
+    return '<div class="section-head"><h2>Top items</h2>' +
+      '<span class="meta">by stock</span></div>' +
       '<div class="boards">' +
         '<div class="board"><h3>Running low</h3>' +
           mk(low, function(r){ return num(r.stock); }) + '</div>' +
         '<div class="board"><h3>Best stocked</h3>' +
           mk(deep, function(r){ return num(r.stock); }) + '</div>' +
-        '<div class="board"><h3>Priciest</h3>' +
+        '<div class="board"><h3>Highest price</h3>' +
           mk(dear, function(r){ return gold(r.price); }) + '</div>' +
       '</div>';
   }
@@ -1056,7 +1019,7 @@ function boards(){
     }).join('');
   };
 
-  return '<div class="section-head"><h2>Leaders</h2>' +
+  return '<div class="section-head"><h2>Top items</h2>' +
     '<span class="meta">over the last ' + stats.days + ' days</span></div>' +
     '<div class="boards">' +
       '<div class="board"><h3>Most revenue</h3>' +
@@ -1185,13 +1148,12 @@ function render(){
           num(shops.length) + ' with a shop</span>' +
       '</div>';
   } else {
-    out += '<p class="empty">The floor plan has not been loaded yet. ' +
-      'An Emperor can upload it below.</p>';
+    out += '<p class="empty">No floor plan yet.</p>';
   }
 
   if (isEmperor){
     out += '<div class="section-head"><h2>Floor plan</h2>' +
-      '<span class="meta">only needed when the building changes</span></div>' +
+      ''+'</div>' +
       '<div class="tools"><div class="f"><label for="planfile">Upload shop-layout.json</label>' +
       '<input type="file" id="planfile" accept="application/json"></div>' +
       '<button class="btn" type="button" id="planup">Save floor plan</button></div>' +
@@ -1202,8 +1164,7 @@ function render(){
   if (!canSeeStats){
     out += '<div class="section-head"><h2>Trading</h2></div>' +
       '<p class="empty">' + (me && me.signedIn
-        ? 'Sales and stock figures are for the Treasurer and above. You are signed in as ' +
-          esc(me.tier) + '.'
+        ? 'Sales figures are for the Treasurer and above.'
         : 'Sign in to see trading figures.') + '</p>';
   } else {
     var t = stats.totals;
@@ -1211,26 +1172,15 @@ function render(){
       '<span class="meta">' + (stats.firstEvent
         ? 'since ' + esc(when(stats.firstEvent))
         : 'nothing recorded yet') + '</span></div>' +
-      '<div class="stats">' +
-        '<div class="stat in"><span class="n">' + gold(t.sold_gold) + '</span>' +
-          '<span class="k">Taken in · ' + num(t.sales) + ' sales</span></div>' +
-        '<div class="stat out"><span class="n">' + gold(t.bought_gold) + '</span>' +
-          '<span class="k">Paid out · ' + num(t.buybacks) + ' buy-backs</span></div>' +
-        '<div class="stat net"><span class="n">' + gold(t.net_gold) + '</span>' +
-          '<span class="k">Net</span></div>' +
-        '<div class="stat warn"><span class="n">' + num(stats.restock.length) + '</span>' +
-          '<span class="k">Need restocking</span></div>' +
+      '<div class="sh-figs">' +
+        '<div><b class="sh-in">' + gold(t.sold_gold) + '</b><span>taken in from ' + num(t.sales) + ' sales</span></div>' +
+        '<div><b>' + gold(t.bought_gold) + '</b><span>paid out for ' + num(t.buybacks) + ' buy-backs</span></div>' +
+        '<div><b>' + (t.net_gold > 0 ? '+' : '') + gold(t.net_gold) + '</b><span>profit</span></div>' +
+        (stats.restock.length ? '<div><a href="#restock"><b class="sh-bad">' + num(stats.restock.length) + '</b><span>items to restock</span></a></div>' : '') +
       '</div>';
 
-    out += '<div class="chartwrap"><h3>Income and outgoings</h3>' +
-      '<p class="cap">Gold taken at the sell barrels against gold paid out at the ' +
-      'buy barrels, day by day.</p>' +
-      '<canvas id="cMain"></canvas>' +
-      '<div class="keys">' +
-        '<span><i style="background:#189d4d"></i>Taken in</span>' +
-        '<span><i style="background:#2f6fb8"></i>Paid out</span>' +
-        '<span><i style="background:#e0a92a"></i>Net</span>' +
-      '</div></div>';
+    out += '<div class="sh-chart"><p class="sh-keys"><span class="k-in"></span>Taken in each day<span class="k-out"></span>Paid out each day</p>' +
+      '<canvas id="cMain"></canvas></div>';
 
     out += boards();
 
@@ -1252,7 +1202,7 @@ function render(){
     out += '<div id="itemtable">' + itemTable() + '</div>';
 
     if (stats.restock.length){
-      out += '<div class="section-head"><h2>Restock</h2>' +
+      out += '<div class="section-head" id="restock"><h2>Restock</h2>' +
         '<span class="meta">at or under ' + stats.restockThreshold + ' in stock</span></div>' +
         '<table><thead><tr><th>Item</th><th style="text-align:right">Stock</th>' +
         '<th style="text-align:right">Price</th><th>Where</th></tr></thead><tbody>' +
@@ -1266,7 +1216,7 @@ function render(){
 
     if (stats.warnings.length){
       out += '<div class="section-head"><h2>Warnings</h2>' +
-        '<span class="meta">from the shop itself</span></div>' +
+        ''+'</div>' +
         '<table><thead><tr><th>What</th><th>Item</th>' +
         '<th style="text-align:right">Times</th><th style="text-align:right">Last</th>' +
         '</tr></thead><tbody>' +
@@ -1279,6 +1229,11 @@ function render(){
     }
   }
 
+  var line = $('shopLine');
+  if (line && layout){
+    line.textContent = num((layout.barrels || []).length) + ' barrels on ' + num((layout.levels || []).length || 1) +
+      ((layout.levels || []).length === 1 ? ' floor' : ' floors') + ', ' + num(shops.length) + ' of them trading.';
+  }
   $('body').innerHTML = out;
   if (layout) paintFloor();
   /* Canvas sizes itself from its rendered width, so it can only be drawn once
@@ -1359,14 +1314,14 @@ async function uploadPlan(){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn" type="button" id="signout">' +
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' +
       esc(me.discordName || 'Signed in') + ' \u00b7 ' + esc(me.tier) + '</button>';
     $('signout').addEventListener('click', async function(){
       try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
       location.reload();
     });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API + '/api/auth/login?redirect=' +
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
       encodeURIComponent('/shop.html') + '">Sign in with Discord</a>';
   }
 }

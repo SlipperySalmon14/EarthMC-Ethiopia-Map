@@ -5,153 +5,162 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Accounts · Ethiopia</title>
 <script src="assets/session.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Karla:wght@400;500;600;700&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/legacy.css?v=1">
+<link rel="stylesheet" href="assets/legacy-bridge.css?v=1">
+<link rel="stylesheet" href="assets/account.css?v=1">
+<link rel="stylesheet" href="assets/account-me.css?v=1">
 <style>
-/* The register of a nation, set like one: names down a ruled page, figures
-   in the margin. The shared theme draws the masthead, section heads and
-   buttons; this page adds the standings, the register rows and the record. */
-.topbar{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
-.topbar .spacer{ margin-left:auto; }
-.back{ text-decoration:none; }
-.mine{ display:inline-flex; align-items:center; gap:.45rem; text-decoration:none; color:var(--text);
+.legacy.legacy .topbar{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap;}
+.legacy.legacy .topbar .spacer{margin-left:auto;}
+.legacy.legacy .back{text-decoration:none;}
+.legacy.legacy .mine{display:inline-flex; align-items:center; gap:.45rem; text-decoration:none; color:var(--text);
   font-weight:600; font-size:.86rem; padding:.4rem .75rem .4rem .45rem; border-radius:999px;
-  border:1px solid var(--line); background:var(--surface); }
-.mine:hover{ border-color:var(--gold); }
-.mine img{ width:22px; height:22px; border-radius:4px; image-rendering:pixelated; }
-
-/* --- the nation today ----------------------------------------------------- */
-.today{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); border:1px solid var(--line);
-  border-radius:var(--r-md); background:var(--surface); overflow:hidden; }
-.today div{ padding:.85rem 1rem; border-right:1px solid var(--line); }
-.today div:last-child{ border-right:0; }
-.today b{ display:block; font-family:var(--data); font-size:1.35rem; font-weight:600; font-variant-numeric:tabular-nums; }
-.today span{ font-size:.8rem; color:var(--text-low); }
-.today .gold b{ color:var(--gold); }
-@media (max-width:640px){ .today{ grid-template-columns:1fr 1fr; } .today div:nth-child(2){ border-right:0; }
-  .today div:nth-child(-n+2){ border-bottom:1px solid var(--line); } }
-.fresh{ font-size:.8rem; color:var(--text-low); margin:.5rem 0 0; line-height:1.5; }
-.fresh.bad{ color:var(--red); }
-
-/* --- standings ------------------------------------------------------------ */
-.tabs{ display:flex; gap:.3rem; flex-wrap:wrap; margin-bottom:.9rem; }
-.tabs button{ font-family:var(--body); font-weight:600; font-size:.82rem; padding:.4rem .8rem; border-radius:999px;
-  border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--text-mid); cursor:pointer; }
-.tabs button:hover{ color:var(--text); border-color:var(--line-hot); }
-.tabs button.on{ background:var(--tc, var(--gold)); border-color:var(--tc, var(--gold)); color:#141006; }
-.podium{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.6rem; margin-bottom:.6rem; }
-.pod{ position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:.3rem;
-  padding:1rem .7rem .85rem; border-radius:var(--r-md); border:1px solid var(--line); background:var(--surface);
-  cursor:pointer; min-width:0; }
-.pod:hover{ border-color:var(--tc, var(--gold)); }
-.pod.first{ border-color:color-mix(in srgb, var(--tc, var(--gold)) 55%, var(--line));
-  background:linear-gradient(180deg, color-mix(in srgb, var(--tc, var(--gold)) 12%, transparent), transparent 75%), var(--surface); }
-.pod .place{ position:absolute; top:.5rem; left:.65rem; font-family:var(--data); font-size:.72rem; color:var(--text-low); }
-.pod img{ width:44px; height:44px; border-radius:6px; image-rendering:pixelated; background:var(--ink-high); }
-.pod.first img{ width:56px; height:56px; }
-.pod .nm{ font-weight:700; font-size:.92rem; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.pod .sb{ font-size:.74rem; color:var(--text-low); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.pod .v{ font-family:var(--data); font-weight:600; font-size:1rem; color:var(--tc, var(--gold)); }
-@media (max-width:560px){ .podium{ grid-template-columns:1fr; } .pod{ flex-direction:row; text-align:left; padding:.6rem .8rem; }
-  .pod .place{ position:static; } .pod .who2{ flex:1 1 auto; min-width:0; } .pod img, .pod.first img{ width:36px; height:36px; } }
-.ranked{ border-top:1px solid var(--line); }
-
-/* --- register rows ---------------------------------------------------------- */
-.row{ display:grid; grid-template-columns:2.2rem 30px minmax(0,1fr) auto auto; align-items:center; gap:.7rem;
-  padding:.55rem .4rem; border-bottom:1px solid var(--line); cursor:pointer; }
-.row:hover{ background:rgba(255,255,255,.025); }
-.row .rk{ font-family:var(--data); font-size:.74rem; color:var(--text-low); text-align:right; font-variant-numeric:tabular-nums; }
-.row img{ width:30px; height:30px; border-radius:5px; image-rendering:pixelated; background:var(--ink-high); }
-.row .nm{ font-weight:600; font-size:.92rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.row .sb{ font-size:.76rem; color:var(--text-low); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.row .tg{ display:flex; gap:.25rem; }
-.row .v{ font-family:var(--data); font-size:.86rem; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; min-width:4.5rem; }
-.chip{ font-size:.68rem; font-weight:600; padding:.1rem .45rem; border-radius:999px; border:1px solid var(--line);
-  color:var(--text-low); white-space:nowrap; }
-.chip.may{ color:var(--gold); border-color:color-mix(in srgb, var(--gold) 45%, transparent); }
-.chip.on{ color:var(--green); border-color:color-mix(in srgb, var(--green) 45%, transparent); }
-.chip.no{ border-style:dashed; }
-.chip.warn{ color:var(--red); border-color:color-mix(in srgb, var(--red) 45%, transparent); }
-@media (max-width:560px){ .row{ grid-template-columns:30px minmax(0,1fr) auto; } .row .rk, .row .tg{ display:none; } }
-.v.g{ color:var(--gold); } .v.gr{ color:var(--green); } .v.r{ color:var(--red); }
-
-.tools{ display:grid; grid-template-columns:minmax(0,1fr) 11rem 11rem; gap:.5rem; margin-bottom:.6rem; }
-@media (max-width:640px){ .tools{ grid-template-columns:1fr 1fr; } .tools .q{ grid-column:1 / -1; } }
-.tools input, .tools select{ width:100%; background:rgba(0,0,0,.3); color:var(--text); border:1px solid var(--line);
-  border-radius:9px; padding:.55rem .7rem; font-family:var(--body); font-size:.9rem; }
-.tools input:focus, .tools select:focus{ border-color:var(--gold); outline:none; }
-.pager{ display:flex; gap:.4rem; align-items:center; margin-top:.9rem; flex-wrap:wrap; }
-.pager .where{ font-size:.8rem; color:var(--text-low); margin-left:.3rem; }
-.sub-h{ font-size:.8rem; font-weight:600; color:var(--text-low); margin:1.2rem 0 .3rem; }
-
-/* --- one person ------------------------------------------------------------- */
-.backbar{ display:flex; align-items:center; gap:.6rem; margin-bottom:1rem; flex-wrap:wrap; }
-.hero{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:1.1rem; align-items:center; margin-bottom:1.4rem; }
-.hero img.face{ width:88px; height:88px; border-radius:10px; image-rendering:pixelated; background:var(--ink-high);
-  box-shadow:0 10px 30px rgba(0,0,0,.45); }
-.hero h1{ font-size:clamp(1.6rem, 4vw, 2.4rem); margin:0; letter-spacing:-.02em; overflow-wrap:anywhere; }
-.hero .id{ font-size:.84rem; color:var(--text-low); margin:.25rem 0 .5rem; overflow-wrap:anywhere; }
-.hero .chips{ display:flex; gap:.3rem; flex-wrap:wrap; }
-.hero .chips .chip{ font-size:.72rem; }
-.chip.party{ color:var(--pc, var(--text-mid)); border-color:var(--pc, var(--line)); }
-.chip.tier{ color:var(--gold); border-color:color-mix(in srgb, var(--gold) 45%, transparent); }
-
-.rec{ display:grid; grid-template-columns:repeat(auto-fit, minmax(17rem, 1fr)); gap:.8rem; align-items:start; }
-.box{ border:1px solid var(--line); border-top:2px solid var(--bc, var(--line)); border-radius:var(--r-md);
-  background:var(--surface); padding:1rem 1.1rem; }
-.box h2{ font-size:1rem; margin:0 0 .7rem; }
-.box.g{ --bc:var(--green); } .box.y{ --bc:var(--gold); } .box.b{ --bc:var(--blue); } .box.r{ --bc:var(--red); }
-.box.wide{ grid-column:1 / -1; }
-.kv{ display:flex; justify-content:space-between; gap:1rem; padding:.42rem 0; border-bottom:1px solid var(--line); font-size:.86rem; }
-.kv:last-child{ border-bottom:0; }
-.kv span:first-child{ color:var(--text-low); }
-.kv span:last-child{ font-family:var(--data); font-size:.82rem; text-align:right; font-variant-numeric:tabular-nums; }
-.figs{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.5rem; margin-bottom:.8rem; }
-.figs div{ border-radius:9px; background:rgba(0,0,0,.25); padding:.55rem .65rem; }
-.figs b{ display:block; font-family:var(--data); font-size:1.1rem; }
-.figs span{ font-size:.74rem; color:var(--text-low); }
-.clock{ height:6px; border-radius:999px; background:rgba(255,255,255,.06); overflow:hidden; margin:.5rem 0 .25rem; }
-.clock i{ display:block; height:100%; border-radius:999px; }
-.small{ font-size:.78rem; color:var(--text-low); line-height:1.5; margin:.3rem 0 0; }
-table.t{ width:100%; border-collapse:collapse; }
-table.t td{ padding:.45rem .3rem; border-bottom:1px solid var(--line); font-size:.84rem; vertical-align:top; }
-table.t td.n{ text-align:right; font-family:var(--data); font-size:.8rem; white-space:nowrap; }
-table.t td.d{ color:var(--text-low); font-family:var(--data); font-size:.74rem; white-space:nowrap; width:1%; }
-table.t tr:last-child td{ border-bottom:0; }
-.st{ font-size:.68rem; font-weight:600; padding:.08rem .4rem; border-radius:999px; border:1px solid var(--line); white-space:nowrap; }
-.st.paid, .st.done{ color:var(--green); border-color:color-mix(in srgb, var(--green) 45%, transparent); }
-.st.active, .st.claimed{ color:var(--blue); border-color:color-mix(in srgb, var(--blue) 45%, transparent); }
-.st.cancelled{ color:var(--text-low); border-style:dashed; }
-.more{ margin-top:.6rem; }
-.town{ border-radius:9px; background:rgba(0,0,0,.22); padding:.65rem .75rem; margin-bottom:.5rem; }
-.town:last-child{ margin-bottom:0; }
-.town .h{ display:flex; gap:.5rem; align-items:baseline; }
-.town .h b{ font-size:.95rem; }
-.town .h span{ margin-left:auto; font-size:.74rem; color:var(--text-low); }
-.town .l{ font-size:.8rem; color:var(--text-mid); margin-top:.25rem; }
-.ok{ color:var(--green); } .bad{ color:var(--red); }
-.note-box{ margin-top:.6rem; padding:.6rem .7rem; border-radius:9px; background:rgba(0,0,0,.25); font-size:.85rem; color:var(--text-mid); }
-.empty{ padding:1.3rem; text-align:center; }
-footer{ margin-top:3rem; padding-top:1rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+  border:1px solid var(--l-line); background:var(--l-surface);}
+.legacy.legacy .mine:hover{border-color:var(--gold);}
+.legacy.legacy .mine img{width:22px; height:22px; border-radius:4px; image-rendering:pixelated;}
+.legacy.legacy .today{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); border:1px solid var(--l-line);
+  border-radius:var(--r-md); background:var(--l-surface); overflow:hidden;}
+.legacy.legacy .today div{padding:.85rem 1rem; border-right:1px solid var(--l-line);}
+.legacy.legacy .today div:last-child{border-right:0;}
+.legacy.legacy .today b{display:block; font-family:var(--data); font-size:1.35rem; font-weight:600; font-variant-numeric:tabular-nums;}
+.legacy.legacy .today span{font-size:.8rem; color:var(--text-low);}
+.legacy.legacy .today .gold b{color:var(--gold);}
+@media (max-width:640px){.legacy.legacy .today{grid-template-columns:1fr 1fr;}
+.legacy.legacy .today div:nth-child(2){border-right:0;}
+.legacy.legacy .today div:nth-child(-n+2){border-bottom:1px solid var(--l-line);}}
+.legacy.legacy .fresh{font-size:.8rem; color:var(--text-low); margin:.5rem 0 0; line-height:1.5;}
+.legacy.legacy .fresh.bad{color:var(--red);}
+.legacy.legacy .tabs{display:flex; gap:.3rem; flex-wrap:wrap; margin-bottom:.9rem;}
+.legacy.legacy .tabs button{font-family:var(--body); font-weight:600; font-size:.82rem; padding:.4rem .8rem; border-radius:999px;
+  border:1px solid var(--l-line); background:rgba(255,255,255,.03); color:var(--text-mid); cursor:pointer;}
+.legacy.legacy .tabs button:hover{color:var(--text); border-color:var(--line-hot);}
+.legacy.legacy .tabs button.on{background:var(--tc, var(--gold)); border-color:var(--tc, var(--gold)); color:#141006;}
+.legacy.legacy .podium{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.6rem; margin-bottom:.6rem;}
+.legacy.legacy .pod{position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:.3rem;
+  padding:1rem .7rem .85rem; border-radius:var(--r-md); border:1px solid var(--l-line); background:var(--l-surface);
+  cursor:pointer; min-width:0;}
+.legacy.legacy .pod:hover{border-color:var(--tc, var(--gold));}
+.legacy.legacy .pod.first{border-color:color-mix(in srgb, var(--tc, var(--gold)) 55%, var(--l-line));
+  background:linear-gradient(180deg, color-mix(in srgb, var(--tc, var(--gold)) 12%, transparent), transparent 75%), var(--l-surface);}
+.legacy.legacy .pod .place{position:absolute; top:.5rem; left:.65rem; font-family:var(--data); font-size:.72rem; color:var(--text-low);}
+.legacy.legacy .pod img{width:44px; height:44px; border-radius:6px; image-rendering:pixelated; background:var(--ink-high);}
+.legacy.legacy .pod.first img{width:56px; height:56px;}
+.legacy.legacy .pod .nm{font-weight:700; font-size:.92rem; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.legacy.legacy .pod .sb{font-size:.74rem; color:var(--text-low); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.legacy.legacy .pod .v{font-family:var(--data); font-weight:600; font-size:1rem; color:var(--tc, var(--gold));}
+@media (max-width:560px){.legacy.legacy .podium{grid-template-columns:1fr;}
+.legacy.legacy .pod{flex-direction:row; text-align:left; padding:.6rem .8rem;}
+.legacy.legacy .pod .place{position:static;}
+.legacy.legacy .pod .who2{flex:1 1 auto; min-width:0;}
+.legacy.legacy .pod img, .legacy.legacy .pod.first img{width:36px; height:36px;}}
+.legacy.legacy .ranked{border-top:1px solid var(--l-line);}
+.legacy.legacy .row{display:grid; grid-template-columns:2.2rem 30px minmax(0,1fr) auto auto; align-items:center; gap:.7rem;
+  padding:.55rem .4rem; border-bottom:1px solid var(--l-line); cursor:pointer;}
+.legacy.legacy .row:hover{background:rgba(255,255,255,.025);}
+.legacy.legacy .row .rk{font-family:var(--data); font-size:.74rem; color:var(--text-low); text-align:right; font-variant-numeric:tabular-nums;}
+.legacy.legacy .row img{width:30px; height:30px; border-radius:5px; image-rendering:pixelated; background:var(--ink-high);}
+.legacy.legacy .row .nm{font-weight:600; font-size:.92rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.legacy.legacy .row .sb{font-size:.76rem; color:var(--text-low); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.legacy.legacy .row .tg{display:flex; gap:.25rem;}
+.legacy.legacy .row .v{font-family:var(--data); font-size:.86rem; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; min-width:4.5rem;}
+.legacy.legacy .chip{font-size:.68rem; font-weight:600; padding:.1rem .45rem; border-radius:999px; border:1px solid var(--l-line);
+  color:var(--text-low); white-space:nowrap;}
+.legacy.legacy .chip.may{color:var(--gold); border-color:color-mix(in srgb, var(--gold) 45%, transparent);}
+.legacy.legacy .chip.on{color:var(--green); border-color:color-mix(in srgb, var(--green) 45%, transparent);}
+.legacy.legacy .chip.no{border-style:dashed;}
+.legacy.legacy .chip.warn{color:var(--red); border-color:color-mix(in srgb, var(--red) 45%, transparent);}
+@media (max-width:560px){.legacy.legacy .row{grid-template-columns:30px minmax(0,1fr) auto;}
+.legacy.legacy .row .rk, .legacy.legacy .row .tg{display:none;}}
+.legacy.legacy .v.g{color:var(--gold);}
+.legacy.legacy .v.gr{color:var(--green);}
+.legacy.legacy .v.r{color:var(--red);}
+.legacy.legacy .tools{display:grid; grid-template-columns:minmax(0,1fr) 11rem 11rem; gap:.5rem; margin-bottom:.6rem;}
+@media (max-width:640px){.legacy.legacy .tools{grid-template-columns:1fr 1fr;}
+.legacy.legacy .tools .q{grid-column:1 / -1;}}
+.legacy.legacy .tools input, .legacy.legacy .tools select{width:100%; background:rgba(0,0,0,.3); color:var(--text); border:1px solid var(--l-line);
+  border-radius:9px; padding:.55rem .7rem; font-family:var(--body); font-size:.9rem;}
+.legacy.legacy .tools input:focus, .legacy.legacy .tools select:focus{border-color:var(--gold); outline:none;}
+.legacy.legacy .pager{display:flex; gap:.4rem; align-items:center; margin-top:.9rem; flex-wrap:wrap;}
+.legacy.legacy .pager .where{font-size:.8rem; color:var(--text-low); margin-left:.3rem;}
+.legacy.legacy .sub-h{font-size:.8rem; font-weight:600; color:var(--text-low); margin:1.2rem 0 .3rem;}
+.legacy.legacy .backbar{display:flex; align-items:center; gap:.6rem; margin-bottom:1rem; flex-wrap:wrap;}
+.legacy.legacy .hero{display:grid; grid-template-columns:auto minmax(0,1fr); gap:1.1rem; align-items:center; margin-bottom:1.4rem;}
+.legacy.legacy .hero img.face{width:88px; height:88px; border-radius:10px; image-rendering:pixelated; background:var(--ink-high);
+  box-shadow:0 10px 30px rgba(0,0,0,.45);}
+.legacy.legacy .hero h1{font-size:clamp(1.6rem, 4vw, 2.4rem); margin:0; letter-spacing:-.02em; overflow-wrap:anywhere;}
+.legacy.legacy .hero .id{font-size:.84rem; color:var(--text-low); margin:.25rem 0 .5rem; overflow-wrap:anywhere;}
+.legacy.legacy .hero .chips{display:flex; gap:.3rem; flex-wrap:wrap;}
+.legacy.legacy .hero .chips .chip{font-size:.72rem;}
+.legacy.legacy .chip.party{color:var(--pc, var(--text-mid)); border-color:var(--pc, var(--l-line));}
+.legacy.legacy .chip.tier{color:var(--gold); border-color:color-mix(in srgb, var(--gold) 45%, transparent);}
+.legacy.legacy .rec{display:grid; grid-template-columns:repeat(auto-fit, minmax(17rem, 1fr)); gap:.8rem; align-items:start;}
+.legacy.legacy .box{border:1px solid var(--l-line); border-top:2px solid var(--bc, var(--l-line)); border-radius:var(--r-md);
+  background:var(--l-surface); padding:1rem 1.1rem;}
+.legacy.legacy .box h2{font-size:1rem; margin:0 0 .7rem;}
+.legacy.legacy .box.g{--bc:var(--green);}
+.legacy.legacy .box.y{--bc:var(--gold);}
+.legacy.legacy .box.b{--bc:var(--blue);}
+.legacy.legacy .box.r{--bc:var(--red);}
+.legacy.legacy .box.wide{grid-column:1 / -1;}
+.legacy.legacy .kv{display:flex; justify-content:space-between; gap:1rem; padding:.42rem 0; border-bottom:1px solid var(--l-line); font-size:.86rem;}
+.legacy.legacy .kv:last-child{border-bottom:0;}
+.legacy.legacy .kv span:first-child{color:var(--text-low);}
+.legacy.legacy .kv span:last-child{font-family:var(--data); font-size:.82rem; text-align:right; font-variant-numeric:tabular-nums;}
+.legacy.legacy .figs{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.5rem; margin-bottom:.8rem;}
+.legacy.legacy .figs div{border-radius:9px; background:rgba(0,0,0,.25); padding:.55rem .65rem;}
+.legacy.legacy .figs b{display:block; font-family:var(--data); font-size:1.1rem;}
+.legacy.legacy .figs span{font-size:.74rem; color:var(--text-low);}
+.legacy.legacy .clock{height:6px; border-radius:999px; background:rgba(255,255,255,.06); overflow:hidden; margin:.5rem 0 .25rem;}
+.legacy.legacy .clock i{display:block; height:100%; border-radius:999px;}
+.legacy.legacy .small{font-size:.78rem; color:var(--text-low); line-height:1.5; margin:.3rem 0 0;}
+.legacy.legacy table.t{width:100%; border-collapse:collapse;}
+.legacy.legacy table.t td{padding:.45rem .3rem; border-bottom:1px solid var(--l-line); font-size:.84rem; vertical-align:top;}
+.legacy.legacy table.t td.n{text-align:right; font-family:var(--data); font-size:.8rem; white-space:nowrap;}
+.legacy.legacy table.t td.d{color:var(--text-low); font-family:var(--data); font-size:.74rem; white-space:nowrap; width:1%;}
+.legacy.legacy table.t tr:last-child td{border-bottom:0;}
+.legacy.legacy .st{font-size:.68rem; font-weight:600; padding:.08rem .4rem; border-radius:999px; border:1px solid var(--l-line); white-space:nowrap;}
+.legacy.legacy .st.paid, .legacy.legacy .st.done{color:var(--green); border-color:color-mix(in srgb, var(--green) 45%, transparent);}
+.legacy.legacy .st.active, .legacy.legacy .st.claimed{color:var(--blue); border-color:color-mix(in srgb, var(--blue) 45%, transparent);}
+.legacy.legacy .st.cancelled{color:var(--text-low); border-style:dashed;}
+.legacy.legacy .more{margin-top:.6rem;}
+.legacy.legacy .town{border-radius:9px; background:rgba(0,0,0,.22); padding:.65rem .75rem; margin-bottom:.5rem;}
+.legacy.legacy .town:last-child{margin-bottom:0;}
+.legacy.legacy .town .h{display:flex; gap:.5rem; align-items:baseline;}
+.legacy.legacy .town .h b{font-size:.95rem;}
+.legacy.legacy .town .h span{margin-left:auto; font-size:.74rem; color:var(--text-low);}
+.legacy.legacy .town .l{font-size:.8rem; color:var(--text-mid); margin-top:.25rem;}
+.legacy.legacy .ok{color:var(--green);}
+.legacy.legacy .bad{color:var(--red);}
+.legacy.legacy .note-box{margin-top:.6rem; padding:.6rem .7rem; border-radius:9px; background:rgba(0,0,0,.25); font-size:.85rem; color:var(--text-mid);}
+.legacy.legacy .empty{padding:1.3rem; text-align:center;}
+.legacy.legacy footer{margin-top:3rem; padding-top:1rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;}
 </style>
 </head>
 <body>
-<div class="flag-edge" aria-hidden="true"></div>
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="index.html">&#8592; Home</a>
-    <span class="spacer"></span>
-    <span id="authSlot"></span>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a href="index.html" data-en="Home" data-am="መነሻ">Home</a> · <span data-en="Accounts" data-am="መለያዎች">Accounts</span></span>
+    <div class="me"><span id="authSlot"></span></div>
   </div>
+<div class="page legacy" id="legacy" data-wrap data-art="user" style="--hero-ic:var(--ic-user)">
 
   <div id="body"><p class="empty">Loading…</p></div>
 
   <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
 </div>
+</main>
+</div>
 
+<script src="assets/account-me.js?v=1"></script>
 <script>
 'use strict';
 var API = 'https://earthmc-ethiopia-proxy.ethiopianempire2.workers.dev';
@@ -223,17 +232,13 @@ function renderToday(){
         '<div><b>' + num(lv.chunks) + '</b><span>chunks claimed</span></div>' +
         '<div class="gold"><b>' + gold(lv.balance) + '</b><span>in the nation bank</span></div>' +
       '</div>'
-    : '<p class="fresh bad">The live figures could not be read from EarthMC just now' +
+    : '<p class="fresh bad">Could not reach EarthMC' +
         (now.liveError ? ' (' + esc(now.liveError) + ')' : '') + '.</p>';
   if (ro){
     var h = hoursAgo(ro.sweptAt);
     out += '<p class="fresh' + (ro.stale ? ' bad' : '') + '">' +
-      'The register below lists ' + num(ro.people) + ' people, as of the last sweep ' +
-      (h === null ? '(never run)' : h < 1.5 ? 'about an hour ago' : h < 48 ? Math.round(h) + ' hours ago' : Math.round(h / 24) + ' days ago') +
-      (ro.stale
-        ? ' — that is too old: the sweep has stopped, so the register and the standings are frozen at that moment ' +
-          'and will not match the live count above.'
-        : (lv && ro.people !== lv.residents ? ', so it can differ from the live count by whoever came or went since.' : '.')) +
+      'Register updated ' + (h === null ? 'never' : h < 1.5 ? 'within the hour' : h < 48 ? Math.round(h) + ' hours ago' : Math.round(h / 24) + ' days ago') +
+      (ro.stale ? '. It has stopped updating.' : '.') +
       '</p>';
   }
   return out;
@@ -241,13 +246,13 @@ function renderToday(){
 
 /* Standings: one question at a time, with the top three set apart. */
 var TABS = [
-  { k:'richest', label:'Richest', c:'var(--gold)', cap:'gold held right now',
+  { k:'richest', label:'Richest', c:'var(--gold)', cap:'current balance',
     v: function(r){ return gold(r.balance); }, sb: function(r){ return r.town; } },
-  { k:'donors', label:'Most generous', c:'var(--gold)', cap:'given to the treasury',
+  { k:'donors', label:'Top donors', c:'var(--gold)', cap:'given to the treasury',
     v: function(r){ return gold(r.total); }, sb: function(r){ return r.gifts + (r.gifts === 1 ? ' gift' : ' gifts'); } },
-  { k:'active', label:'Most active', c:'var(--green)', cap:'most recently in game',
+  { k:'active', label:'Most active', c:'var(--green)', cap:'most recently online',
     v: function(r){ return ago(r.last_online); }, sb: function(r){ return r.town; } },
-  { k:'quiet', label:'Close to the purge', c:'var(--red)', cap:'still here, but nearest the 42 days with no login',
+  { k:'quiet', label:'Nearing inactivity', c:'var(--red)', cap:'closest to the 42-day inactivity limit',
     v: function(r){ var t = toMs(r.last_online); return t === null ? '—' : Math.max(0, 42 - Math.floor((Date.now() - t) / DAY)) + 'd left'; },
     sb: function(r){ return r.town; } },
   { k:'oldest', label:'Longest here', c:'var(--blue)', cap:'first seen in the nation',
@@ -322,10 +327,10 @@ function regRow(c){
 }
 
 function renderRegister(){
-  var out = '<div class="section-head"><h2>Everyone</h2><span class="meta">' +
+  var out = '<div class="section-head"><h2>Register of citizens</h2><span class="meta">' +
     (reg ? num(reg.total) + (reg.total === reg.population ? ' people' : ' of ' + num(reg.population)) : '') + '</span></div>' +
     '<div class="tools">' +
-      '<input class="q" id="rq" type="search" placeholder="Find someone — a name, or part of one" value="' + esc(L.q) + '" autocomplete="off" aria-label="Search">' +
+      '<input class="q" id="rq" type="search" placeholder="Search by name" value="' + esc(L.q) + '" autocomplete="off" aria-label="Search">' +
       '<select id="rsort" aria-label="Order">' +
         [['balance','Richest first'],['active','Recently on'],['name','By name'],['town','By town'],['oldest','Longest here'],['newest','Newest']]
           .map(function(o){ return '<option value="' + o[0] + '"' + (L.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
@@ -344,7 +349,7 @@ function renderRegList(){
       '<div class="pager"><button class="btn" type="button" id="rprev"' + (L.page <= 0 ? ' disabled' : '') + '>Previous</button>' +
       '<button class="btn" type="button" id="rnext"' + (L.page + 1 >= pages ? ' disabled' : '') + '>Next</button>' +
       '<span class="where">Page ' + (L.page + 1) + ' of ' + pages + '</span></div>'
-    : '<p class="empty">' + (L.q || L.town ? 'Nobody in the nation matches that.' : 'The register is empty — it fills on the next sweep.') + '</p>';
+    : '<p class="empty">' + (L.q || L.town ? 'Nobody in the nation matches that.' : 'No one here yet.') + '</p>';
   /* Managers also find Discord accounts that are not in the nation, which the
      register (built from the nation itself) cannot list. */
   if (isManager() && L.q && extras.length){
@@ -359,12 +364,22 @@ function renderRegList(){
   return out;
 }
 
+/* A row of citizens' busts in the page header: real faces lead the page. */
+function heroFaces(){
+  var b = boards && boards.boards, list = (b && (b.active || b.richest)) || [];
+  var names = list.map(boardName).filter(function(n){ return n && n !== '—'; }).slice(0, 7);
+  if (!names.length) return '';
+  return '<div class="hero-faces" aria-hidden="true">' + names.map(function(n, i){
+    return '<img src="https://minotar.net/bust/' + encodeURIComponent(n) + '/120.png" alt="" loading="lazy" style="--i:' + i + '" onerror="this.remove()">';
+  }).join('') + '</div>';
+}
+
 function renderList(){
-  var out = '<header class="masthead"><h1 data-slot="title">Accounts</h1>' +
-    '<p class="sub" data-slot="subtitle">Everyone in the nation, and their record</p></header>';
+  var out = '<header class="masthead"><span class="kicker">Citizens of Ethiopia</span><h1 data-slot="title">Accounts</h1>' +
+    '' + heroFaces() + '</header>';
   if (me && me.signedIn && me.discordId){
     out += '<p style="margin:-.6rem 0 1.2rem"><a class="mine" href="?discord=' + encodeURIComponent(me.discordId) + '" data-discord="' +
-      esc(me.discordId) + '">' + (me.mcName ? faceImg(me.mcName, 32) : '') + 'Your record &#8594;</a></p>';
+      esc(me.discordId) + '">' + (me.mcName ? faceImg(me.mcName, 32) : '') + 'Your account &#8594;</a></p>';
   }
   out += renderToday() + renderStandings() + renderRegister();
   $('body').innerHTML = out;
@@ -450,11 +465,12 @@ function openPerson(who){
   showPerson(who);
 }
 
-function backToList(){
+function backToList(e){
+  if (e && e.preventDefault) e.preventDefault();
   /* Back through history when the list is where we came from, so the list's
      place comes back with it; otherwise straight to the list. */
   if (history.state && history.state.fromList){ history.back(); return; }
-  history.pushState({ list: L }, '', location.pathname);
+  history.pushState({ list: L }, '', location.pathname + '?view=citizens');
   route();
 }
 
@@ -479,8 +495,8 @@ function clockHtml(lastOnline){
   var pct = Math.min(100, Math.round(idle / 42 * 100));
   var col = left <= 7 ? 'var(--red)' : left <= 14 ? 'var(--gold)' : 'var(--green)';
   return '<div class="clock" title="' + left + ' of 42 days left"><i style="width:' + pct + '%;background:' + col + '"></i></div>' +
-    '<p class="small">' + (left === 0 ? 'Past 42 days with no login — due to be removed from their town.'
-      : left + ' of 42 days left before EarthMC removes them from their town if they do not log in.') + '</p>';
+    '<p class="small">' + (left === 0 ? 'Due to be removed from their town.'
+      : left + ' days left to log in.') + '</p>';
 }
 
 function kv(k, v){ return '<div class="kv"><span>' + esc(k) + '</span><span>' + v + '</span></div>'; }
@@ -516,7 +532,7 @@ function renderRecord(a){
   } else if (a.mcName){
     out += '<p class="small bad">' + esc(a.inGameError || 'EarthMC could not be reached.') + '</p>';
   } else {
-    out += '<p class="small">No Minecraft name is set, so there is nothing to look up in game.</p>';
+    out += '<p class="small">No Minecraft name linked.</p>';
   }
   out += '</section>';
 
@@ -530,7 +546,7 @@ function renderRecord(a){
         '<div class="l">' + (t.grants ? '<span class="ok">' + t.fulfilled + ' grants kept</span>' +
           (t.missed ? ' · <span class="bad">' + t.missed + ' missed</span>' : '') + ' · ' + gold(t.fundedTotal) + ' funded' : 'never funded') + '</div></div>';
     }).join('') +
-    (a.fundingEver ? '<p class="small">Under the old monthly allowances, before funding moved to town grants: ' + gold(a.fundingEver) + ' in total.</p>' : '') +
+    (a.fundingEver ? '<p class="small">Old monthly allowances: ' + gold(a.fundingEver) + '</p>' : '') +
     '</section>';
   }
 
@@ -586,18 +602,33 @@ function renderRosterOnly(c, why){
   return out;
 }
 
+/* The register keeps its old styles; a person's account is the rebuilt
+   layout, so the wrapper drops the legacy scope while one is open. */
+function setMode(person){
+  var w = document.querySelector('.page[data-wrap]');
+  if (!w) return;
+  if (person){ w.className = 'page am-page'; w.removeAttribute('id'); w.removeAttribute('data-art'); }
+  else { w.className = 'page legacy'; w.id = 'legacy'; w.setAttribute('data-art', 'user'); }
+}
+function personBar(a){
+  if (a && a.isSelf && !(history.state && history.state.fromList))
+    return '<div class="backbar"><a class="am-link" href="?view=citizens" id="toList">Citizen register</a></div>';
+  return '<div class="backbar"><button class="am-back" type="button" id="toList">&#8592; All accounts</button></div>';
+}
 function backBar(){
   return '<div class="backbar"><button class="btn" type="button" id="toList">&#8592; All accounts</button></div>';
 }
 
 async function showPerson(who){
+  setMode(false);
   $('body').innerHTML = backBar() + '<p class="empty">Opening…</p>';
   wirePerson();
   window.scrollTo(0, 0);
   if (who.discord){
     try {
       var a = await api('/api/account?discord=' + encodeURIComponent(who.discord));
-      $('body').innerHTML = renderRecord(a);
+      setMode(true);
+      $('body').innerHTML = renderAccountPerson(a, personBar(a));
       $('stamp').textContent = esc(a.mcName || a.discordName || '');
       document.title = (a.mcName || a.discordName || 'Account') + ' · Ethiopia';
       wirePerson(a);
@@ -605,11 +636,11 @@ async function showPerson(who){
     } catch (err){
       var cached = rowCache.get(who.discord);
       if (err.status === 403 && cached){
-        $('body').innerHTML = renderRosterOnly(cached, 'Full records — donations, work and funding — are for the person themselves and Managers.');
+        $('body').innerHTML = renderRosterOnly(cached, 'Only they and Managers can see their full record.');
         wirePerson(); return;
       }
       $('body').innerHTML = backBar() + '<p class="empty">' + esc(err.status === 401 ? 'Sign in to see records.'
-        : err.status === 403 ? 'Only a Manager can open somebody else\u2019s full record.' : 'Could not open that record: ' + err.message) + '</p>';
+        : err.status === 403 ? 'Only Managers can open other people\u2019s records.' : 'Could not open that record: ' + err.message) + '</p>';
       wirePerson(); return;
     }
   }
@@ -623,8 +654,8 @@ async function showPerson(who){
   if (!c){ $('body').innerHTML = backBar() + '<p class="empty">Nobody called ' + esc(who.player) + ' is in the register.</p>'; wirePerson(); return; }
   if (c.discordId && isManager()){ history.replaceState({ person: { discord: c.discordId }, fromList: history.state && history.state.fromList }, '', '?discord=' + encodeURIComponent(c.discordId)); return showPerson({ discord: c.discordId }); }
   $('body').innerHTML = renderRosterOnly(c, c.discordId
-    ? 'Full records — donations, work and funding — are for the person themselves and Managers.'
-    : 'No Discord account here carries this name, so there are no donations, work or funding to show. Once they verify, their full record appears here.');
+    ? 'Only they and Managers can see their full record.'
+    : 'Not signed in to the site yet.');
   document.title = c.name + ' · Ethiopia';
   wirePerson();
 }
@@ -636,12 +667,12 @@ function wirePerson(a){
     el.addEventListener('click', function(e){
       e.preventDefault();
       L.town = el.dataset.town; L.q = ''; L.page = 0; L.scroll = 0;
-      history.pushState({ list: L }, '', location.pathname);
+      history.pushState({ list: L }, '', location.pathname + '?view=citizens');
       route();
     });
   });
   document.querySelectorAll('[data-more]').forEach(function(el){
-    el.addEventListener('click', function(){ openLists[el.dataset.more] = !openLists[el.dataset.more]; if (a){ $('body').innerHTML = renderRecord(a); wirePerson(a); } });
+    el.addEventListener('click', function(){ openLists[el.dataset.more] = !openLists[el.dataset.more]; if (a){ $('body').innerHTML = renderAccountPerson(a, personBar(a)); wirePerson(a); } });
   });
 }
 
@@ -649,7 +680,11 @@ function wirePerson(a){
 async function route(){
   var p = new URLSearchParams(location.search);
   var who = p.get('discord') ? { discord: p.get('discord') } : p.get('player') ? { player: p.get('player') } : null;
+  /* Signed in and nothing asked for: your own account is the page. The
+     register of everyone is one link away (?view=citizens). */
+  if (!who && p.get('view') !== 'citizens' && me && me.signedIn && me.discordId) who = { discord: me.discordId };
   if (who){ showPerson(who); return; }
+  setMode(false);
   if (history.state && history.state.list) L = Object.assign(L, history.state.list);
   document.title = 'Accounts · Ethiopia';
   renderList();
@@ -661,10 +696,10 @@ async function route(){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn" type="button" id="signout">' + esc(me.mcName || me.discordName || 'Signed in') + ' \u00b7 ' + esc(me.tier) + '</button>';
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' + esc(me.mcName || me.discordName || 'Signed in') + ' \u00b7 ' + esc(me.tier) + '</button>';
     $('signout').addEventListener('click', async function(){ try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {} location.reload(); });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API + '/api/auth/login?redirect=' + encodeURIComponent('/account.html') + '">Sign in with Discord</a>';
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' + encodeURIComponent('/account.html') + '">Sign in with Discord</a>';
   }
 }
 

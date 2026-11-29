@@ -6,109 +6,115 @@
 <title>The record · Ethiopia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Karla:wght@400;500;600&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/legacy.css?v=1">
+<link rel="stylesheet" href="assets/legacy-bridge.css?v=1">
 <style>
-.back{ display:inline-block; font-family:var(--data); font-size:var(--step--1);
-  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none; }
-.back:hover{ color:var(--gold); }
-.topbar{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem; }
-.topbar .spacer{ margin-left:auto; }
-.masthead{ border-bottom:1px solid var(--rule); padding-bottom:1.1rem; margin-bottom:1.2rem; }
-.masthead h1{ font-size:var(--step-3); letter-spacing:-.03em; }
-.masthead .sub{ font-family:var(--data); font-size:var(--step--1); letter-spacing:.15em;
-  text-transform:uppercase; color:var(--gold); margin:.5rem 0 0; }
-
-.charts{ display:grid; grid-template-columns:repeat(auto-fit,minmax(17rem,1fr)); gap:.7rem; }
-.chart{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-top:2px solid var(--accent); border-radius:3px; padding:.9rem 1rem; }
-.chart h2{ font-size:var(--step-0); margin:0; }
-.chart .now{ font-family:var(--data); font-weight:600; font-size:var(--step-1);
-  font-variant-numeric:tabular-nums; display:block; margin:.2rem 0 .1rem; }
-.chart .delta{ font-family:var(--data); font-size:.68rem; }
-.chart .delta.up{ color:var(--green); } .chart .delta.down{ color:var(--red); }
-.chart .delta.flat{ color:var(--text-low); }
-.chart canvas{ width:100%; height:120px; display:block; margin-top:.6rem; }
-.chart.towns{ --accent:var(--green); } .chart.towns .now{ color:var(--green); }
-.chart.res{ --accent:var(--blue); } .chart.res .now{ color:var(--blue); }
-.chart.chunks{ --accent:var(--gold); } .chart.chunks .now{ color:var(--gold); }
-.chart.bank{ --accent:var(--red); } .chart.bank .now{ color:var(--text); }
-
-.section-head{ display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
-  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 1rem; }
-.section-head h2{ font-size:var(--step-2); }
-.section-head .meta{ margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-
-table{ width:100%; border-collapse:collapse; font-size:var(--step--1); }
-th{ font-family:var(--data); font-size:.64rem; letter-spacing:.06em; text-transform:uppercase;
+.legacy.legacy .back{display:inline-block; font-family:var(--data); font-size:var(--step--1);
+  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none;}
+.legacy.legacy .back:hover{color:var(--gold);}
+.legacy.legacy .topbar{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem;}
+.legacy.legacy .topbar .spacer{margin-left:auto;}
+.legacy.legacy .masthead{border-bottom:1px solid var(--rule); padding-bottom:1.1rem; margin-bottom:1.2rem;}
+.legacy.legacy .masthead h1{font-size:var(--step-3); letter-spacing:-.03em;}
+.legacy.legacy .masthead .sub{font-family:var(--data); font-size:var(--step--1); letter-spacing:.15em;
+  text-transform:uppercase; color:var(--gold); margin:.5rem 0 0;}
+.legacy.legacy .charts{display:grid; grid-template-columns:repeat(auto-fit,minmax(17rem,1fr)); gap:.7rem;}
+.legacy.legacy .chart{background:var(--ink-raised); border:1px solid var(--rule);
+  border-top:2px solid var(--accent); border-radius:3px; padding:.9rem 1rem;}
+.legacy.legacy .chart h2{font-size:var(--step-0); margin:0;}
+.legacy.legacy .chart .now{font-family:var(--data); font-weight:600; font-size:var(--step-1);
+  font-variant-numeric:tabular-nums; display:block; margin:.2rem 0 .1rem;}
+.legacy.legacy .chart .delta{font-family:var(--data); font-size:.68rem;}
+.legacy.legacy .chart .delta.up{color:var(--green);}
+.legacy.legacy .chart .delta.down{color:var(--red);}
+.legacy.legacy .chart .delta.flat{color:var(--text-low);}
+.legacy.legacy .chart canvas{width:100%; height:120px; display:block; margin-top:.6rem;}
+.legacy.legacy .chart.towns{--accent:var(--green);}
+.legacy.legacy .chart.towns .now{color:var(--green);}
+.legacy.legacy .chart.res{--accent:var(--blue);}
+.legacy.legacy .chart.res .now{color:var(--blue);}
+.legacy.legacy .chart.chunks{--accent:var(--gold);}
+.legacy.legacy .chart.chunks .now{color:var(--gold);}
+.legacy.legacy .chart.bank{--accent:var(--red);}
+.legacy.legacy .chart.bank .now{color:var(--text);}
+.legacy.legacy .section-head{display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
+  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:2rem 0 1rem;}
+.legacy.legacy .section-head h2{font-size:var(--step-2);}
+.legacy.legacy .section-head .meta{margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
+.legacy.legacy table{width:100%; border-collapse:collapse; font-size:var(--step--1);}
+.legacy.legacy th{font-family:var(--data); font-size:.64rem; letter-spacing:.06em; text-transform:uppercase;
   color:var(--text-low); text-align:left; font-weight:400; padding:.5rem .55rem;
-  border-bottom:1px solid var(--rule); }
-td{ padding:.5rem .55rem; border-bottom:1px solid var(--rule-soft);
-  font-family:var(--data); font-size:.72rem; font-variant-numeric:tabular-nums; }
-td.n{ text-align:right; } .up{ color:var(--green); } .down{ color:var(--red); }
-.flat{ color:var(--text-low); }
-
-.term{ background:var(--ink-raised); border:1px solid var(--rule);
+  border-bottom:1px solid var(--rule);}
+.legacy.legacy td{padding:.5rem .55rem; border-bottom:1px solid var(--rule-soft);
+  font-family:var(--data); font-size:.72rem; font-variant-numeric:tabular-nums;}
+.legacy.legacy td.n{text-align:right;}
+.legacy.legacy .up{color:var(--green);}
+.legacy.legacy .down{color:var(--red);}
+.legacy.legacy .flat{color:var(--text-low);}
+.legacy.legacy .term{background:var(--ink-raised); border:1px solid var(--rule);
   border-left:3px solid var(--accent,var(--rule)); border-radius:3px;
-  padding:.8rem .95rem; margin-bottom:.5rem; }
-.term.current{ --accent:var(--green); }
-.term.past{ --accent:var(--text-low); }
-.term-head{ display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap; }
-.term-name{ font-family:var(--display); font-weight:600; font-size:var(--step-0); }
-.tag{ font-family:var(--data); font-size:.6rem; letter-spacing:.05em; text-transform:uppercase;
-  padding:.1rem .35rem; border:1px solid var(--rule); border-radius:2px; color:var(--text-low); }
-.term-when{ margin-left:auto; font-family:var(--data); font-size:.66rem; color:var(--text-low); }
-.term-grow{ display:grid; grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));
-  gap:.45rem; margin-top:.6rem; }
-.term-grow div{ background:var(--ink); border:1px solid var(--rule-soft);
-  border-radius:2px; padding:.4rem .5rem; }
-.term-grow .v{ font-family:var(--data); font-weight:600; font-size:.85rem; display:block;
-  font-variant-numeric:tabular-nums; }
-.term-grow .k{ font-family:var(--data); font-size:.58rem; letter-spacing:.05em;
-  text-transform:uppercase; color:var(--text-low); }
-.term-none{ font-family:var(--data); font-size:.68rem; color:var(--text-low); margin-top:.5rem; }
-
-.gov{ background:var(--ink-raised); border:1px solid var(--rule); border-radius:3px;
-  padding:.75rem .9rem; margin-bottom:.45rem; }
-.gov-head{ display:flex; align-items:baseline; gap:.6rem; cursor:pointer; flex-wrap:wrap; }
-.gov-when{ font-family:var(--data); font-size:.72rem; color:var(--text); }
-.gov-sum{ font-family:var(--data); font-size:.66rem; color:var(--text-low); margin-left:auto; }
-.gov-body{ margin-top:.7rem; padding-top:.7rem; border-top:1px solid var(--rule); }
-.office{ display:flex; gap:.5rem; padding:.28rem 0; font-family:var(--data); font-size:.68rem;
-  border-bottom:1px solid var(--rule-soft); flex-wrap:wrap; }
-.office:last-child{ border-bottom:none; }
-.office .t{ color:var(--text-low); min-width:9rem; }
-.office .p{ color:var(--text); flex:1 1 8rem; }
-
-.admin{ margin-top:2rem; border:1px dashed var(--rule); border-radius:3px;
-  padding:1.1rem 1.2rem; background:var(--ink-raised); }
-.admin h2{ font-size:var(--step-1); margin-bottom:.2rem; }
-.admin .hint{ color:var(--text-low); font-size:var(--step--1); margin:0 0 1rem; }
-.fields{ display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-end; }
-.f{ display:flex; flex-direction:column; gap:.25rem; }
-.f label{ font-family:var(--data); font-size:.62rem; color:var(--text-low); letter-spacing:.05em; }
-.f input, .f select{ background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:2px; padding:.4rem .5rem; font-family:var(--data); font-size:.76rem; min-width:8rem; }
-.f input:focus{ border-color:var(--gold); }
-.msg{ font-family:var(--data); font-size:var(--step--1); margin-top:.6rem; min-height:1.1em; }
-.msg.ok{ color:var(--green); } .msg.err{ color:var(--red); }
-.empty{ border:1px dashed var(--rule); border-radius:3px; padding:1.4rem; text-align:center;
-  color:var(--text-mid); font-size:var(--step--1); }
-.warn{ font-family:var(--data); font-size:.68rem; color:var(--gold); margin-bottom:.8rem; }
-footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
+  padding:.8rem .95rem; margin-bottom:.5rem;}
+.legacy.legacy .term.current{--accent:var(--green);}
+.legacy.legacy .term.past{--accent:var(--text-low);}
+.legacy.legacy .term-head{display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap;}
+.legacy.legacy .term-name{font-family:var(--display); font-weight:600; font-size:var(--step-0);}
+.legacy.legacy .tag{font-family:var(--data); font-size:.6rem; letter-spacing:.05em; text-transform:uppercase;
+  padding:.1rem .35rem; border:1px solid var(--rule); border-radius:2px; color:var(--text-low);}
+.legacy.legacy .term-when{margin-left:auto; font-family:var(--data); font-size:.66rem; color:var(--text-low);}
+.legacy.legacy .term-grow{display:grid; grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));
+  gap:.45rem; margin-top:.6rem;}
+.legacy.legacy .term-grow div{background:var(--ink); border:1px solid var(--rule-soft);
+  border-radius:2px; padding:.4rem .5rem;}
+.legacy.legacy .term-grow .v{font-family:var(--data); font-weight:600; font-size:.85rem; display:block;
+  font-variant-numeric:tabular-nums;}
+.legacy.legacy .term-grow .k{font-family:var(--data); font-size:.58rem; letter-spacing:.05em;
+  text-transform:uppercase; color:var(--text-low);}
+.legacy.legacy .term-none{font-family:var(--data); font-size:.68rem; color:var(--text-low); margin-top:.5rem;}
+.legacy.legacy .gov{background:var(--ink-raised); border:1px solid var(--rule); border-radius:3px;
+  padding:.75rem .9rem; margin-bottom:.45rem;}
+.legacy.legacy .gov-head{display:flex; align-items:baseline; gap:.6rem; cursor:pointer; flex-wrap:wrap;}
+.legacy.legacy .gov-when{font-family:var(--data); font-size:.72rem; color:var(--text);}
+.legacy.legacy .gov-sum{font-family:var(--data); font-size:.66rem; color:var(--text-low); margin-left:auto;}
+.legacy.legacy .gov-body{margin-top:.7rem; padding-top:.7rem; border-top:1px solid var(--rule);}
+.legacy.legacy .office{display:flex; gap:.5rem; padding:.28rem 0; font-family:var(--data); font-size:.68rem;
+  border-bottom:1px solid var(--rule-soft); flex-wrap:wrap;}
+.legacy.legacy .office:last-child{border-bottom:none;}
+.legacy.legacy .office .t{color:var(--text-low); min-width:9rem;}
+.legacy.legacy .office .p{color:var(--text); flex:1 1 8rem;}
+.legacy.legacy .admin{margin-top:2rem; border:1px dashed var(--rule); border-radius:3px;
+  padding:1.1rem 1.2rem; background:var(--ink-raised);}
+.legacy.legacy .admin h2{font-size:var(--step-1); margin-bottom:.2rem;}
+.legacy.legacy .admin .hint{color:var(--text-low); font-size:var(--step--1); margin:0 0 1rem;}
+.legacy.legacy .fields{display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-end;}
+.legacy.legacy .f{display:flex; flex-direction:column; gap:.25rem;}
+.legacy.legacy .f label{font-family:var(--data); font-size:.62rem; color:var(--text-low); letter-spacing:.05em;}
+.legacy.legacy .f input, .legacy.legacy .f select{background:var(--ink); color:var(--text); border:1px solid var(--rule);
+  border-radius:2px; padding:.4rem .5rem; font-family:var(--data); font-size:.76rem; min-width:8rem;}
+.legacy.legacy .f input:focus{border-color:var(--gold);}
+.legacy.legacy .msg{font-family:var(--data); font-size:var(--step--1); margin-top:.6rem; min-height:1.1em;}
+.legacy.legacy .msg.ok{color:var(--green);}
+.legacy.legacy .msg.err{color:var(--red);}
+.legacy.legacy .empty{border:1px dashed var(--rule); border-radius:3px; padding:1.4rem; text-align:center;
+  color:var(--text-mid); font-size:var(--step--1);}
+.legacy.legacy .warn{font-family:var(--data); font-size:.68rem; color:var(--gold); margin-bottom:.8rem;}
+.legacy.legacy footer{margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
-  font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
+  font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
 </style>
 </head>
 <body>
-<div class="flag-edge" aria-hidden="true"></div>
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="index.html">&#8592; Ecosystem</a>
-    <span class="spacer"></span>
-    <span id="authSlot"></span>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a href="index.html" data-en="Home" data-am="መነሻ">Home</a> · <span data-en="History" data-am="ታሪክ">History</span></span>
+    <div class="me"><span id="authSlot"></span></div>
   </div>
+<div class="page legacy" id="legacy" data-art="gov" style="--hero-ic:var(--ic-gov)">
 
   <header class="masthead">
     <h1 data-slot="title">The record</h1>
@@ -118,6 +124,8 @@ footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   <div id="body"><p class="empty">Loading…</p></div>
 
   <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
+</div>
+</main>
 </div>
 
 <script>
@@ -147,7 +155,7 @@ function fatal(err){
   var p = document.createElement('p');
   p.className = 'empty';
   p.style.cssText = 'color:var(--red);border-color:var(--red-dim);text-align:left';
-  p.textContent = 'This page failed to load: ' + msg;
+  p.textContent = 'Something went wrong: ' + msg;
   host.appendChild(p);
   try { console.error('[page]', err); } catch (e) {}
 }
@@ -253,8 +261,7 @@ function renderMonths(){
 
 function renderTerms(){
   if (!data.terms.length){
-    return '<p class="empty">No terms recorded. A manager can add them below, ' +
-           'and each one is then measured against the days inside it.</p>';
+    return '<p class="empty">No terms yet.</p>';
   }
   return data.terms.map(function(t){
     var g = t.growth;
@@ -277,7 +284,7 @@ function renderTerms(){
           box('Towns', g.towns) + box('Residents', g.residents) +
           box('Chunks', g.chunks) + box('Treasury', g.balance, gold) +
         '</div>'
-        : '<p class="term-none">No snapshots fall inside these dates, so nothing can be measured.</p>') +
+        : '<p class="term-none">No data for these dates.</p>') +
       (t.note ? '<p class="term-none">' + esc(t.note) + '</p>' : '') +
     '</div>';
   }).join('');
@@ -314,8 +321,7 @@ function renderGovs(){
 
 function render(){
   var admin = data.canManage ? '<section class="admin"><h2>Terms</h2>' +
-    '<p class="hint">A term is any period worth comparing. Each is measured against ' +
-    'the snapshots that fall inside its dates.</p>' +
+    '<p class="hint">Any stretch of time you want to compare, like a presidency.</p>' +
     '<div class="fields">' +
       '<div class="f"><label for="tName">Name</label><input id="tName" placeholder="Second term"></div>' +
       '<div class="f"><label for="tLeader">Leader</label><input id="tLeader" placeholder="SlipperySalmon14"></div>' +
@@ -382,14 +388,14 @@ window.addEventListener('resize', function(){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn" type="button" id="signout">' +
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' +
       esc(me.discordName || 'Signed in') + ' \u00b7 ' + esc(me.tier) + '</button>';
     $('signout').addEventListener('click', async function(){
       try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
       location.reload();
     });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API + '/api/auth/login?redirect=' +
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
       encodeURIComponent('/history.html') + '">Sign in with Discord</a>';
   }
 }
@@ -413,6 +419,7 @@ async function load(){
 load().catch(fatal);
 </script>
 <script src="assets/pagetext.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
 </body>
 </html>
 

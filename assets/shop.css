@@ -1,0 +1,24 @@
+/* shop page, in the site shell. 2026-11-29: trading figures as plain text,
+   boards without boxes, one accent. The floor plan stays the lead. */
+.legacy.legacy .p-hero .lede{max-width:none; color:var(--text-2);}
+.legacy.legacy .sh-figs{display:flex; flex-wrap:wrap; gap:16px 48px; margin:6px 0 26px;}
+.legacy.legacy .sh-figs b{display:block; font-size:28px; font-weight:800; font-family:var(--font); color:var(--text); font-variant-numeric:tabular-nums;}
+.legacy.legacy .sh-figs b.sh-in{color:var(--green-hi);}
+.legacy.legacy .sh-figs b.sh-bad{color:var(--red);}
+.legacy.legacy .sh-figs span{display:block; font-size:14px; color:var(--text-2);}
+.legacy.legacy .sh-figs a{text-decoration:none; color:inherit;}
+.legacy.legacy .sh-chart canvas{width:100%; height:220px; display:block;}
+.legacy.legacy .sh-keys{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-2); margin:0 0 8px;}
+.legacy.legacy .sh-keys span{width:10px; height:3px; border-radius:2px; margin-left:12px;}
+.legacy.legacy .sh-keys span:first-child{margin-left:0;}
+.legacy.legacy .sh-keys .k-in{background:var(--green);} .legacy.legacy .sh-keys .k-out{background:#7a7a7a;}
+.legacy.legacy .boards{gap:40px !important;}
+.legacy.legacy .board{background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important;}
+.legacy.legacy .board::before, .legacy.legacy .board::after{display:none !important;}
+.legacy.legacy .board h3{font-family:var(--font); font-size:15px; font-weight:700; color:var(--text-2); margin:0 0 8px; text-transform:none; letter-spacing:0;}
+.legacy.legacy .brow .r{color:var(--text-3) !important; font-family:var(--font) !important;}
+.legacy.legacy .brow{font-family:var(--font) !important; font-size:15px !important;}
+.legacy.legacy table{font-family:var(--font) !important; font-size:14px !important;}
+.legacy.legacy .brow .v{font-family:var(--font) !important; font-weight:600; color:var(--text) !important;}
+.legacy.legacy .legend{font-family:var(--font); font-size:13px;}
+.legacy.legacy th{font-family:var(--font) !important; text-transform:none !important; letter-spacing:0 !important; font-size:13px !important;}

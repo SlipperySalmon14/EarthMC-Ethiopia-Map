@@ -5,198 +5,184 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>War Department · Ethiopia</title>
 <script src="assets/session.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Karla:wght@400;500;600&family=Martian+Mono:wght@400;600&family=Noto+Serif+Ethiopic:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="assets/base.css?v=4">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/legacy.css?v=1">
+<link rel="stylesheet" href="assets/legacy-bridge.css?v=1">
 <style>
-.back{ display:inline-block; font-family:var(--data); font-size:var(--step--1);
-  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none; }
-.back:hover{ color:var(--gold); }
-.topbar{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem; }
-.topbar .spacer{ margin-left:auto; }
-.masthead{ border-bottom:1px solid var(--rule-soft); padding-bottom:1.2rem; margin-bottom:1.4rem; }
-.masthead h1{ font-size:var(--step-3); letter-spacing:-.03em; }
-.masthead .sub{ font-family:var(--display); font-weight:400; font-style:italic;
-  font-size:var(--step-1); color:var(--gold); margin:.35rem 0 0; }
-
-.search{ display:flex; gap:.5rem; flex-wrap:wrap; align-items:flex-end; margin-bottom:1.2rem; }
-.f{ display:flex; flex-direction:column; gap:.25rem; }
-.f label{ font-family:var(--data); font-size:.62rem; color:var(--text-low); letter-spacing:.05em; }
-.f input{ background:var(--ink); color:var(--text); border:1px solid var(--rule);
-  border-radius:var(--r-sm); padding:.45rem .6rem; font-family:var(--body); font-size:.86rem; min-width:14rem; }
-.f input:focus{ border-color:var(--gold); outline:none; }
-
-.watchlist{ display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:1.2rem; }
-.watchlist .w{ font-family:var(--data); font-size:.7rem; padding:.3rem .8rem;
+.legacy.legacy .back{display:inline-block; font-family:var(--data); font-size:var(--step--1);
+  letter-spacing:.08em; text-transform:uppercase; color:var(--text-low); text-decoration:none;}
+.legacy.legacy .back:hover{color:var(--gold);}
+.legacy.legacy .topbar{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem;}
+.legacy.legacy .topbar .spacer{margin-left:auto;}
+.legacy.legacy .masthead{border-bottom:1px solid var(--rule-soft); padding-bottom:1.2rem; margin-bottom:1.4rem;}
+.legacy.legacy .masthead h1{font-size:var(--step-3); letter-spacing:-.03em;}
+.legacy.legacy .masthead .sub{font-family:var(--display); font-weight:400; font-style:italic;
+  font-size:var(--step-1); color:var(--gold); margin:.35rem 0 0;}
+.legacy.legacy .search{display:flex; gap:.5rem; flex-wrap:wrap; align-items:flex-end; margin-bottom:1.2rem;}
+.legacy.legacy .f{display:flex; flex-direction:column; gap:.25rem;}
+.legacy.legacy .f label{font-family:var(--data); font-size:.62rem; color:var(--text-low); letter-spacing:.05em;}
+.legacy.legacy .f input{background:var(--ink); color:var(--text); border:1px solid var(--rule);
+  border-radius:var(--r-sm); padding:.45rem .6rem; font-family:var(--body); font-size:.86rem; min-width:14rem;}
+.legacy.legacy .f input:focus{border-color:var(--gold); outline:none;}
+.legacy.legacy .watchlist{display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:1.2rem;}
+.legacy.legacy .watchlist .w{font-family:var(--data); font-size:.7rem; padding:.3rem .8rem;
   background:var(--ink-raised); border:1px solid var(--rule); border-radius:999px;
-  color:var(--text-mid); cursor:pointer; }
-.watchlist .w.on{ background:var(--gold); border-color:var(--gold); color:var(--ink); font-weight:600; }
-.watchlist .w:hover{ border-color:var(--gold-dim); color:var(--text); }
-.watchlist .w b{ color:var(--gold); font-weight:600; }
-
-.stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.6rem; margin-bottom:1rem; }
-.stat{ background:var(--ink-raised); border:1px solid var(--rule);
-  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.75rem .9rem; }
-.stat .n{ font-family:var(--data); font-weight:600; font-size:var(--step-1);
-  font-variant-numeric:tabular-nums; display:block; }
-.stat .k{ font-family:var(--data); font-size:.6rem; letter-spacing:.06em;
-  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem; }
-.stat.red{ --accent:var(--red); } .stat.red .n{ color:var(--red); }
-.stat.gold{ --accent:var(--gold); } .stat.gold .n{ color:var(--gold); }
-.stat.green{ --accent:var(--green); } .stat.green .n{ color:var(--green); }
-.stat.grey .n{ color:var(--text-low); }
-
-.section-head{ position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
-  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:1.8rem 0 1rem; }
-.section-head::after{ content:''; position:absolute; left:0; bottom:-1px; width:3.2rem; height:2px;
-  background:linear-gradient(90deg, var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%); }
-.section-head h2{ font-size:var(--step-2); }
-.section-head .meta{ margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
-
-table{ width:100%; border-collapse:collapse; font-size:var(--step--1); }
-th{ font-family:var(--data); font-size:.62rem; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--text-mid); cursor:pointer;}
+.legacy.legacy .watchlist .w.on{background:var(--gold); border-color:var(--gold); color:var(--ink); font-weight:600;}
+.legacy.legacy .watchlist .w:hover{border-color:var(--gold-dim); color:var(--text);}
+.legacy.legacy .watchlist .w b{color:var(--gold); font-weight:600;}
+.legacy.legacy .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.6rem; margin-bottom:1rem;}
+.legacy.legacy .stat{background:var(--ink-raised); border:1px solid var(--rule);
+  border-left:3px solid var(--accent,var(--rule)); border-radius:var(--r-md); padding:.75rem .9rem;}
+.legacy.legacy .stat .n{font-family:var(--data); font-weight:600; font-size:var(--step-1);
+  font-variant-numeric:tabular-nums; display:block;}
+.legacy.legacy .stat .k{font-family:var(--data); font-size:.6rem; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--text-low); display:block; margin-top:.2rem;}
+.legacy.legacy .stat.red{--accent:var(--red);}
+.legacy.legacy .stat.red .n{color:var(--red);}
+.legacy.legacy .stat.gold{--accent:var(--gold);}
+.legacy.legacy .stat.gold .n{color:var(--gold);}
+.legacy.legacy .stat.green{--accent:var(--green);}
+.legacy.legacy .stat.green .n{color:var(--green);}
+.legacy.legacy .stat.grey .n{color:var(--text-low);}
+.legacy.legacy .section-head{position:relative; display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap;
+  border-bottom:1px solid var(--rule); padding-bottom:.7rem; margin:1.8rem 0 1rem;}
+.legacy.legacy .section-head::after{content:''; position:absolute; left:0; bottom:-1px; width:3.2rem; height:2px;
+  background:linear-gradient(90deg, var(--green) 0 33.33%, var(--gold) 33.33% 66.66%, var(--red) 66.66% 100%);}
+.legacy.legacy .section-head h2{font-size:var(--step-2);}
+.legacy.legacy .section-head .meta{margin-left:auto; font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
+.legacy.legacy table{width:100%; border-collapse:collapse; font-size:var(--step--1);}
+.legacy.legacy th{font-family:var(--data); font-size:.62rem; letter-spacing:.06em; text-transform:uppercase;
   color:var(--text-low); text-align:left; font-weight:400; padding:.45rem .5rem;
-  border-bottom:1px solid var(--rule); position:sticky; top:0; background:var(--ink); }
-td{ padding:.45rem .5rem; border-bottom:1px solid var(--rule-soft);
-  font-family:var(--data); font-size:.72rem; font-variant-numeric:tabular-nums; }
-td.n{ text-align:right; }
-td.name{ color:var(--text); font-weight:600; font-family:var(--body); }
-tr.imminent td{ background:rgba(207,32,41,.10); }
-tr.imminent td.days{ color:var(--red); font-weight:600; }
-tr.soon td.days{ color:var(--gold); }
-tr.unknown td{ color:var(--text-low); font-style:italic; }
-.tablewrap{ max-height:30rem; overflow:auto; border:1px solid var(--rule); border-radius:var(--r-md); }
-
-.bars{ display:flex; height:1.6rem; border-radius:var(--r-sm); overflow:hidden;
-  border:1px solid var(--rule); margin-bottom:.4rem; }
-.bars i{ display:block; height:100%; }
-.barkey{ display:flex; flex-wrap:wrap; gap:.8rem; font-family:var(--data); font-size:.64rem;
-  color:var(--text-low); }
-.barkey span{ display:flex; align-items:center; gap:.3rem; }
-.barkey em{ width:.7rem; height:.7rem; border-radius:2px; display:inline-block; font-style:normal; }
-
-canvas{ width:100%; height:200px; display:block; }
-#warMap{ height:30rem; border-radius:var(--r-md); background:#0b0a08; }
-#townMap{ height:16rem; border-radius:var(--r-sm); background:#0b0a08; }
-#townMap .leaflet-control-attribution{ display:none; }
-
-/* The expanded town. A grid rather than a table because these are facts of
-   different shapes — a name, a coordinate, a yes/no — and forcing them into
-   columns makes every one of them harder to find. */
-.tdetail{ display:grid; grid-template-columns:1.1fr .9fr; gap:1rem; padding:.9rem 1rem;
-  background:var(--ink); }
-@media (max-width:900px){ .tdetail{ grid-template-columns:1fr; } }
-.tfacts{ display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.55rem; }
-.tfact{ font-family:var(--data); font-size:.7rem; }
-.tfact span{ display:block; color:var(--text-low); font-size:.6rem;
-  letter-spacing:.05em; text-transform:uppercase; margin-bottom:.1rem; }
-.tfact b{ font-weight:400; color:var(--text); }
-.tbanner{ grid-column:1/-1; padding:.5rem .7rem; border-radius:var(--r-sm);
-  font-family:var(--data); font-size:.72rem; margin-bottom:.2rem; }
-
-/* The permission grid: four actions down, four audiences across. Shown whole
-   rather than summarised, because which audience has which is the entire
-   question and a derived word for it always loses something. */
-.pgrid{ width:100%; border-collapse:collapse; font-family:var(--data); font-size:.66rem; }
-.pgrid th{ text-align:center; font-weight:400; color:var(--text-low); font-size:.58rem;
+  border-bottom:1px solid var(--rule); position:sticky; top:0; background:var(--ink);}
+.legacy.legacy td{padding:.45rem .5rem; border-bottom:1px solid var(--rule-soft);
+  font-family:var(--data); font-size:.72rem; font-variant-numeric:tabular-nums;}
+.legacy.legacy td.n{text-align:right;}
+.legacy.legacy td.name{color:var(--text); font-weight:600; font-family:var(--body);}
+.legacy.legacy tr.imminent td{background:rgba(207,32,41,.10);}
+.legacy.legacy tr.imminent td.days{color:var(--red); font-weight:600;}
+.legacy.legacy tr.soon td.days{color:var(--gold);}
+.legacy.legacy tr.unknown td{color:var(--text-low); font-style:italic;}
+.legacy.legacy .tablewrap{max-height:30rem; overflow:auto; border:1px solid var(--rule); border-radius:var(--r-md);}
+.legacy.legacy .bars{display:flex; height:1.6rem; border-radius:var(--r-sm); overflow:hidden;
+  border:1px solid var(--rule); margin-bottom:.4rem;}
+.legacy.legacy .bars i{display:block; height:100%;}
+.legacy.legacy .barkey{display:flex; flex-wrap:wrap; gap:.8rem; font-family:var(--data); font-size:.64rem;
+  color:var(--text-low);}
+.legacy.legacy .barkey span{display:flex; align-items:center; gap:.3rem;}
+.legacy.legacy .barkey em{width:.7rem; height:.7rem; border-radius:2px; display:inline-block; font-style:normal;}
+.legacy.legacy canvas{width:100%; height:200px; display:block;}
+.legacy.legacy #warMap{height:30rem; border-radius:var(--r-md); background:#0b0a08;}
+.legacy.legacy #townMap{height:16rem; border-radius:var(--r-sm); background:#0b0a08;}
+.legacy.legacy #townMap .leaflet-control-attribution{display:none;}
+.legacy.legacy .tdetail{display:grid; grid-template-columns:1.1fr .9fr; gap:1rem; padding:.9rem 1rem;
+  background:var(--ink);}
+@media (max-width:900px){.legacy.legacy .tdetail{grid-template-columns:1fr;}}
+.legacy.legacy .tfacts{display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.55rem;}
+.legacy.legacy .tfact{font-family:var(--data); font-size:.7rem;}
+.legacy.legacy .tfact span{display:block; color:var(--text-low); font-size:.6rem;
+  letter-spacing:.05em; text-transform:uppercase; margin-bottom:.1rem;}
+.legacy.legacy .tfact b{font-weight:400; color:var(--text);}
+.legacy.legacy .tbanner{grid-column:1/-1; padding:.5rem .7rem; border-radius:var(--r-sm);
+  font-family:var(--data); font-size:.72rem; margin-bottom:.2rem;}
+.legacy.legacy .pgrid{width:100%; border-collapse:collapse; font-family:var(--data); font-size:.66rem;}
+.legacy.legacy .pgrid th{text-align:center; font-weight:400; color:var(--text-low); font-size:.58rem;
   letter-spacing:.05em; text-transform:uppercase; padding:.25rem; border:none;
-  position:static; background:none; }
-.pgrid th:first-child{ text-align:left; }
-.pgrid td{ text-align:center; padding:.3rem .25rem; border-bottom:1px solid var(--rule-soft); }
-.pgrid td:first-child{ text-align:left; color:var(--text-mid); }
-.pgrid .y{ color:var(--red); font-weight:600; }
-.pgrid .n{ color:var(--text-low); }
-.pgrid tr.key td{ background:rgba(207,32,41,.07); }
-
-/* The 42-day board. Cards rather than another table, because this is the one
-   thing on the page people will act on and a row in a list of forty does not
-   carry that. Each card is a decision. */
-.fallgrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(15rem,1fr)); gap:.6rem; }
-.fall{ background:var(--ink-raised); border:1px solid var(--rule);
+  position:static; background:none;}
+.legacy.legacy .pgrid th:first-child{text-align:left;}
+.legacy.legacy .pgrid td{text-align:center; padding:.3rem .25rem; border-bottom:1px solid var(--rule-soft);}
+.legacy.legacy .pgrid td:first-child{text-align:left; color:var(--text-mid);}
+.legacy.legacy .pgrid .y{color:var(--red); font-weight:600;}
+.legacy.legacy .pgrid .n{color:var(--text-low);}
+.legacy.legacy .pgrid tr.key td{background:rgba(207,32,41,.07);}
+.legacy.legacy .fallgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(15rem,1fr)); gap:.6rem;}
+.legacy.legacy .fall{background:var(--ink-raised); border:1px solid var(--rule);
   border-left:3px solid var(--urg,var(--rule)); border-radius:var(--r-md);
-  padding:.75rem .85rem; cursor:pointer; transition:border-color .12s ease; position:relative; }
-.fall:hover{ border-color:var(--urg,var(--gold-dim)); }
-.fall .top{ display:flex; align-items:baseline; gap:.5rem; }
-.fall .nm{ font-family:var(--display); font-weight:600; font-size:.95rem;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.fall .d{ margin-left:auto; font-family:var(--data); font-weight:600;
-  font-size:1.25rem; color:var(--urg); font-variant-numeric:tabular-nums; }
-.fall .d small{ font-size:.6rem; font-weight:400; color:var(--text-low); margin-left:.1rem; }
-.fall .clock{ height:4px; border-radius:2px; background:var(--ink); margin:.5rem 0 .45rem;
-  overflow:hidden; }
-.fall .clock i{ display:block; height:100%; background:var(--urg); }
-.fall .meta{ font-family:var(--data); font-size:.64rem; color:var(--text-low);
-  display:flex; flex-wrap:wrap; gap:.5rem; }
-.fall .meta b{ color:var(--text-mid); font-weight:400; }
-.fall .who{ display:flex; align-items:center; gap:.35rem; margin-top:.45rem;
-  font-family:var(--data); font-size:.66rem; color:var(--text-mid); }
-.fall .who img{ width:16px; height:16px; border-radius:2px; image-rendering:pixelated; }
-.fall .tag{ position:absolute; top:.5rem; right:.6rem; font-family:var(--data);
+  padding:.75rem .85rem; cursor:pointer; transition:border-color .12s ease; position:relative;}
+.legacy.legacy .fall:hover{border-color:var(--urg,var(--gold-dim));}
+.legacy.legacy .fall .top{display:flex; align-items:baseline; gap:.5rem;}
+.legacy.legacy .fall .nm{font-family:var(--display); font-weight:600; font-size:.95rem;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.legacy.legacy .fall .d{margin-left:auto; font-family:var(--data); font-weight:600;
+  font-size:1.25rem; color:var(--urg); font-variant-numeric:tabular-nums;}
+.legacy.legacy .fall .d small{font-size:.6rem; font-weight:400; color:var(--text-low); margin-left:.1rem;}
+.legacy.legacy .fall .clock{height:4px; border-radius:2px; background:var(--ink); margin:.5rem 0 .45rem;
+  overflow:hidden;}
+.legacy.legacy .fall .clock i{display:block; height:100%; background:var(--urg);}
+.legacy.legacy .fall .meta{font-family:var(--data); font-size:.64rem; color:var(--text-low);
+  display:flex; flex-wrap:wrap; gap:.5rem;}
+.legacy.legacy .fall .meta b{color:var(--text-mid); font-weight:400;}
+.legacy.legacy .fall .who{display:flex; align-items:center; gap:.35rem; margin-top:.45rem;
+  font-family:var(--data); font-size:.66rem; color:var(--text-mid);}
+.legacy.legacy .fall .who img{width:16px; height:16px; border-radius:2px; image-rendering:pixelated;}
+.legacy.legacy .fall .tag{position:absolute; top:.5rem; right:.6rem; font-family:var(--data);
   font-size:.56rem; letter-spacing:.06em; text-transform:uppercase; padding:.1rem .3rem;
-  border-radius:2px; }
-.fallband{ font-family:var(--data); font-size:.62rem; letter-spacing:.08em;
-  text-transform:uppercase; color:var(--text-low); margin:1rem 0 .5rem; }
-#warMap .leaflet-control-attribution{ display:none; }
-.maplegend{ display:flex; flex-wrap:wrap; gap:.7rem; margin-top:.6rem;
-  font-family:var(--data); font-size:.64rem; color:var(--text-low); }
-.maplegend span{ display:flex; align-items:center; gap:.3rem; }
-.maplegend em{ width:.7rem; height:.7rem; border-radius:2px; display:inline-block; font-style:normal; }
-.maptools{ display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:.6rem; }
-.maptools .btn{ padding:.28rem .7rem; font-size:.66rem; }
-.maptools .btn.on{ background:var(--gold); border-color:var(--gold); color:var(--ink); font-weight:600; }
-.leaflet-popup-content-wrapper{ background:var(--ink-raised); color:var(--text);
-  border:1px solid var(--rule); border-radius:var(--r-md); }
-.leaflet-popup-tip{ background:var(--ink-raised); border:1px solid var(--rule); }
-.leaflet-popup-content{ margin:.7rem .9rem; font-family:var(--body); font-size:.8rem; }
-.wpop h4{ font-family:var(--display); font-size:.95rem; margin:0 0 .3rem; }
-.wpop .r, .r{ display:flex; justify-content:space-between; gap:.8rem;
-  font-family:var(--data); font-size:.68rem; padding:.12rem 0; }
-.wpop .r span:last-child, .r span:last-child{ color:var(--text); font-variant-numeric:tabular-nums; }
-.card{ background:var(--ink-raised); border:1px solid var(--rule); border-radius:var(--r-md);
-  padding:1rem 1.1rem; margin-bottom:.8rem; }
-.card h3{ font-family:var(--display); font-size:var(--step-0); margin:0 0 .15rem; }
-.card .cap{ font-family:var(--data); font-size:.62rem; color:var(--text-low); margin:0 0 .7rem; }
-
-/* One card per measure of the nation, each with its own verdict. Four small
-   charts rather than one combined one: residents and gold are on scales a
-   thousand apart, and on one chart the smaller line is simply flat. */
-.trends{ display:grid; grid-template-columns:repeat(auto-fit,minmax(17rem,1fr)); gap:.7rem; }
-.trend{ background:var(--ink-raised); border:1px solid var(--rule); border-top:2px solid var(--tc,var(--rule));
-  border-radius:var(--r-md); padding:.85rem .95rem; }
-.trend .th{ display:flex; align-items:baseline; gap:.6rem; }
-.trend .th h3{ font-family:var(--display); font-size:var(--step-0); margin:0; }
-.trend .verdict{ margin-left:auto; font-family:var(--data); font-size:.62rem; letter-spacing:.06em;
+  border-radius:2px;}
+.legacy.legacy .fallband{font-family:var(--data); font-size:.62rem; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--text-low); margin:1rem 0 .5rem;}
+.legacy.legacy #warMap .leaflet-control-attribution{display:none;}
+.legacy.legacy .maplegend{display:flex; flex-wrap:wrap; gap:.7rem; margin-top:.6rem;
+  font-family:var(--data); font-size:.64rem; color:var(--text-low);}
+.legacy.legacy .maplegend span{display:flex; align-items:center; gap:.3rem;}
+.legacy.legacy .maplegend em{width:.7rem; height:.7rem; border-radius:2px; display:inline-block; font-style:normal;}
+.legacy.legacy .maptools{display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:.6rem;}
+.legacy.legacy .maptools .btn{padding:.28rem .7rem; font-size:.66rem;}
+.legacy.legacy .maptools .btn.on{background:var(--gold); border-color:var(--gold); color:var(--ink); font-weight:600;}
+.legacy.legacy .leaflet-popup-content-wrapper{background:var(--ink-raised); color:var(--text);
+  border:1px solid var(--rule); border-radius:var(--r-md);}
+.legacy.legacy .leaflet-popup-tip{background:var(--ink-raised); border:1px solid var(--rule);}
+.legacy.legacy .leaflet-popup-content{margin:.7rem .9rem; font-family:var(--body); font-size:.8rem;}
+.legacy.legacy .wpop h4{font-family:var(--display); font-size:.95rem; margin:0 0 .3rem;}
+.legacy.legacy .wpop .r, .legacy.legacy .r{display:flex; justify-content:space-between; gap:.8rem;
+  font-family:var(--data); font-size:.68rem; padding:.12rem 0;}
+.legacy.legacy .wpop .r span:last-child, .legacy.legacy .r span:last-child{color:var(--text); font-variant-numeric:tabular-nums;}
+.legacy.legacy .card{background:var(--ink-raised); border:1px solid var(--rule); border-radius:var(--r-md);
+  padding:1rem 1.1rem; margin-bottom:.8rem;}
+.legacy.legacy .card h3{font-family:var(--display); font-size:var(--step-0); margin:0 0 .15rem;}
+.legacy.legacy .card .cap{font-family:var(--data); font-size:.62rem; color:var(--text-low); margin:0 0 .7rem;}
+.legacy.legacy .trends{display:grid; grid-template-columns:repeat(auto-fit,minmax(17rem,1fr)); gap:.7rem;}
+.legacy.legacy .trend{background:var(--ink-raised); border:1px solid var(--rule); border-top:2px solid var(--tc,var(--rule));
+  border-radius:var(--r-md); padding:.85rem .95rem;}
+.legacy.legacy .trend .th{display:flex; align-items:baseline; gap:.6rem;}
+.legacy.legacy .trend .th h3{font-family:var(--display); font-size:var(--step-0); margin:0;}
+.legacy.legacy .trend .verdict{margin-left:auto; font-family:var(--data); font-size:.62rem; letter-spacing:.06em;
   text-transform:uppercase; padding:.12rem .45rem; border-radius:999px; color:var(--tc);
-  border:1px solid var(--tc); }
-.trend .big{ font-family:var(--data); font-weight:600; font-size:var(--step-1); margin:.3rem 0 .1rem; }
-.trend .chg{ display:flex; gap:1rem; font-family:var(--data); font-size:.68rem; color:var(--text-low); margin-bottom:.4rem; }
-.trend canvas{ height:130px; }
-.up{ color:var(--green); } .down{ color:var(--red); } .flat{ color:var(--text-low); }
-.gone-tag{ font-family:var(--data); font-size:.6rem; letter-spacing:.05em; text-transform:uppercase;
-  padding:.1rem .4rem; border-radius:3px; }
-.gone-tag.fell{ background:rgba(239,68,68,.16); color:var(--red); }
-.gone-tag.left{ background:rgba(252,209,22,.14); color:var(--gold); }
-.gone-tag.renamed{ background:rgba(255,255,255,.07); color:var(--text-mid); }
-
-.empty{ border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem;
-  text-align:center; color:var(--text-mid); font-size:var(--step--1); }
-.note{ font-family:var(--data); font-size:.66rem; color:var(--text-low); margin:.5rem 0 0; }
-footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
+  border:1px solid var(--tc);}
+.legacy.legacy .trend .big{font-family:var(--data); font-weight:600; font-size:var(--step-1); margin:.3rem 0 .1rem;}
+.legacy.legacy .trend .chg{display:flex; gap:1rem; font-family:var(--data); font-size:.68rem; color:var(--text-low); margin-bottom:.4rem;}
+.legacy.legacy .trend canvas{height:130px;}
+.legacy.legacy .up{color:var(--green);}
+.legacy.legacy .down{color:var(--red);}
+.legacy.legacy .flat{color:var(--text-low);}
+.legacy.legacy .gone-tag{font-family:var(--data); font-size:.6rem; letter-spacing:.05em; text-transform:uppercase;
+  padding:.1rem .4rem; border-radius:3px;}
+.legacy.legacy .gone-tag.fell{background:rgba(239,68,68,.16); color:var(--red);}
+.legacy.legacy .gone-tag.left{background:rgba(252,209,22,.14); color:var(--gold);}
+.legacy.legacy .gone-tag.renamed{background:rgba(255,255,255,.07); color:var(--text-mid);}
+.legacy.legacy .empty{border:1px dashed var(--rule); border-radius:var(--r-md); padding:1.4rem;
+  text-align:center; color:var(--text-mid); font-size:var(--step--1);}
+.legacy.legacy .note{font-family:var(--data); font-size:.66rem; color:var(--text-low); margin:.5rem 0 0;}
+.legacy.legacy footer{margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
-  font-family:var(--data); font-size:var(--step--1); color:var(--text-low); }
+  font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
 </style>
 </head>
 <body>
-<div class="flag-edge" aria-hidden="true"></div>
-<div class="shell">
-
-  <div class="topbar">
-    <a class="back" href="admin.html">&#8592; Admin</a>
-    <span class="spacer"></span>
-    <span id="authSlot"></span>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a href="index.html" data-en="Home" data-am="መነሻ">Home</a> · <span data-en="War Department" data-am="የጦር መምሪያ">War Department</span></span>
+    <div class="me"><span id="authSlot"></span></div>
   </div>
+<div class="page legacy" id="legacy" data-art="map" style="--hero-ic:var(--ic-map)">
 
   <header class="masthead">
     <h1>War Department</h1>
@@ -216,6 +202,8 @@ footer{ margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   <div id="body"><p class="empty">Name a nation to assess it.</p></div>
 
   <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
+</div>
+</main>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -288,14 +276,14 @@ function ethiopiaProfileChip(me){
 function renderAuth(){
   var slot = $('authSlot');
   if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn" type="button" id="signout">' +
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' +
       ethiopiaProfileChip(me) + '</button>';
     $('signout').addEventListener('click', async function(){
       try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
       location.reload();
     });
   } else {
-    slot.innerHTML = '<a class="btn" href="' + API + '/api/auth/login?redirect=' +
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
       encodeURIComponent('/war.html') + '">Sign in with Discord</a>';
   }
 }
@@ -405,8 +393,7 @@ function renderGone(list, tracked){
         '<td>' + esc(g.went_to || '—') + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<p class="note">' + counts.fell + ' fell, ' + counts.left + ' left, ' + counts.renamed + ' renamed. ' +
-    'Checked once a day: a town missing from the nation is looked up on its own, so a town that ' +
-    'moved nation or changed its name is never counted as fallen.</p>';
+    'Towns that moved nation or were renamed don\'t count as fallen.</p>';
 }
 
 function townsTable(towns){
@@ -453,9 +440,7 @@ function townsTable(towns){
               (r.online ? 'on' : r.idleDays === null ? 'unseen' : r.idleDays + 'd') +
               '</span></span>';
           }).join('') + '</div>' +
-          '<p class="note" style="margin-top:.4rem">The town falls 42 days after the ' +
-          'GREENEST figure here, not the average. Everyone else is already gone as far ' +
-          'as the clock is concerned.</p></td></tr>'
+          '<p class="note" style="margin-top:.4rem">The town falls 42 days after the most recent login here.</p></td></tr>'
         : '';
 
       return '<tr class="' + cls + '" data-town="' + esc(t.name) + '" style="cursor:pointer">' +
@@ -535,7 +520,7 @@ function render(){
         'font-family:var(--data);font-size:.68rem;color:var(--text-mid)">' +
         '<span>' + rv.parts.activeShare + '% active this week</span>' +
         '<span>' + rv.parts.aliveShare + '% not yet past 42 days</span>' +
-        '<span>' + rv.parts.landShare + '% of land not on a falling town</span>' +
+        '<span>' + rv.parts.landShare + '% of land in safe towns</span>' +
         '<span>' + num(rv.fallingChunks) + ' of ' + num(rv.totalChunks) + ' chunks at risk</span>' +
       '</div>' +
       '<p class="note">Weighted toward activity, because activity is what holds land &mdash; ' +
@@ -553,10 +538,9 @@ function render(){
       '<p class="note">Growing is up 3% or more over the last 30 days (or since watching began); holding is ' +
       'within 3% either way; shrinking is down up to 15%; collapsing is down more than that.</p>';
   } else if (intel.watched){
-    out += '<p class="note">Watching started recently — a trend needs at least two days.</p>';
+    out += '<p class="note">Needs two days of watching to show a trend.</p>';
   } else {
-    out += '<p class="note">Not watched, so there is no history to show which way it is going. ' +
-      'Press <b>Watch this nation</b> to start a daily record.</p>';
+    out += '<p class="note">Not watched yet. Press <b>Watch this nation</b> to track it daily.</p>';
   }
 
   if (intel.projection && intel.projection.length){
@@ -575,7 +559,7 @@ function render(){
       }).join('') + '</tbody></table></div></div>';
   }
 
-  out += '<div class="card"><h3>Who is actually there</h3>' +
+  out += '<div class="card"><h3>Who\'s active</h3>' +
     '<p class="cap">Every resident once, by how long since they last logged in.</p>' +
     activityBar(a) +
     '<p class="note">Anyone who has opted out of the EarthMC API shows as unseen rather ' +
@@ -645,8 +629,7 @@ function render(){
         }).join('') + '</div>';
     });
 
-    out += '<p class="note">The bar fills as the clock runs down, so a full bar is a town ' +
-      'about to go. Click any card to find it on the map.</p>';
+    out += '<p class="note">A full bar means the town is about to fall. Click one to see it on the map.</p>';
   }
 
   /* What it has already lost. */
@@ -700,8 +683,7 @@ function render(){
       }).join('') +
       (intel.chainAtRisk && intel.chainAtRisk.length
         ? '<p class="note" style="color:var(--red)">' + intel.chainAtRisk.length +
-          ' of these are also running out within three weeks. That pairing — holding the ' +
-          'chain AND nearly gone — is the shortlist worth acting on.</p>'
+          ' of these also fall within three weeks.</p>'
         : '<p class="note">None of them are close to falling.</p>') +
       '</div>';
   }
@@ -875,8 +857,7 @@ function renderRaid(){
         : '') +
       '<span class="msg" id="scanMsg"></span>' +
     '</div>' +
-    '<p class="note">Sixty requests and about a minute. It records where it got to, ' +
-      'so if it stops early, running it again carries on rather than starting over.</p></div>';
+    '<p class="note">Takes about a minute. If it stops early, run it again to pick up where it left off.</p></div>';
 
   /* Filters first, because the raw list is six thousand rows and nobody wants
      it — the question is always "which of these is worth the trip". */
@@ -900,7 +881,7 @@ function renderRaid(){
     '</div>' +
     '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin:-.4rem 0 .6rem">' +
       chk('open', 'chests open to anyone') +
-      chk('ruined', 'ruined — everything is open') +
+      chk('ruined', 'ruined') +
       chk('griefable', 'outsiders can build or break') +
       chk('joinable', 'town is open to join') +
       chk('spawn', 'outsiders can teleport in') +
@@ -908,7 +889,7 @@ function renderRaid(){
     '<div class="search" style="margin-bottom:.9rem">' +
       '<div class="f" style="flex:1 1 16rem"><label>Find a town</label>' +
         '<input id="raidSearch" value="' + esc(raidQ.q) + '" autocomplete="off" ' +
-        'placeholder="Any town by name — searches the whole scan, filters off"></div>' +
+        'placeholder="Search any town"></div>' +
     '</div>';
 
   var rows = perms.towns || [];
@@ -935,9 +916,9 @@ function renderRaid(){
          is open regardless of what its permissions say. */
       var how;
       if (t.gone){
-        how = '<span style="color:var(--text-low)">gone — the API no longer returns it</span>';
+        how = '<span style="color:var(--text-low)">gone</span>';
       } else if (t.is_ruined){
-        how = '<span style="color:var(--red)">RUINED — everything is open</span>';
+        how = '<span style="color:var(--red)">Ruined, fully open</span>';
       } else {
         how = t.open_anyone
           ? '<span style="color:var(--red)">anyone can open chests</span>'
@@ -1028,7 +1009,7 @@ function townPanel(row){
        saying "no" would quietly rule out towns that are in fact wide open. */
     arrive = '<div class="tbanner" style="background:rgba(120,110,95,.14);' +
       'border:1px solid var(--rule);color:var(--text-mid)">' +
-      'Whether outsiders can spawn here is <b>not in the API</b> &mdash; check in game with ' +
+      'Outsider spawn unknown. Check in game with ' +
       '<b>/t ' + esc(d.name) + '</b>.' +
       (d.nationSpawn
         ? ' Its own nation can spawn to it, which is a different toggle and does not help us.'
@@ -1042,7 +1023,7 @@ function townPanel(row){
     var best = d.waysIn[0];
     arrive = '<div class="tbanner" style="background:rgba(237,185,18,.12);' +
       'border:1px solid var(--gold-dim);color:var(--gold)">' +
-      'No outsider teleport here. Closest town that does accept outsiders is ' +
+      'No outsider spawn. Nearest one: ' +
       '<b>/t spawn ' + esc(best.town) + '</b>, then ' + walk(best.blocks) + ' on foot.' +
       (d.waysIn.length > 1
         ? '<div style="margin-top:.3rem;font-size:.64rem;color:var(--text-mid)">then ' +
@@ -1064,8 +1045,7 @@ function townPanel(row){
 
   if (d.isRuined){
     arrive = '<div class="tbanner" style="background:rgba(207,32,41,.18);border:1px solid var(--red);' +
-      'color:var(--red)"><b>RUINED.</b> Every permission is open regardless of the grid below, ' +
-      'until it is reclaimed or deleted.</div>' + arrive;
+      'color:var(--red)"><b>Ruined.</b> Everything is open until it\'s reclaimed or deleted.</div>' + arrive;
   }
 
   var p = d.perms || {};
@@ -1240,12 +1220,12 @@ function wireRaid(){
   if (scan) scan.addEventListener('click', async function(){
     var msg = $('scanMsg');
     scan.disabled = true;
-    msg.textContent = 'Reading every town — about a minute.';
+    msg.textContent = 'Scanning, about a minute…';
     msg.className = 'msg';
     try {
       var r = await api('/api/war/permscan', { method:'POST' });
       msg.textContent = num(r.scanned) + ' towns read, ' + num(r.open) + ' open to anyone' +
-        (r.complete ? '.' : ' — stopped at the time limit, run it again to continue.');
+        (r.complete ? '.' : '. Stopped early, run it again to finish.');
       msg.className = 'msg ' + (r.complete ? 'ok' : 'err');
       await loadPerms();
       render();
@@ -1290,8 +1270,7 @@ function renderOverview(){
 
   if (!overview.rows.length){
     return out + '<p class="empty">Nothing watched yet. Assess a nation and press ' +
-      '<b>Watch</b> to start keeping a daily record of it — that is all watching does, ' +
-      'and it is the only way to have a trend to look at later.</p>';
+      '<b>Watch</b> to track it daily.</p>';
   }
 
   var pct = function(v){
@@ -1338,10 +1317,7 @@ function renderOverview(){
         '<td><button class="btn" type="button" data-assess="' + esc(r.name) + '" ' +
           'style="padding:.2rem .5rem;font-size:.64rem">Assess</button></td></tr>';
     }).join('') + '</tbody></table></div>' +
-    '<p class="note">The vs column is their claimed land as a share of ours. Deltas are ' +
-    'the change across however many days have been recorded — which is why watching ' +
-    'exists: a live reading cannot tell you a nation has been shedding towns for a ' +
-    'fortnight.</p>';
+    '<p class="note">"vs" is their land as a share of ours. Changes are since watching began.</p>';
 
   var gone = overview.recentlyGone || [];
   if (gone.length){
@@ -1645,7 +1621,7 @@ async function assess(){
   var name = $('nationInput').value.trim();
   if (!name) return;
   $('body').innerHTML = '<p class="empty">Reading every town and every resident of ' +
-    esc(name) + '&hellip; this one is slow on purpose.</p>';
+    esc(name) + '&hellip;</p>';
   $('stamp').textContent = 'working';
   try {
     intel = await api('/api/war/nation?name=' + encodeURIComponent(name));
@@ -1698,7 +1674,7 @@ $('watchBtn').addEventListener('click', async function(){
 });
 
 load().catch(function(e){
-  $('body').innerHTML = '<p class="empty" style="color:var(--red)">This page failed to load: ' +
+  $('body').innerHTML = '<p class="empty" style="color:var(--red)">Something went wrong: ' +
     esc(e && e.message) + '</p>';
 });
 </script>

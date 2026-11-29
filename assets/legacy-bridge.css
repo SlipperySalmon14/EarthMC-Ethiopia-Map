@@ -1,0 +1,108 @@
+/* ===========================================================================
+   The bridge between the older pages and the new site shell.
+   legacy.css holds the old component styles, scoped to the page area. This
+   file points their colour, type and radius settings at the new ones, so an
+   older page takes on the new look without its own markup or script changing.
+   Specificity (1,1,0) on purpose: it must beat the old theme's #legacy rules.
+   =========================================================================== */
+#legacy.legacy{
+  --text:inherit; --green:inherit; --red:inherit; --blue:inherit; --gold:#f2c94c;
+  --green-dim:#15693a; --gold-dim:#8f7420; --red-dim:rgba(229,72,77,.45); --orange:#ff8a3d;
+  --ink:var(--surface); --ink-raised:var(--surface-2); --ink-high:var(--surface-3);
+  --l-surface:var(--surface-2); --l-surface-2:var(--surface-3); --l-line:var(--line); --line-hot:#3d4b44;
+  --rule:var(--line); --rule-soft:var(--line-soft);
+  --text-mid:var(--text-2); --text-low:var(--text-3);
+  --display:var(--font); --body:var(--font); --data:var(--font); --hud:var(--font); --ethiopic:var(--font-ge);
+  --r-lg:10px; --r-md:10px; --r-sm:6px;
+  --tri:linear-gradient(90deg,#078930 0 33.4%,#fcdd09 33.4% 66.7%,#da121a 66.7%);
+  --tibeb:none;
+  background:none; color:var(--text); font-family:var(--font); min-height:0;
+}
+html[data-look="a"] #legacy.legacy{ --r-lg:10px; }
+#legacy.legacy .num, #legacy.legacy [class*="big"], #legacy.legacy td{ font-variant-numeric:tabular-nums; }
+
+/* The old masthead becomes the page hero. */
+#legacy.legacy .masthead, #legacy.legacy .p-hero{ padding:1.6rem 0 1.4rem; margin:0; border:0; background:none; text-align:left; max-width:46rem; }
+#legacy.legacy .masthead::before, #legacy.legacy .masthead::after{ display:none; }
+#legacy.legacy .masthead h1, #legacy.legacy .p-hero h1{ font-family:var(--font); font-size:clamp(2.2rem, 1.2rem + 3vw, 3.6rem); font-weight:700; letter-spacing:-.035em; line-height:1.02; margin:.15rem 0 0; color:var(--text); text-transform:none; }
+#legacy.legacy .masthead .sub, #legacy.legacy .p-hero .lede{ font-family:var(--font); color:var(--text-2); font-size:1rem; line-height:1.55; margin:.7rem 0 0; font-style:normal; letter-spacing:0; text-transform:none; }
+#legacy.legacy .p-hero .kicker{ font-weight:600; font-size:.85rem; color:var(--text-2); }
+#legacy.legacy footer{ display:flex; justify-content:space-between; margin-top:3rem; padding-top:1rem; border-top:1px solid var(--line); color:var(--text-3); font-size:.8rem; font-family:var(--font); }
+.top .crumbs a{ color:inherit; text-decoration:none; } .top .crumbs a:hover{ color:var(--text); }
+#authSlot .btn{ font-family:var(--font); }
+
+/* Quieter flag accents: the shell's top stripe already carries the flag, so
+   section heads lose their tricolour underline and the masthead its pattern. */
+#legacy.legacy .section-head::after, #legacy.legacy .band::after, #legacy.legacy .masthead::after, #legacy.legacy .pagehead::after{ display:none; }
+#legacy.legacy .section-head{ border-bottom:0; padding-bottom:0; margin-top:2.4rem; }
+#legacy.legacy .section-head h2{ font-family:var(--font); font-size:1.35rem; font-weight:700; letter-spacing:-.02em; text-transform:none; }
+#legacy.legacy .chartwrap h3, #legacy.legacy h3{ font-family:var(--font); letter-spacing:-.01em; text-transform:none; }
+#legacy.legacy .note, #legacy.legacy .fresh{ font-family:var(--font); }
+#legacy.legacy select, #legacy.legacy input{ font-family:var(--font); }
+#authSlot .btn{ display:inline-flex; align-items:center; gap:.1rem; max-width:46vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width: 860px){ .top .crumbs{ display:none; } #authSlot .btn{ max-width:70vw; } }
+.top .me{ margin-left:auto; }
+#legacy.legacy .masthead .kicker{ display:block; font-weight:600; font-size:.85rem; color:var(--text-2); font-family:var(--font); }
+@media (max-width: 640px){ .pt-toggle{ bottom:84px !important; } }
+
+/* ===========================================================================
+   Softer, with more depth (2026-11-28, after "it looks a little blunt").
+   Rounder corners, faint borders, cards that catch a little light from the
+   top, a lighter title, and real artwork at the top right of every page.
+   =========================================================================== */
+#legacy.legacy{ --r-lg:16px; --r-md:14px; --r-sm:10px; --l-line:rgba(255,255,255,.07); --rule:rgba(255,255,255,.07); position:relative; }
+
+/* hero: a lighter, warmer title and artwork on the right */
+#legacy.legacy .masthead, #legacy.legacy .p-hero{ position:relative; z-index:1; padding:2.2rem 0 1.8rem; }
+#legacy.legacy .masthead h1, #legacy.legacy .p-hero h1{ font-weight:650; letter-spacing:-.04em;
+  background:linear-gradient(180deg,#ffffff 30%,#c9d6cf); -webkit-background-clip:text; background-clip:text; color:transparent; padding-bottom:.06em; }
+#legacy.legacy .masthead .sub, #legacy.legacy .p-hero .lede{ color:#c3ccc7; max-width:36rem; }
+#legacy.legacy[data-art]::before{ content:''; position:absolute; z-index:0; top:.4rem; right:0; width:min(260px,30vw); aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, rgba(252,221,9,.22), rgba(31,160,85,.20) 45%, rgba(15,71,175,.10) 70%, transparent 72%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); pointer-events:none; }
+#legacy.legacy[data-art]::after{ content:''; position:absolute; z-index:0; top:calc(.4rem + min(260px,30vw) * .25); right:calc(min(260px,30vw) * .25); width:calc(min(260px,30vw) * .5); aspect-ratio:1;
+  background:linear-gradient(160deg,#fcdd09,#2bbd68); -webkit-mask:var(--hero-ic) center/contain no-repeat; mask:var(--hero-ic) center/contain no-repeat; opacity:.9; pointer-events:none;
+  filter:drop-shadow(0 8px 24px rgba(31,160,85,.35)); }
+@media (max-width: 860px){ #legacy.legacy[data-art]::before{ width:120px; top:.2rem; } #legacy.legacy[data-art]::after{ width:60px; top:calc(.2rem + 30px); right:30px; } #legacy.legacy .masthead h1, #legacy.legacy .p-hero h1{ max-width:calc(100% - 120px); } }
+
+/* citizens' faces in the Accounts header */
+#legacy.legacy .hero-faces{ display:flex; margin-top:1.3rem; padding-left:.4rem; }
+#legacy.legacy .hero-faces img{ width:64px; height:64px; margin-left:-.55rem; image-rendering:pixelated; border-radius:50%; background:radial-gradient(circle at 50% 35%, #2a3a32, #141a17); border:2px solid #121a16; object-fit:cover; object-position:top;
+  box-shadow:0 6px 18px rgba(0,0,0,.4); transition:transform .15s ease; }
+#legacy.legacy .hero-faces img:hover{ transform:translateY(-4px); }
+#legacy.legacy[data-art="user"]::after{ opacity:.55; }
+
+/* cards and figures: soft corners, faint light from the top */
+#legacy.legacy .stat, #legacy.legacy .chartwrap, #legacy.legacy .card, #legacy.legacy .headline, #legacy.legacy .recon, #legacy.legacy .pod, #legacy.legacy .board, #legacy.legacy .tile{
+  border-radius:var(--r-lg); border-color:rgba(255,255,255,.07);
+  background-image:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 60%); }
+#legacy.legacy .stat{ box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px rgba(0,0,0,.18); }
+#legacy.legacy .stat .n{ text-shadow:none; letter-spacing:-.02em; }
+
+/* the Accounts "today" strip becomes four separate soft cards */
+#legacy.legacy .today{ border:0; gap:12px; background:none; overflow:visible; }
+#legacy.legacy .today div{ position:relative; border:1px solid rgba(255,255,255,.07); border-radius:var(--r-lg); padding:1rem 1.1rem 1rem 1.1rem;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--tc, #2bbd68) 12%, #141a17), #121816 70%); }
+#legacy.legacy .today div:nth-child(1){ --tc:#2bbd68; } #legacy.legacy .today div:nth-child(2){ --tc:#3b7be0; } #legacy.legacy .today div:nth-child(3){ --tc:#2bc0c0; } #legacy.legacy .today div:nth-child(4){ --tc:#f2c94c; }
+#legacy.legacy .today div::before{ content:''; display:block; width:28px; height:4px; border-radius:4px; background:var(--tc); margin-bottom:.8rem; opacity:.9; }
+#legacy.legacy .today b{ font-family:var(--font); font-size:1.7rem; font-weight:700; letter-spacing:-.02em; }
+#legacy.legacy .today span{ font-size:.85rem; color:var(--text-2); }
+@media (max-width:640px){ #legacy.legacy .today div{ border:1px solid rgba(255,255,255,.07) !important; } }
+
+/* pills and tabs: rounder, softer */
+#legacy.legacy .tabs button, #legacy.legacy [data-days], #legacy.legacy .seg button{ border-radius:999px; }
+#legacy.legacy table{ border-radius:var(--r-md); }
+#legacy.legacy[data-art]::before{ right:.5rem; width:min(220px,26vw); }
+#legacy.legacy[data-art]::after{ top:calc(.4rem + min(220px,26vw) * .3); right:calc(.5rem + min(220px,26vw) * .3); width:calc(min(220px,26vw) * .4); opacity:.75; }
+#legacy.legacy[data-art="user"]::before, #legacy.legacy[data-art="user"]::after{ display:none; }
+#legacy.legacy .fresh{ margin-top:.8rem; }
+
+/* Decorations taken back out (2026-11-28): gradient text, corner art, glows
+   and colour bars read as AI-made. Plain type and real content instead. */
+#legacy.legacy .masthead h1, #legacy.legacy .p-hero h1{ background:none; -webkit-background-clip:border-box; background-clip:border-box; color:var(--text); font-weight:700; }
+#legacy.legacy[data-art]::before, #legacy.legacy[data-art]::after{ display:none; }
+#legacy.legacy .stat, #legacy.legacy .chartwrap, #legacy.legacy .card, #legacy.legacy .headline, #legacy.legacy .recon, #legacy.legacy .pod, #legacy.legacy .board, #legacy.legacy .tile{ background-image:none; box-shadow:none; }
+#legacy.legacy .stat .k::before{ box-shadow:none; }
+#legacy.legacy .today div{ background:var(--surface-2); }
+#legacy.legacy .today div::before{ display:none; }
+#legacy.legacy .hero-faces img{ box-shadow:none; }

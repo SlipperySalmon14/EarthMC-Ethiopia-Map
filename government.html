@@ -236,7 +236,7 @@
       <legend>Recalculate House seats</legend>
       <p class="hint" style="margin-bottom:.7rem">
         Uses each region's residents, towns and chunks. Every region keeps its
-        guaranteed seat, and the rest go by largest remainder.
+        guaranteed seat, and the rest go by largest remainder. This replaces any seats set by hand.
       </p>
       <p style="margin:0 0 .8rem"><button class="btn" type="button" id="recalc">Recalculate</button></p>
       <div id="basisBox"></div>
@@ -1038,6 +1038,9 @@ function regionRow(r){
       : '<span class="warn">not on the map</span>') +
     (r.roleId ? '' : '<span class="warn">no role</span>') +
     '<span class="macts">' +
+    '<label class="mseat">Seats <input type="number" min="0" max="200" step="1" inputmode="numeric" ' +
+      'data-rseat="' + esc(r.name) + '" value="' + (r.seats == null ? '' : Number(r.seats)) + '"></label>' +
+    '<button class="btn" type="button" data-rseatsave="' + esc(r.name) + '">Set</button>' +
     '<button class="btn danger" type="button" data-rdel="' + esc(r.name) + '">Remove</button>' +
     '</span></div>';
 }
@@ -1061,6 +1064,26 @@ async function loadAdminLists(){
         ? '<p class="warn" style="margin:.4rem 0 0">On the map but not listed: ' +
           esc(reg.missingFromList.join(', ')) + '</p>'
         : '');
+
+    var seatTotal = (reg.regions || []).reduce(function(a, r){ return a + (Number(r.seats) || 0); }, 0);
+    host.insertAdjacentHTML('beforeend', '<p class="hint" id="seatTotal" style="margin:.5rem 0 0">' +
+      seatTotal + ' of ' + reg.totalSeats + ' seats given out.' +
+      (seatTotal !== reg.totalSeats ? ' <span class="warn">Doesn\'t match the House size.</span>' : '') + '</p>');
+    host.querySelectorAll('[data-rseatsave]').forEach(function(b){
+      b.addEventListener('click', async function(){
+        var name = b.dataset.rseatsave;
+        var input = host.querySelector('[data-rseat="' + CSS.escape(name) + '"]');
+        var v = Number(input && input.value);
+        if (!Number.isInteger(v) || v < 0) { say($('regionMsg'), 'Seats must be a whole number.', false); return; }
+        b.disabled = true;
+        try {
+          var r = await api('/api/admin/house-seats/set', { method:'POST',
+            headers:{'Content-Type':'application/json'}, body: JSON.stringify({ region: name, seats: v }) });
+          say($('regionMsg'), name + ' now has ' + v + (v === 1 ? ' seat' : ' seats') + '. Recalculate would replace hand edits.', true);
+          loadAdminLists(); load();
+        } catch (e) { say($('regionMsg'), e.message, false); b.disabled = false; }
+      });
+    });
 
     host.querySelectorAll('[data-rdel]').forEach(function(b){
       b.addEventListener('click', async function(){

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Change history · Ethiopia</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<style>
+.ch-head{ display:flex; align-items:flex-end; gap:1rem; flex-wrap:wrap; margin:1.2rem 0 1.4rem; }
+.ch-head h1{ font-size:clamp(2rem, 4vw, 3rem); letter-spacing:-.03em; line-height:1.05; }
+.ch-head p{ margin:.4rem 0 0; color:var(--text-2); max-width:36rem; }
+.ch-tabs{ display:flex; gap:.4rem; margin-left:auto; }
+.ch-bar{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin-bottom:1rem; }
+.ch-bar select{ font:inherit; font-size:.85rem; color:var(--text); background:var(--surface-2); border:1px solid var(--surface-3);
+  border-radius:999px; padding:.38rem .8rem; }
+.ch-bar .spacer{ margin-left:auto; }
+.ch-day{ font-size:.78rem; font-weight:700; color:var(--text-3); text-transform:uppercase; letter-spacing:.06em; margin:1.2rem 0 .4rem; }
+.ch-item{ background:var(--surface-2); border-radius:8px; margin-bottom:6px; }
+.ch-item[data-undone]{ opacity:.62; }
+.ch-row{ display:grid; grid-template-columns:4.4rem minmax(0,1fr) auto; gap:.8rem; align-items:center; padding:.65rem .8rem; }
+.ch-time{ white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--text-3); font-size:.8rem; }
+.ch-what b{ font-weight:600; }
+.ch-what .sub{ display:block; color:var(--text-2); font-size:.8rem; margin-top:.1rem; }
+.ch-what .area{ display:inline-block; font-size:.7rem; font-weight:700; padding:.05rem .45rem; border-radius:999px;
+  background:rgba(255,255,255,.07); color:var(--text-2); margin-right:.4rem; vertical-align:.08em; }
+.ch-acts{ display:flex; gap:.4rem; align-items:center; }
+.ch-acts .tag{ font-size:.74rem; color:var(--text-3); }
+.ch-more{ background:none; border:0; color:var(--text-2); font:inherit; font-size:.8rem; cursor:pointer; padding:.3rem .5rem; border-radius:6px; }
+.ch-more:hover{ background:var(--hover); color:var(--text); }
+.btn-undo{ background:none; color:var(--text); box-shadow:inset 0 0 0 1px #5d6661; }
+.btn-undo[data-armed]{ background:var(--red); color:#fff; box-shadow:none; }
+.ch-detail{ border-top:1px solid var(--surface-3); padding:.6rem .8rem .8rem 6rem; font-size:.82rem; }
+.ch-detail h4{ font-size:.8rem; font-weight:700; margin:.5rem 0 .25rem; color:var(--text); }
+.ch-detail h4 .k{ font-weight:600; color:var(--text-3); margin-left:.35rem; }
+.ch-detail table{ border-collapse:collapse; width:100%; max-width:52rem; }
+.ch-detail td{ padding:.2rem .5rem .2rem 0; vertical-align:top; word-break:break-word; }
+.ch-detail td.f{ color:var(--text-3); width:9rem; }
+.ch-detail .was{ color:#ff9a9d; text-decoration:line-through; text-decoration-color:rgba(255,154,157,.5); }
+.ch-detail .now{ color:var(--green-hi); }
+.ch-detail .arrow{ color:var(--text-3); padding:0 .35rem; }
+.ch-msg{ margin:.6rem 0; }
+.ch-msg:empty{ display:none; }
+.ch-empty{ color:var(--text-2); padding:2rem 0; }
+.mv-size{ color:var(--text-3); font-size:.8rem; font-variant-numeric:tabular-nums; }
+.pill-now{ font-size:.72rem; font-weight:700; padding:.12rem .5rem; border-radius:999px; background:rgba(242,201,76,.14); color:var(--gold,#f2c94c); }
+@media (max-width:640px){
+  .ch-row{ grid-template-columns:minmax(0,1fr) auto; }
+  .ch-time{ display:none; }
+  .ch-detail{ padding-left:.8rem; }
+  .ch-tabs{ margin-left:0; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a class="back" href="admin.html">Admin</a> · <span>Change history</span></span>
+    <div class="me"><span id="authSlot"></span></div>
+  </div>
+<div class="page">
+
+  <header class="ch-head">
+    <div>
+      <h1>Change history</h1>
+      <p id="lede">Who changed what on the site. Anything here can be put back.</p>
+    </div>
+    <div class="ch-tabs" role="tablist">
+      <button class="chip on" type="button" role="tab" data-tab="changes" aria-selected="true">Changes</button>
+      <button class="chip" type="button" role="tab" data-tab="map" aria-selected="false">Map versions</button>
+    </div>
+  </header>
+
+  <div id="msg" class="note ch-msg" role="status"></div>
+
+  <section id="tab-changes">
+    <div class="ch-bar">
+      <select id="fArea" aria-label="Part of the site"><option value="">Everywhere</option></select>
+      <select id="fBy" aria-label="Person"><option value="">Anyone</option></select>
+      <span class="spacer"></span>
+      <button class="btn btn-sm btn-undo" type="button" id="undoAll" hidden></button>
+    </div>
+    <div id="list"><p class="ch-empty">Loading…</p></div>
+    <p><button class="btn btn-outline btn-sm" type="button" id="older" hidden>Older changes</button></p>
+  </section>
+
+  <section id="tab-map" hidden>
+    <p class="ch-bar" style="color:var(--text-2);margin:0 0 1rem">The last 40 saves of the map. Putting one back saves it as a new version, so that can be undone too.</p>
+    <div id="mapList"><p class="ch-empty">Loading…</p></div>
+  </section>
+
+</div>
+</main>
+</div>
+
+<script src="assets/session.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
+<script>
+'use strict';
+
+var API = 'https://earthmc-ethiopia-proxy.ethiopianempire2.workers.dev';
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  });
+};
+
+async function api(path, opts){
+  var res = await fetch(API + path, Object.assign({ credentials:'include' }, opts || {}));
+  var data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    var err = new Error((data && data.detail) || (data && data.error) || ('HTTP ' + res.status));
+    err.status = res.status; err.code = data && data.error;
+    throw err;
+  }
+  return data;
+}
+function post(path, body){
+  return api(path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+}
+function say(text, tone){
+  var m = $('msg');
+  m.textContent = text || '';
+  if (tone) m.setAttribute('data-tone', tone); else m.removeAttribute('data-tone');
+}
+
+/* --- reading a change ------------------------------------------------------ */
+var TABLES = {
+  dept_home_notes:'Town follow-up', election_candidates:'Candidate', election_contests:'Contest', elections:'Election',
+  settings:'Setting', bot_settings:'Bot setting', house_seats:'House seats', regions:'Region', town_regions:'Town region',
+  parties:'Party', accounts:'Person', donations:'Donation', funding_allocations:'Funding allocation',
+  funding_blacklist:'Funding blacklist', funding_requests:'Funding request', town_funding:'Town funding',
+  town_grants:'Town grant', terms:'Term', page_text:'Page wording', war_watch:'Watched nation',
+  member_watch:'Membership', job_rates:'Job rate', orders:'Job', job_progress:'Job progress',
+  pending_orders:'Shop sale', shop_service_map:'Barrel label', economy_corrections:'Sale correction',
+  economy_entries:'Economy entry'
+};
+var NAME_KEYS = ['name','title','region','town','town_name','nation','key','mc_name','discord_name','page','label','service','recipient_name'];
+function label(row){
+  if (!row) return '';
+  for (var i = 0; i < NAME_KEYS.length; i++) if (row[NAME_KEYS[i]]) return String(row[NAME_KEYS[i]]);
+  return row.id != null ? '#' + row.id : '';
+}
+function field(k){ return k.replace(/_/g, ' ').replace(/\bid\b/, 'ID'); }
+function show(v){
+  if (v == null || v === '') return '<span style="color:var(--text-3)">empty</span>';
+  var s = String(v);
+  return esc(s.length > 140 ? s.slice(0, 140) + '…' : s);
+}
+function rowDetail(c){
+  var t = TABLES[c.table] || c.table;
+  var name = label(c.after) || label(c.before);
+  var head = '<h4>' + esc(t) + (name ? '<span class="k">' + esc(name) + '</span>' : '') + '</h4>';
+  if (!c.before) return head + '<p class="now" style="margin:0">Added</p>';
+  if (!c.after)  return head + '<p class="was" style="margin:0">Removed</p>';
+  var rows = '';
+  var diff = Object.keys(c.after).filter(function(k){
+    return k !== '__rowid' && JSON.stringify(c.before[k]) !== JSON.stringify(c.after[k]);
+  });
+  /* "updated at / by" only says the row was saved, which the entry already does. */
+  var real = diff.filter(function(k){ return !/^(updated|modified|edited)_(at|by)$/.test(k); });
+  (real.length ? real : diff).forEach(function(k){
+    rows += '<tr><td class="f">' + esc(field(k)) + '</td><td><span class="was">' + show(c.before[k]) +
+      '</span><span class="arrow">→</span><span class="now">' + show(c.after[k]) + '</span></td></tr>';
+  });
+  return head + (rows ? '<table>' + rows + '</table>' : '');
+}
+function summary(ch){
+  var n = ch.rows.length;
+  var tables = {};
+  ch.rows.forEach(function(r){ tables[TABLES[r.table] || r.table] = 1; });
+  var names = ch.rows.map(function(r){ return label(r.after) || label(r.before); }).filter(Boolean);
+  var what = names.length === 1 ? names[0] : n + ' ' + (n === 1 ? 'thing' : 'things') + ' changed';
+  return what;
+}
+
+/* --- times ----------------------------------------------------------------- */
+function dayOf(iso){
+  var d = new Date(iso), now = new Date();
+  var y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return 'Today';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { weekday:'short', day:'numeric', month:'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+function timeOf(iso){ return new Date(iso).toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' }); }
+function whenOf(iso){ return dayOf(iso) + ', ' + timeOf(iso); }
+
+/* --- changes ---------------------------------------------------------------- */
+var changes = [], lastId = null, more = false;
+
+async function loadChanges(append){
+  var q = new URLSearchParams({ limit: '50' });
+  if ($('fArea').value) q.set('area', $('fArea').value);
+  if ($('fBy').value) q.set('by', $('fBy').value);
+  if (append && lastId) q.set('before', String(lastId));
+  var d = await api('/api/admin/changes?' + q.toString());
+  fillSelect($('fArea'), d.areas, 'Everywhere');
+  fillSelect($('fBy'), d.people, 'Anyone');
+  changes = append ? changes.concat(d.changes) : d.changes;
+  more = d.changes.length === 50;
+  lastId = changes.length ? changes[changes.length - 1].id : null;
+  renderChanges();
+}
+function fillSelect(sel, values, all){
+  var cur = sel.value;
+  sel.innerHTML = '<option value="">' + all + '</option>' + (values || []).map(function(v){
+    return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+  }).join('');
+  sel.value = cur;
+}
+
+function renderChanges(){
+  var host = $('list');
+  if (!changes.length){
+    host.innerHTML = '<p class="ch-empty">' + ($('fArea').value || $('fBy').value
+      ? 'Nothing matches.' : 'No changes yet. They show up here as soon as someone uses the tools.') + '</p>';
+    $('older').hidden = true; $('undoAll').hidden = true;
+    return;
+  }
+  var html = '', day = null;
+  changes.forEach(function(ch){
+    var d = dayOf(ch.at);
+    if (d !== day){ day = d; html += '<div class="ch-day">' + esc(d) + '</div>'; }
+    var undone = !!ch.undoneAt;
+    var sub = esc(ch.by || 'Someone') + ' · ' + esc(summary(ch));
+    if (undone) sub += ' · undone by ' + esc(ch.undoneBy || 'a manager') + ' ' + esc(whenOf(ch.undoneAt).toLowerCase());
+    html += '<div class="ch-item"' + (undone ? ' data-undone' : '') + ' data-id="' + ch.id + '">' +
+      '<div class="ch-row">' +
+        '<span class="ch-time">' + esc(timeOf(ch.at)) + '</span>' +
+        '<span class="ch-what"><span class="area">' + esc(ch.area) + '</span><b>' + esc(ch.action) + '</b><span class="sub">' + sub + '</span></span>' +
+        '<span class="ch-acts">' +
+          '<button class="ch-more" type="button" data-more="' + ch.id + '" aria-expanded="false">Details</button>' +
+          (undone ? '' : '<button class="btn btn-sm btn-undo" type="button" data-undo="' + ch.id + '">Undo</button>') +
+        '</span>' +
+      '</div>' +
+      '<div class="ch-detail" hidden>' + ch.rows.map(rowDetail).join('') + '</div>' +
+    '</div>';
+  });
+  host.innerHTML = html;
+  $('older').hidden = !more;
+
+  /* With one person picked, everything of theirs shown here can be put back
+     at once, newest first, the way a rollback on the server works. */
+  var open = changes.filter(function(c){ return !c.undoneAt; });
+  var b = $('undoAll');
+  b.hidden = !($('fBy').value && open.length > 1);
+  b.removeAttribute('data-armed');
+  b.textContent = 'Undo all ' + open.length + ' by ' + $('fBy').value;
+}
+
+function arm(btn, text){
+  if (btn.hasAttribute('data-armed')) return true;
+  document.querySelectorAll('[data-armed]').forEach(function(o){ o.removeAttribute('data-armed'); o.textContent = o.dataset.label || o.textContent; });
+  btn.dataset.label = btn.textContent;
+  btn.setAttribute('data-armed', '');
+  btn.textContent = text;
+  setTimeout(function(){ if (btn.hasAttribute('data-armed')){ btn.removeAttribute('data-armed'); btn.textContent = btn.dataset.label; } }, 5000);
+  return false;
+}
+
+$('list').addEventListener('click', async function(e){
+  var m = e.target.closest('[data-more]');
+  if (m){
+    var det = m.closest('.ch-item').querySelector('.ch-detail');
+    det.hidden = !det.hidden;
+    m.setAttribute('aria-expanded', String(!det.hidden));
+    m.textContent = det.hidden ? 'Details' : 'Hide';
+    return;
+  }
+  var u = e.target.closest('[data-undo]');
+  if (!u) return;
+  var ch = changes.find(function(c){ return String(c.id) === u.dataset.undo; });
+  /* A later change to the same rows would be written over. */
+  var keys = {};
+  (ch ? ch.rows : []).forEach(function(r){ keys[r.table + ':' + r.rowid] = 1; });
+  var newer = ch && changes.some(function(c){
+    return c.id > ch.id && !c.undoneAt && c.rows.some(function(r){ return keys[r.table + ':' + r.rowid]; });
+  });
+  if (!arm(u, newer ? 'Sure? Overwrites later edits' : 'Sure?')) return;
+  u.disabled = true;
+  try {
+    await post('/api/admin/changes/undo', { id: Number(u.dataset.undo) });
+    say('Put back. The undo is in the list too, if you need to reverse it.');
+    await loadChanges(false);
+  } catch (err) {
+    say(err.message, 'error');
+    u.disabled = false;
+  }
+});
+
+$('undoAll').addEventListener('click', async function(){
+  var b = $('undoAll');
+  var open = changes.filter(function(c){ return !c.undoneAt; }).sort(function(a, c){ return c.id - a.id; });
+  if (!arm(b, 'Sure? This undoes ' + open.length + ' changes')) return;
+  b.disabled = true;
+  var done = 0, failed = [];
+  for (var i = 0; i < open.length; i++){
+    try { await post('/api/admin/changes/undo', { id: open[i].id }); done++; }
+    catch (err) { failed.push(open[i].action + ': ' + err.message); }
+  }
+  b.disabled = false;
+  say('Put back ' + done + ' of ' + open.length + '.' + (failed.length ? ' Not undone: ' + failed.join('; ') : ''), failed.length ? 'error' : null);
+  await loadChanges(false);
+});
+
+$('older').addEventListener('click', function(){ loadChanges(true).catch(function(err){ say(err.message, 'error'); }); });
+$('fArea').addEventListener('change', function(){ loadChanges(false).catch(function(err){ say(err.message, 'error'); }); });
+$('fBy').addEventListener('change', function(){ loadChanges(false).catch(function(err){ say(err.message, 'error'); }); });
+
+/* --- map versions ------------------------------------------------------------ */
+function kb(n){ return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+
+async function loadMap(){
+  var d = await api('/api/admin/map-versions');
+  var host = $('mapList');
+  if (!d.versions.length){ host.innerHTML = '<p class="ch-empty">No saved versions yet. One is kept every time the map is saved.</p>'; return; }
+  var html = '', day = null;
+  d.versions.forEach(function(v, i){
+    var dd = dayOf(v.savedAt);
+    if (dd !== day){ day = dd; html += '<div class="ch-day">' + esc(dd) + '</div>'; }
+    var prev = d.versions[i + 1];
+    var delta = prev && v.features != null && prev.features != null ? v.features - prev.features : null;
+    var change = delta == null ? '' : delta === 0 ? ' · same number of shapes' : ' · ' + (delta > 0 ? '+' : '\u2212') + Math.abs(delta) + ' shapes';
+    html += '<div class="ch-item"><div class="ch-row">' +
+      '<span class="ch-time">' + esc(timeOf(v.savedAt)) + '</span>' +
+      '<span class="ch-what"><b>' + (v.features == null ? 'Unreadable copy' : v.features + ' shapes') + '</b>' +
+        '<span class="sub">' + esc(v.savedBy || 'Unknown') + esc(change) + ' · <span class="mv-size">' + kb(v.size) + '</span></span></span>' +
+      '<span class="ch-acts">' + (v.current ? '<span class="pill-now">Current</span>'
+        : '<button class="btn btn-sm btn-undo" type="button" data-restore="' + esc(v.savedAt) + '">Put back</button>') + '</span>' +
+    '</div></div>';
+  });
+  host.innerHTML = html;
+}
+$('mapList').addEventListener('click', async function(e){
+  var b = e.target.closest('[data-restore]');
+  if (!b) return;
+  if (!arm(b, 'Sure? Replaces the map')) return;
+  b.disabled = true;
+  try {
+    await post('/api/admin/map-versions/restore', { savedAt: b.dataset.restore });
+    say('The map is back to the copy from ' + whenOf(b.dataset.restore).toLowerCase() + '. Anyone with the map open needs to reload.');
+    await loadMap();
+  } catch (err) { say(err.message, 'error'); b.disabled = false; }
+});
+
+/* --- tabs -------------------------------------------------------------------- */
+var mapLoaded = false;
+document.querySelectorAll('[data-tab]').forEach(function(t){
+  t.addEventListener('click', function(){
+    var which = t.dataset.tab;
+    document.querySelectorAll('[data-tab]').forEach(function(o){
+      var on = o === t; o.classList.toggle('on', on); o.setAttribute('aria-selected', String(on));
+    });
+    $('tab-changes').hidden = which !== 'changes';
+    $('tab-map').hidden = which !== 'map';
+    say('');
+    if (which === 'map' && !mapLoaded){ mapLoaded = true; loadMap().catch(function(err){ say(err.message, 'error'); }); }
+    try { history.replaceState(null, '', which === 'map' ? '#map' : location.pathname); } catch (e) {}
+  });
+});
+
+/* --- sign-in --------------------------------------------------------------- */
+function renderAuth(me){
+  var slot = $('authSlot');
+  if (me && me.signedIn){
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="logout">' + esc(me.mcName || me.discordName || 'Signed in') + '</button>';
+    $('logout').addEventListener('click', async function(){
+      try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
+      location.reload();
+    });
+  } else {
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
+      encodeURIComponent('/changes.html') + '">Sign in with Discord</a>';
+  }
+}
+
+async function start(){
+  var me = null;
+  try { me = await api('/api/me'); } catch (e) {}
+  renderAuth(me);
+  if (!(me && me.signedIn && me.tier === 'manager')){
+    document.querySelector('.ch-tabs').hidden = true;
+    $('tab-changes').hidden = true; $('tab-map').hidden = true;
+    $('lede').textContent = 'Only Managers can see this.';
+    return;
+  }
+  try { await loadChanges(false); }
+  catch (err) { $('list').innerHTML = '<p class="ch-empty">' + esc(err.message) + '</p>'; }
+  if (location.hash === '#map') document.querySelector('[data-tab="map"]').click();
+}
+start();
+</script>
+</body>
+</html>

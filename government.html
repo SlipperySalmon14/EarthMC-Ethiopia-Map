@@ -339,7 +339,7 @@ function sovereign(office){
   var hs = (office && office.holders) || [];
   var p = hs[0] || null;
   var bust = p && p.mcName
-    ? '<div class="bust"><img src="https://minotar.net/bust/' + encodeURIComponent(p.mcName) + '/300.png" width="300" height="300" alt="" onerror="this.remove()"></div>'
+    ? '<div class="bust"><img src="https://minotar.net/armor/bust/' + encodeURIComponent(p.mcName) + '/300.png" width="300" height="300" alt="" onerror="this.remove()"></div>'
     : '<div class="bust empty">' + SILHOUETTE + '</div>';
   var also = [];
   if (p && p.mcName && p.discordName && p.discordName.toLowerCase() !== p.mcName.toLowerCase()) also.push(esc(p.discordName) + ' on Discord');

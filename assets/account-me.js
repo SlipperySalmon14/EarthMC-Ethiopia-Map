@@ -30,7 +30,7 @@ function ordinal(n){
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 function bust(name, size){
-  return name ? '<img class="am-bust" src="https://minotar.net/bust/' + encodeURIComponent(name) + '/' + (size || 180) +
+  return name ? '<img class="am-bust" src="https://minotar.net/armor/bust/' + encodeURIComponent(name) + '/' + (size || 180) +
     '.png" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="am-bust am-bust-none"></div>';
 }
 

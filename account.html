@@ -370,7 +370,7 @@ function heroFaces(){
   var names = list.map(boardName).filter(function(n){ return n && n !== '—'; }).slice(0, 7);
   if (!names.length) return '';
   return '<div class="hero-faces" aria-hidden="true">' + names.map(function(n, i){
-    return '<img src="https://minotar.net/bust/' + encodeURIComponent(n) + '/120.png" alt="" loading="lazy" style="--i:' + i + '" onerror="this.remove()">';
+    return '<img src="https://minotar.net/armor/bust/' + encodeURIComponent(n) + '/120.png" alt="" loading="lazy" style="--i:' + i + '" onerror="this.remove()">';
   }).join('') + '</div>';
 }
 

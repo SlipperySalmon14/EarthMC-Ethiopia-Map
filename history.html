@@ -104,6 +104,63 @@
 .legacy.legacy footer{margin-top:3rem; padding-top:1rem; border-top:1px solid var(--rule);
   display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
   font-family:var(--data); font-size:var(--step--1); color:var(--text-low);}
+
+/* --- governments timeline ------------------------------------------------ */
+.legacy.legacy .tl{ position:relative; margin:.4rem 0 1rem; padding:0 0 .2rem; user-select:none; }
+.legacy.legacy .tl-scroll{ overflow-x:auto; scrollbar-width:thin; padding-bottom:.4rem; }
+.legacy.legacy .tl-track{ position:relative; height:150px; min-width:100%; }
+.legacy.legacy .tl-spark{ position:absolute; left:0; right:0; top:0; height:92px; width:100%; }
+.legacy.legacy .tl-band{ position:absolute; top:0; height:92px; border-radius:6px; cursor:pointer; border:0; padding:0;
+  background:rgba(242,201,76,.07); transition:background .15s; }
+.legacy.legacy .tl-band:hover{ background:rgba(242,201,76,.13); }
+.legacy.legacy .tl-band[aria-pressed="true"]{ background:rgba(242,201,76,.2); box-shadow:inset 0 0 0 1px rgba(242,201,76,.6); }
+.legacy.legacy .tl-axis{ position:absolute; left:0; right:0; top:100px; height:2px; background:var(--l-line, #26302b); }
+.legacy.legacy .tl-node{ position:absolute; top:94px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:.35rem;
+  background:none; border:0; cursor:pointer; color:var(--text-2, #a7b0ab); font:inherit; padding:0; }
+.legacy.legacy .tl-node i{ width:14px; height:14px; border-radius:50%; background:#141a17; box-shadow:0 0 0 2px #5b6560; transition:transform .15s; }
+.legacy.legacy .tl-node b{ font-size:.8rem; font-weight:700; white-space:nowrap; }
+.legacy.legacy .tl-node small{ font-size:.7rem; color:var(--text-3, #717b76); white-space:nowrap; }
+.legacy.legacy .tl-node:hover i{ transform:scale(1.2); }
+.legacy.legacy .tl-node[aria-pressed="true"]{ color:#fff; }
+.legacy.legacy .tl-node[aria-pressed="true"] i{ background:#f2c94c; box-shadow:0 0 0 4px rgba(242,201,76,.25); }
+.legacy.legacy .tl-node.now i{ background:#1fa055; box-shadow:0 0 0 2px #1fa055; }
+.legacy.legacy .tl-month{ position:absolute; top:106px; font-size:.68rem; color:var(--text-3, #717b76); transform:translateX(-50%); display:none; }
+.legacy.legacy .tl-nav{ display:flex; gap:.4rem; margin-left:auto; }
+.legacy.legacy .tl-nav button{ border:0; background:rgba(255,255,255,.07); color:inherit; width:34px; height:34px; border-radius:50%; cursor:pointer; font-size:1rem; }
+.legacy.legacy .tl-nav button:hover{ background:rgba(255,255,255,.14); }
+.legacy.legacy .tl-nav button:disabled{ opacity:.3; cursor:default; }
+
+.legacy.legacy .tcard{ background:var(--l-surface, #141a17); border:1px solid var(--l-line, #26302b); border-radius:12px; padding:1.1rem 1.2rem 1.2rem; }
+.legacy.legacy .tcard-head{ display:flex; align-items:flex-start; gap:1rem; flex-wrap:wrap; }
+.legacy.legacy .tcard-head h3{ font-size:1.5rem; letter-spacing:-.02em; margin:0; }
+.legacy.legacy .tcard-head .when{ color:var(--text-2, #a7b0ab); font-size:.88rem; margin-top:.2rem; }
+.legacy.legacy .tcard-head .right{ margin-left:auto; display:flex; gap:.4rem; align-items:center; }
+.legacy.legacy .tpill{ font-size:.74rem; font-weight:700; padding:.15rem .55rem; border-radius:999px; background:rgba(255,255,255,.07); color:var(--text-2, #a7b0ab); }
+.legacy.legacy .tpill.now{ background:rgba(31,160,85,.18); color:#2bbd68; }
+.legacy.legacy .tgrid{ display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:1.4rem; margin-top:1.1rem; }
+.legacy.legacy .leader{ display:flex; gap:.9rem; align-items:center; margin-bottom:1rem; }
+.legacy.legacy .leader img{ width:64px; height:64px; image-rendering:pixelated; border-radius:8px; background:#1c2420; }
+.legacy.legacy .leader .k{ display:block; color:var(--text-3, #717b76); font-size:.76rem; font-weight:700; }
+.legacy.legacy .leader b{ font-size:1.25rem; }
+.legacy.legacy .offices{ display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:.35rem .9rem; }
+.legacy.legacy .off{ display:flex; gap:.55rem; align-items:center; padding:.35rem 0; border-bottom:1px solid var(--l-line, #1d2521); min-width:0; }
+.legacy.legacy .off img{ width:26px; height:26px; image-rendering:pixelated; border-radius:4px; flex:none; background:#1c2420; }
+.legacy.legacy .off .k{ display:block; color:var(--text-3, #717b76); font-size:.72rem; font-weight:700; }
+.legacy.legacy .off .p{ display:block; font-weight:600; font-size:.88rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.legacy.legacy .growth{ display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+.legacy.legacy .growth div{ background:rgba(255,255,255,.04); border-radius:10px; padding:.7rem .8rem; }
+.legacy.legacy .growth .v{ display:block; font-size:1.35rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.legacy.legacy .growth .v.up{ color:#2bbd68; } .legacy.legacy .growth .v.down{ color:#ff8a8d; }
+.legacy.legacy .growth .k{ color:var(--text-2, #a7b0ab); font-size:.78rem; font-weight:600; }
+.legacy.legacy .growth .f{ display:block; color:var(--text-3, #717b76); font-size:.72rem; margin-top:.15rem; }
+.legacy.legacy .tnote{ margin:.9rem 0 0; color:var(--text-2, #a7b0ab); font-size:.9rem; }
+.legacy.legacy .tsrc{ margin:.6rem 0 0; color:var(--text-3, #717b76); font-size:.74rem; }
+.legacy.legacy .tedit{ margin-top:1rem; border-top:1px solid var(--l-line, #26302b); padding-top:1rem; display:grid; gap:.6rem; }
+.legacy.legacy .tedit .row{ display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:.5rem; }
+.legacy.legacy .tedit label{ display:flex; flex-direction:column; gap:.2rem; font-size:.74rem; font-weight:700; color:var(--text-3, #717b76); }
+.legacy.legacy .tedit input, .legacy.legacy .tedit textarea{ font:inherit; font-size:.86rem; color:inherit; background:#0f1311; border:1px solid var(--l-line, #26302b); border-radius:8px; padding:.45rem .6rem; }
+.legacy.legacy .tedit .acts{ display:flex; gap:.5rem; align-items:center; }
+@media (max-width:760px){ .legacy.legacy .tgrid{ grid-template-columns:1fr; } .legacy.legacy .tcard-head .right{ margin-left:0; } }
 </style>
 </head>
 <body>
@@ -138,7 +195,7 @@ var num = function(n){ return (Number(n) || 0).toLocaleString('en-US'); };
 var gold = function(n){ return num(n) + 'g'; };
 var signed = function(n){ return (n > 0 ? '+' : '') + num(n); };
 
-var me = null, data = null, openGov = null;
+var me = null, data = null, openGov = null, selTerm = null, editing = false;
 
 async function api(path, opts){
   var res = await fetch(API + path, Object.assign({ credentials:'include' }, opts || {}));
@@ -319,31 +376,179 @@ function renderGovs(){
   }).join('');
 }
 
-function render(){
-  var admin = data.canManage ? '<section class="admin"><h2>Terms</h2>' +
-    '<p class="hint">Any stretch of time you want to compare, like a presidency.</p>' +
-    '<div class="fields">' +
-      '<div class="f"><label for="tName">Name</label><input id="tName" placeholder="Second term"></div>' +
-      '<div class="f"><label for="tLeader">Leader</label><input id="tLeader" placeholder="SlipperySalmon14"></div>' +
-      '<div class="f"><label for="tParty">Party</label><input id="tParty" placeholder="IPE"></div>' +
-      '<div class="f"><label for="tStart">Started</label><input id="tStart" placeholder="2026-08-01"></div>' +
-      '<div class="f"><label for="tEnd">Ended (blank if current)</label><input id="tEnd" placeholder="2026-12-31"></div>' +
-      '<button class="btn" type="button" id="saveTerm">Add</button>' +
-    '</div><p class="msg" id="termMsg"></p></section>' : '';
 
+/* --- governments, as a timeline ------------------------------------------- */
+var HEAD = function(n, s){ return 'https://minotar.net/helm/' + encodeURIComponent(n) + '/' + (s || 32) + '.png'; };
+var DAY = 86400000;
+var LEAD_OFFICES = ['President', 'Vice President', 'Emperor'];
+function dt(s){ return new Date(String(s).slice(0, 10) + 'T00:00:00Z'); }
+function fmtDay(s){ return s ? dt(s).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' }) : 'now'; }
+function shortMonth(s){ return dt(s).toLocaleDateString('en-GB', { month:'short', timeZone:'UTC' }); }
+
+function termsAsc(){ return data.terms.slice().sort(function(a, b){ return a.startedOn.localeCompare(b.startedOn); }); }
+
+/* Towns over time: the map's timelapse days first, then the site's own record. */
+function townSeries(){
+  var m = {};
+  (data.mapDays || []).forEach(function(d){ m[d.day] = d.towns; });
+  (data.daily || []).forEach(function(d){ if (d.towns != null) m[d.day] = d.towns; });
+  return Object.keys(m).sort().map(function(k){ return { day:k, towns:m[k] }; });
+}
+
+function renderTimeline(){
+  var terms = termsAsc();
+  if (!terms.length) return '<p class="empty">No terms yet.' + (data.canManage ? ' Add the first one below.' : '') + '</p>' + (data.canManage ? renderEditor(null) : '');
+  if (selTerm == null || !terms.some(function(t){ return t.id === selTerm; })) {
+    var cur = terms.filter(function(t){ return t.current; })[0] || terms[terms.length - 1];
+    selTerm = cur.id;
+  }
+  var series = townSeries();
+  var start = Math.min(dt(terms[0].startedOn).getTime(), series.length ? dt(series[0].day).getTime() : Infinity);
+  var end = Date.now();
+  var span = Math.max(DAY, end - start);
+  var pxPerDay = Math.max(3, Math.min(9, 1100 / (span / DAY)));
+  var W = Math.round(span / DAY * pxPerDay) + 120;
+  var X = function(t){ return 60 + (t - start) / DAY * pxPerDay; };
+
+  // towns area behind the bands
+  var spark = '';
+  if (series.length > 1) {
+    var max = Math.max.apply(null, series.map(function(d){ return d.towns || 0; })) || 1;
+    var pts = series.map(function(d){ return [X(dt(d.day).getTime()), 86 - (d.towns || 0) / max * 70]; });
+    var line = pts.map(function(p, i){ return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+    spark = '<svg class="tl-spark" viewBox="0 0 ' + W + ' 92" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><linearGradient id="tlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fa055" stop-opacity=".35"/><stop offset="1" stop-color="#1fa055" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + line + ' L' + pts[pts.length - 1][0].toFixed(1) + ' 92 L' + pts[0][0].toFixed(1) + ' 92 Z" fill="url(#tlg)"/>' +
+      '<path d="' + line + '" fill="none" stroke="#2bbd68" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  var bands = terms.map(function(t){
+    var a = X(dt(t.startedOn).getTime()), b = X(t.endedOn ? dt(t.endedOn).getTime() + DAY : end);
+    return '<button type="button" class="tl-band" data-term="' + t.id + '" aria-pressed="' + (t.id === selTerm) + '" style="left:' + a + 'px;width:' + Math.max(6, b - a - 2) + 'px" aria-label="' + esc(t.name) + '"></button>';
+  }).join('');
+  var nodes = terms.map(function(t){
+    var a = X(dt(t.startedOn).getTime()), b = X(t.endedOn ? dt(t.endedOn).getTime() + DAY : end);
+    return '<button type="button" class="tl-node' + (t.current ? ' now' : '') + '" data-term="' + t.id + '" aria-pressed="' + (t.id === selTerm) + '" style="left:' + ((a + b) / 2) + 'px">' +
+      '<i></i><b>' + esc(t.name) + '</b><small>' + esc(t.leader || shortMonth(t.startedOn)) + '</small></button>';
+  }).join('');
+  var idx = terms.map(function(t){ return t.id; }).indexOf(selTerm);
+  return '<div class="tl"><div class="tl-scroll" id="tlScroll"><div class="tl-track" style="width:' + W + 'px">' + spark + bands + '<div class="tl-axis"></div>' + nodes + '</div></div></div>' +
+    renderTermCard(terms[idx], idx, terms.length);
+}
+
+function cabinetOf(t){
+  var c = t.cabinet || {};
+  var out = {};
+  Object.keys(c).forEach(function(k){ out[k] = Array.isArray(c[k]) ? c[k] : [c[k]]; });
+  if (t.leader && !out.President && t.branch !== 'monarchy') out.President = [t.leader];
+  return out;
+}
+
+function renderTermCard(t, idx, n){
+  if (!t) return '';
+  var cab = cabinetOf(t);
+  var leadKey = t.branch === 'monarchy' ? 'Emperor' : 'President';
+  var lead = (cab[leadKey] || [])[0] || t.leader;
+  var offices = Object.keys(cab).filter(function(k){ return !(k === leadKey && cab[k][0] === lead); });
+  var order = (data.offices || []);
+  offices.sort(function(a, b){ var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  var g = t.growth;
+  var box = function(label, v, fmt, from, to){
+    if (v == null) return '';
+    var cls = v > 0 ? 'up' : v < 0 ? 'down' : '';
+    return '<div><span class="v ' + cls + '">' + (v > 0 ? '+' : v < 0 ? '−' : '') + (fmt || num)(Math.abs(v)) + '</span><span class="k">' + label + '</span>' +
+      (from != null && to != null ? '<span class="f">' + (fmt || num)(from) + ' → ' + (fmt || num)(to) + '</span>' : '') + '</div>';
+  };
+  var f = t.from || {}, to = t.to || {};
+  return '<div class="tcard">' +
+    '<div class="tcard-head"><div><h3>' + esc(t.name) + '</h3><div class="when">' + esc(fmtDay(t.startedOn)) + ' to ' + esc(t.endedOn ? fmtDay(t.endedOn) : 'now') +
+      (t.party ? ' · ' + esc(t.party) : '') + '</div></div>' +
+      '<div class="right">' + (t.current ? '<span class="tpill now">Current</span>' : '') +
+        '<div class="tl-nav"><button type="button" data-step="-1" aria-label="Earlier term"' + (idx <= 0 ? ' disabled' : '') + '>‹</button>' +
+        '<button type="button" data-step="1" aria-label="Later term"' + (idx >= n - 1 ? ' disabled' : '') + '>›</button></div></div></div>' +
+    '<div class="tgrid"><div>' +
+      (lead ? '<div class="leader"><img src="' + HEAD(lead, 64) + '" alt="" onerror="this.style.visibility=\'hidden\'"><div><span class="k">' + leadKey + '</span><b>' + esc(lead) + '</b></div></div>' : '') +
+      (offices.length ? '<div class="offices">' + offices.map(function(k){
+        return '<div class="off"><img src="' + HEAD(cab[k][0], 26) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span style="min-width:0"><span class="k">' + esc(k) + '</span><span class="p">' + esc(cab[k].join(', ')) + '</span></span></div>';
+      }).join('') + '</div>' : '<p class="term-none">Nobody written down for this term yet.</p>') +
+    '</div><div>' +
+      (g ? '<div class="growth">' + box('towns', g.towns, null, f.towns, to.towns) + box('residents', g.residents, null, f.residents, to.residents) +
+        box('chunks', g.chunks, null, f.chunks, to.chunks) + box('treasury', g.balance, gold, f.balance, to.balance) + '</div>'
+        : '<p class="term-none">No figures for these dates.</p>') +
+    '</div></div>' +
+    (t.note ? '<p class="tnote">' + esc(t.note) + '</p>' : '') +
+    (t.cabinetFrom === 'recorded' ? '<p class="tsrc">Offices from the roles the site saw during this term.</p>' : '') +
+    (data.canManage ? (editing === 'new' ? renderEditor(null) : editing ? renderEditor(t) : '<p style="margin:.9rem 0 0"><button class="btn btn-sm" type="button" id="tEditOpen">Edit this term</button> <button class="btn btn-sm" type="button" id="tAddOpen" style="opacity:.8">Add a term</button></p>') : '') +
+  '</div>';
+}
+
+function renderEditor(t){
+  var cab = t ? cabinetOf(t) : {};
+  var offs = (data.offices || []).filter(function(o){ return ['Council', 'Council Advisors', 'Princes', 'Knights'].indexOf(o) < 0; });
+  Object.keys(cab).forEach(function(k){ if (offs.indexOf(k) < 0) offs.push(k); });
+  var v = function(x){ return esc(x == null ? '' : x); };
+  return '<div class="tedit" data-id="' + (t ? t.id : '') + '">' +
+    '<div class="row"><label>Name<input id="eName" value="' + v(t && t.name) + '" placeholder="September Term"></label>' +
+    '<label>Started<input id="eStart" type="date" value="' + v(t && t.startedOn) + '"></label>' +
+    '<label>Ended<input id="eEnd" type="date" value="' + v(t && t.endedOn) + '"></label>' +
+    '<label>Party<input id="eParty" value="' + v(t && t.party) + '"></label></div>' +
+    '<div class="row">' + offs.map(function(o){
+      return '<label>' + esc(o) + '<input data-office="' + esc(o) + '" value="' + v((cab[o] || []).join(', ')) + '" placeholder="Minecraft name"></label>';
+    }).join('') + '</div>' +
+    '<label>Note<textarea id="eNote" rows="2">' + v(t && t.note) + '</textarea></label>' +
+    '<div class="acts"><button class="btn btn-sm" type="button" id="eSave">Save</button><button class="btn btn-sm" type="button" id="eCancel" style="opacity:.8">Cancel</button><span class="msg" id="eMsg"></span></div></div>';
+}
+
+function wireTimeline(){
+  document.querySelectorAll('[data-term]').forEach(function(el){
+    el.addEventListener('click', function(){ selTerm = Number(el.dataset.term); editing = false; render(); });
+  });
+  document.querySelectorAll('[data-step]').forEach(function(el){
+    el.addEventListener('click', function(){
+      var ids = termsAsc().map(function(t){ return t.id; });
+      var i = ids.indexOf(selTerm) + Number(el.dataset.step);
+      if (i >= 0 && i < ids.length){ selTerm = ids[i]; editing = false; render(); }
+    });
+  });
+  var sc = $('tlScroll'), on = document.querySelector('.tl-node[aria-pressed="true"]');
+  if (sc && on) sc.scrollLeft = Math.max(0, on.offsetLeft - sc.clientWidth / 2);
+  var eo = $('tEditOpen'); if (eo) eo.addEventListener('click', function(){ editing = true; render(); });
+  var ao = $('tAddOpen'); if (ao) ao.addEventListener('click', function(){ editing = 'new'; render(); });
+  var ec = $('eCancel'); if (ec) ec.addEventListener('click', function(){ editing = false; render(); });
+  var es = $('eSave'); if (es) es.addEventListener('click', async function(){
+    var box = es.closest('.tedit'), cab = {};
+    box.querySelectorAll('[data-office]').forEach(function(i){
+      var names = i.value.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+      if (names.length) cab[i.dataset.office] = names;
+    });
+    var body = { name: $('eName').value.trim(), startedOn: $('eStart').value, endedOn: $('eEnd').value,
+      party: $('eParty').value.trim(), note: $('eNote').value.trim(), cabinet: cab,
+      branch: (cab.Emperor && !cab.President) ? 'monarchy' : 'republic',
+      leader: (cab.President || cab.Emperor || [''])[0] };
+    if (box.dataset.id) body.id = Number(box.dataset.id);
+    es.disabled = true;
+    try {
+      await api('/api/admin/terms', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+      editing = false; load();
+    } catch (e){ $('eMsg').textContent = e.message; $('eMsg').className = 'msg err'; es.disabled = false; }
+  });
+}
+
+function render(){
+  var tl = renderTimeline();
   $('body').innerHTML =
     (data.captureError
       ? '<p class="warn">Today could not be recorded: ' + esc(data.captureError) + '</p>' : '') +
+    '<div class="section-head"><h2>Governments</h2><span class="meta">' + data.terms.length + ' terms</span></div>' +
+    tl +
+    '<div class="section-head"><h2>The nation</h2></div>' +
     renderCharts() +
     '<div class="section-head"><h2>Month by month</h2>' +
       '<span class="meta">' + data.monthly.length + ' months recorded</span></div>' +
     renderMonths() +
-    '<div class="section-head"><h2>Terms</h2>' +
-      '<span class="meta">what changed while each was in office</span></div>' +
-    renderTerms() +
-    '<div class="section-head"><h2>Governments</h2>' +
-      '<span class="meta">recorded when the roster changes</span></div>' +
-    renderGovs() + admin;
+    '<div class="section-head"><h2>Every change to the government</h2>' +
+      '<span class="meta">recorded when the roles change</span></div>' +
+    renderGovs();
+  wireTimeline();
 
   // Draw after the markup is in the document, or the canvases have no width.
   SERIES.forEach(function(s){
@@ -356,20 +561,6 @@ function render(){
       openGov = openGov === Number(el.dataset.gov) ? null : Number(el.dataset.gov);
       render();
     });
-  });
-
-  var save = $('saveTerm');
-  if (save) save.addEventListener('click', async function(){
-    var msg = $('termMsg');
-    try {
-      await api('/api/admin/terms', { method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ name: $('tName').value.trim(), leader: $('tLeader').value.trim(),
-          party: $('tParty').value.trim(), startedOn: $('tStart').value.trim(),
-          endedOn: $('tEnd').value.trim() }) });
-      msg.textContent = 'Saved.'; msg.className = 'msg ok';
-      load();
-    } catch (e){ msg.textContent = e.message; msg.className = 'msg err'; }
   });
 }
 

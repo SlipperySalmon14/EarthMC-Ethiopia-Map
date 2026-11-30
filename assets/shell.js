@@ -264,6 +264,7 @@
     { key: 'people', en: 'People', items: [
       ['people.html', 'People', 'Everyone in the nation'],
       ['account.html?view=citizens', 'Citizen register', 'Look someone up'],
+      ['membership.html', 'Membership', 'Roles vs. who is in game'],
       ['government.html', 'Government', 'Offices, regions, seats'],
       ['elections.html', 'Elections', 'Run elections'] ] },
     { key: 'money', en: 'Money', items: [
@@ -429,5 +430,5 @@
     host.appendChild(wrap);
   }
 
-  window.ETH = { ready: ready, line: line, donut: donut, bars: bars, fmt: fmt, PROXY: PROXY, DEPTS: DEPTS, applyLang: applyLang };
+  window.ETH = { ready: ready, line: line, donut: donut, bars: bars, fmt: fmt, PROXY: PROXY, DEPTS: DEPTS, applyLang: applyLang, openTestDialog: openTestDialog, canTest: canTest };
 })();

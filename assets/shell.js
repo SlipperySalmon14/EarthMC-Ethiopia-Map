@@ -281,6 +281,7 @@
       ['growth.html', 'Growth', 'Citizens over time'],
       ['history.html', 'The record', 'Past months and terms'] ] },
     { key: 'site', en: 'Site', items: [
+      ['changes.html', 'Change history', 'See and undo changes'],
       ['admin.html#jobs', 'Scheduled jobs', 'Run updates now'],
       ['admin.html#wording', 'Page wording', 'Edit page text'] ] },
   ];

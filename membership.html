@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Membership · Ethiopia</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ui.css?v=1">
+<link rel="stylesheet" href="assets/ui-b.css?v=1">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+<style>
+.mb-head{ display:flex; align-items:flex-end; gap:1rem; flex-wrap:wrap; margin:1.2rem 0 1.2rem; }
+.mb-head h1{ font-size:clamp(2rem, 4vw, 3rem); letter-spacing:-.03em; line-height:1.05; }
+.mb-head p{ margin:.4rem 0 0; color:var(--text-2); max-width:38rem; }
+.mb-head .right{ margin-left:auto; display:flex; gap:.6rem; align-items:center; }
+.mb-head .when{ color:var(--text-3); font-size:.8rem; }
+.mb-stats{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; margin-bottom:1.2rem; }
+.mb-stat{ background:var(--surface-2); border-radius:8px; padding:.8rem 1rem; text-align:left; border:0; color:inherit; font:inherit; cursor:pointer; }
+.mb-stat:hover{ background:var(--surface-3); }
+.mb-stat[aria-pressed="true"]{ box-shadow:inset 0 0 0 1px var(--gold,#f2c94c); }
+.mb-stat b{ display:block; font-size:1.8rem; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; line-height:1.1; }
+.mb-stat span{ color:var(--text-2); font-size:.84rem; font-weight:600; }
+.mb-stat.warn b{ color:#ff9a9d; }
+.mb-ev{ display:grid; grid-template-columns:5.5rem minmax(0,1fr) auto; gap:.9rem; align-items:center; background:var(--surface-2); border-radius:8px; padding:.6rem .8rem; }
+.mb-ev .t{ color:var(--text-3); font-size:.8rem; font-variant-numeric:tabular-nums; }
+.mb-ev .give{ color:var(--green-hi); font-weight:700; }
+.mb-ev .take{ color:#ff9a9d; font-weight:700; }
+.mb-ev .why{ color:var(--text-3); font-size:.8rem; text-align:right; max-width:18rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mb-search{ font:inherit; font-size:.88rem; color:var(--text); background:var(--surface-2); border:1px solid var(--surface-3); border-radius:999px; padding:.42rem .9rem; width:min(20rem,100%); margin-bottom:.8rem; }
+.mb-list{ display:flex; flex-direction:column; gap:6px; }
+.mb-row{ display:grid; grid-template-columns:40px minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1.4fr) auto; gap:.9rem; align-items:center;
+  background:var(--surface-2); border-radius:8px; padding:.6rem .8rem; }
+.mb-row img{ width:40px; height:40px; border-radius:50%; object-fit:cover; background:var(--surface-3); }
+.mb-row b{ font-weight:600; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mb-row .sub{ display:block; color:var(--text-2); font-size:.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mb-row .where b{ font-weight:600; }
+.mb-row .where.bad b{ color:#ff9a9d; }
+.mb-roles{ display:flex; flex-wrap:wrap; gap:4px; }
+.mb-role{ font-size:.72rem; font-weight:600; padding:.1rem .5rem; border-radius:999px; background:rgba(255,255,255,.06); color:var(--text-2); white-space:nowrap; }
+.mb-role i{ display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:.3rem; vertical-align:.05em; }
+.btn-take{ background:none; color:var(--text); box-shadow:inset 0 0 0 1px #5d6661; }
+.btn-take[data-armed]{ background:var(--red); color:#fff; box-shadow:none; }
+.mb-done{ color:var(--text-3); font-size:.8rem; }
+.mb-empty{ color:var(--text-2); padding:2rem 0; }
+.mb-msg:empty{ display:none; }
+.mb-msg{ margin-bottom:1rem; }
+@media (max-width:860px){
+  .mb-stats{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .mb-ev{ grid-template-columns:4.5rem minmax(0,1fr); }
+  .mb-ev .why{ grid-column:2; text-align:left; }
+  .mb-row{ grid-template-columns:40px minmax(0,1fr) auto; }
+  .mb-row .where{ grid-column:2 / 3; }
+  .mb-row .mb-roles{ grid-column:2 / 4; }
+  .mb-row .act{ grid-row:1; grid-column:3; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+<nav class="nav" id="nav" aria-label="Site"></nav>
+<main class="main" id="main">
+  <div class="top">
+    <span class="crumbs"><a class="back" href="admin.html">Admin</a> · <span>Membership</span></span>
+    <div class="me"><span id="authSlot"></span></div>
+  </div>
+<div class="page">
+
+  <header class="mb-head">
+    <div>
+      <h1>Membership</h1>
+      <p id="lede">People with Ethiopian roles in the Discord, checked against who is in the nation in game.</p>
+    </div>
+    <div class="right" id="headRight" hidden>
+      <span class="when" id="when"></span>
+      <button class="btn btn-outline btn-sm" type="button" id="refresh">Check again</button>
+    </div>
+  </header>
+
+  <div id="msg" class="note mb-msg" role="status"></div>
+
+  <section id="body" hidden>
+    <div class="mb-stats" id="stats"></div>
+    <input class="mb-search" id="q" type="search" placeholder="Search a name or town" aria-label="Search">
+    <div class="mb-list" id="list"></div>
+  </section>
+
+</div>
+</main>
+</div>
+
+<script src="assets/session.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
+<script>
+'use strict';
+
+var API = 'https://earthmc-ethiopia-proxy.ethiopianempire2.workers.dev';
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  });
+};
+async function api(path, opts){
+  var res = await fetch(API + path, Object.assign({ credentials:'include' }, opts || {}));
+  var data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    var err = new Error((data && data.detail) || (data && data.error) || ('HTTP ' + res.status));
+    err.status = res.status; throw err;
+  }
+  return data;
+}
+function say(text, tone){
+  var m = $('msg'); m.textContent = text || '';
+  if (tone) m.setAttribute('data-tone', tone); else m.removeAttribute('data-tone');
+}
+function ago(iso){
+  if (!iso) return '';
+  var d = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
+  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
+}
+function shortDate(iso){ return iso ? new Date(iso).toLocaleDateString(undefined, { day:'numeric', month:'short' }) : ''; }
+
+var data = null, roles = {}, view = 'outside', taken = {};
+var VIEWS = [
+  { key:'outside',  label:'Outside the nation', test:function(p){ return p.state === 'out'; }, warn:true },
+  { key:'gone',     label:'Not on EarthMC',     test:function(p){ return p.state === 'gone'; }, warn:true },
+  { key:'unlinked', label:'No Minecraft name',  test:function(p){ return p.state === 'unlinked'; } },
+  { key:'in',       label:'In the nation',      test:function(p){ return p.state === 'in'; } },
+];
+var events = [];
+
+function renderStats(){
+  var people = data.people || [];
+  $('stats').innerHTML = VIEWS.map(function(v){
+    var n = people.filter(v.test).length;
+    return '<button class="mb-stat' + (v.warn && n ? ' warn' : '') + '" type="button" data-view="' + v.key + '" aria-pressed="' + (view === v.key) + '">' +
+      '<b>' + n + '</b><span>' + esc(v.label) + '</span></button>';
+  }).join('') +
+    '<button class="mb-stat" type="button" data-view="log" aria-pressed="' + (view === 'log') + '"><b>' + events.length +
+    '</b><span>Role log</span></button>';
+}
+
+function renderLog(q){
+  var list = events.filter(function(e){
+    return !q || [e.discord_name, e.account_name, e.mc_name, e.role_name, e.actor_name].some(function(s){ return s && String(s).toLowerCase().indexOf(q) >= 0; });
+  });
+  if (!list.length){ $('list').innerHTML = '<p class="mb-empty">' + (q ? 'Nobody matches.' : 'No roles given or taken yet.') + '</p>'; return; }
+  $('list').innerHTML = list.map(function(e){
+    var who = e.account_name || e.discord_name || 'Someone';
+    var d = new Date(e.at);
+    return '<div class="mb-ev"><span class="t">' + esc(d.toLocaleDateString(undefined, { day:'numeric', month:'short' })) + '<br>' +
+        esc(d.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' })) + '</span>' +
+      '<span><b>' + esc(who) + '</b>' + (e.mc_name ? ' <span style="color:var(--text-2)">(' + esc(e.mc_name) + ')</span>' : '') +
+        '<span class="sub" style="display:block;color:var(--text-2);font-size:.84rem">' +
+        '<span class="' + (e.action === 'take' ? 'take">Lost ' : 'give">Got ') + '</span>' + esc(e.role_name || 'a role') +
+        (e.actor_name ? ' · by ' + esc(e.actor_name) : '') + '</span></span>' +
+      '<span class="why">' + esc(e.reason || '') + '</span></div>';
+  }).join('');
+}
+
+function where(p){
+  if (p.state === 'in') return '<span class="where"><b>' + esc(p.town || 'No town') + '</b><span class="sub">Ethiopia</span></span>';
+  if (p.state === 'gone') return '<span class="where bad"><b>Not on EarthMC</b><span class="sub">' + esc(p.mcName || '') + ' isn\'t a player any more</span></span>';
+  if (p.state === 'unlinked') return '<span class="where"><b>Unknown</b><span class="sub">Never linked a Minecraft name</span></span>';
+  var place = p.whereUnknown ? 'Couldn\'t check' : p.nation ? (p.town ? p.town + ', ' + p.nation : p.nation) : p.town ? p.town + ' (no nation)' : 'No town';
+  var bits = [];
+  if (p.since) bits.push('since ' + shortDate(p.since));
+  if (p.leaves) bits.push('left ' + p.leaves + (p.leaves === 1 ? ' time' : ' times') + ' in 60 days');
+  return '<span class="where bad"><b>' + esc(place) + '</b><span class="sub">' + esc(bits.join(' · ')) + '</span></span>';
+}
+
+function renderList(){
+  var q = $('q').value.trim().toLowerCase();
+  if (view === 'log') return renderLog(q);
+  var v = VIEWS.filter(function(x){ return x.key === view; })[0];
+  var people = (data.people || []).filter(v.test).filter(function(p){
+    return !q || [p.discordName, p.mcName, p.town, p.nation].some(function(s){ return s && String(s).toLowerCase().indexOf(q) >= 0; });
+  });
+  if (view === 'outside' || view === 'gone') people.sort(function(a, b){ return String(a.since || '').localeCompare(String(b.since || '')); });
+  else people.sort(function(a, b){ return String(a.discordName).localeCompare(String(b.discordName)); });
+
+  if (!people.length){
+    $('list').innerHTML = '<p class="mb-empty">' + (q ? 'Nobody matches.' : view === 'outside' ? 'Everyone with a role is in the nation.' : 'Nobody here.') + '</p>';
+    return;
+  }
+  $('list').innerHTML = people.map(function(p){
+    var rs = (p.roles || []).map(function(id){ return roles[id]; }).filter(Boolean)
+      .sort(function(a, b){ return (b.position || 0) - (a.position || 0); });
+    var can = view !== 'in';
+    var act = taken[p.discordId]
+      ? '<span class="mb-done">' + esc(taken[p.discordId]) + '</span>'
+      : can ? '<button class="btn btn-sm btn-take" type="button" data-take="' + esc(p.discordId) + '">Take roles</button>' : '';
+    return '<div class="mb-row">' +
+      '<img src="' + esc(p.avatarUrl || '') + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+      '<span><b>' + esc(p.discordName) + '</b><span class="sub">' + esc(p.mcName || 'No Minecraft name') + '</span></span>' +
+      where(p) +
+      '<span class="mb-roles">' + rs.map(function(r){
+        return '<span class="mb-role"><i style="background:' + esc(r.color || '#888') + '"></i>' + esc(r.name) + '</span>';
+      }).join('') + '</span>' +
+      '<span class="act">' + act + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+function arm(btn, text){
+  if (btn.hasAttribute('data-armed')) return true;
+  document.querySelectorAll('[data-armed]').forEach(function(o){ o.removeAttribute('data-armed'); o.textContent = o.dataset.label; });
+  btn.dataset.label = btn.textContent;
+  btn.setAttribute('data-armed', '');
+  btn.textContent = text;
+  setTimeout(function(){ if (btn.hasAttribute('data-armed')){ btn.removeAttribute('data-armed'); btn.textContent = btn.dataset.label; } }, 5000);
+  return false;
+}
+
+$('list').addEventListener('click', async function(e){
+  var b = e.target.closest('[data-take]');
+  if (!b) return;
+  if (!arm(b, 'Sure? Removes their roles')) return;
+  b.disabled = true;
+  try {
+    var r = await api('/api/admin/membership/take', { method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ discordId: b.dataset.take }) });
+    taken[b.dataset.take] = r.removed && r.removed.length ? 'Removed ' + r.removed.join(', ') : 'Nothing to remove';
+    say('');
+  } catch (err) {
+    say(err.message, 'error');
+    b.disabled = false;
+  }
+  renderList();
+});
+$('stats').addEventListener('click', function(e){
+  var b = e.target.closest('[data-view]'); if (!b) return;
+  view = b.dataset.view; renderStats(); renderList();
+});
+$('q').addEventListener('input', renderList);
+$('refresh').addEventListener('click', function(){
+  $('refresh').disabled = true; $('refresh').textContent = 'Checking…';
+  load(true).finally(function(){ $('refresh').disabled = false; $('refresh').textContent = 'Check again'; });
+});
+
+async function load(fresh){
+  try {
+    var d = await api('/api/admin/membership' + (fresh ? '?refresh=1' : ''));
+    if (!d.watch){ say(d.watchError || 'Something went wrong.', 'error'); return; }
+    data = d.watch; roles = d.roles || {}; events = d.events || [];
+    $('when').textContent = 'Checked ' + ago(data.ranAt) + (ago(data.ranAt) === 'today' ? ' at ' + new Date(data.ranAt).toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' }) : '');
+    $('body').hidden = false; $('headRight').hidden = false;
+    renderStats(); renderList();
+  } catch (err) { say(err.message, 'error'); }
+}
+
+function renderAuth(me){
+  var slot = $('authSlot');
+  if (me && me.signedIn){
+    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="logout">' + esc(me.mcName || me.discordName || 'Signed in') + '</button>';
+    $('logout').addEventListener('click', async function(){
+      try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
+      location.reload();
+    });
+  } else {
+    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
+      encodeURIComponent('/membership.html') + '">Sign in with Discord</a>';
+  }
+}
+
+(async function(){
+  var me = null;
+  try { me = await api('/api/me'); } catch (e) {}
+  renderAuth(me);
+  if (!(me && me.signedIn && me.tier === 'manager')){ $('lede').textContent = 'Only Managers can see this.'; return; }
+  load(false);
+})();
+</script>
+</body>
+</html>

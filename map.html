@@ -2176,6 +2176,76 @@ body.mv2 .gui-hot:hover + .gui-restore{ opacity:1; }
   body.mv2.map-open-mode .nav{ display:none; }
 }
 </style>
+
+<style id="mv21">
+/* ---- nothing on top of anything else ------------------------------------- */
+body.mv2 .globe-card{ top:64px; right:76px; border-radius:14px; background:rgba(16,20,18,.96); border:1px solid rgba(255,255,255,.07);
+  box-shadow:0 14px 40px rgba(0,0,0,.55); font-family:var(--font-body); backdrop-filter:blur(14px); }
+body.mv2 .globe-card .gc-go{ border-radius:999px; font-weight:700; }
+body.mv2 .leaflet-control-attribution{ background:none !important; font:500 .62rem var(--font-body) !important; color:rgba(238,241,239,.4) !important;
+  margin:0 64px 4px 0 !important; padding:0 !important; }
+body.mv2.hist-on .leaflet-control-attribution{ display:none; }
+body.mv2 .coord-readout, body.mv2 .globe-readout{ background:rgba(16,20,18,.9) !important; border:1px solid rgba(255,255,255,.07) !important; color:#eef1ef !important;
+  border-radius:999px !important; font:600 .74rem var(--font-body) !important; letter-spacing:0 !important; padding:.38rem .75rem !important; box-shadow:none !important; }
+body.mv2 .coord-readout *{ color:inherit !important; font:inherit !important; }
+
+/* ---- panels: what each view needs, in the order people use it ----------- */
+body.mv2 #panel-nation-claims{ order:5; }
+body.mv2 #panel-nation-claims:has(#ncList > .empty-hint:only-child){ display:none; }
+body.mv2 #trackHint, body.mv2 #hwRouteHint, body.mv2 #hwByName > .hint{ display:none; }
+body.mv2 .hint, body.mv2 .empty-hint{ font-style:normal; }
+
+/* ---- the timeline bar ----------------------------------------------------- */
+body.mv2 .hist-bar{ left:416px !important; right:64px !important; bottom:16px !important; padding:.7rem 1rem .55rem !important; gap:.35rem 1.1rem !important;
+  border-radius:16px !important; background:rgba(16,20,18,.95) !important; border:1px solid rgba(255,255,255,.07) !important;
+  box-shadow:0 16px 44px rgba(0,0,0,.55) !important; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); font-family:var(--font-body); }
+body.mv2.panel-folded .hist-bar{ left:16px !important; }
+body.mv2 .hist-bar::before, body.mv2 .hist-bar::after{ display:none !important; }
+body.mv2 .hist-ctrl{ gap:.4rem; }
+body.mv2 .hist-play{ width:42px; height:42px; background:#eef1ef !important; box-shadow:none !important; transition:transform .12s ease; }
+body.mv2 .hist-play:hover{ transform:scale(1.06); }
+body.mv2 .hist-play::before{ left:16px; top:13px; border-width:8px 0 8px 13px; border-color:transparent transparent transparent #0b0e0d; }
+body.mv2 .hist-play.playing::before{ left:15px; top:14px; background:#0b0e0d; box-shadow:8px 0 0 #0b0e0d; border:0; }
+body.mv2 .hist-step{ width:30px; height:30px; border-radius:999px; color:#a7b0ab; font:700 1.2rem var(--font-body); }
+body.mv2 .hist-step:hover{ background:rgba(255,255,255,.08); color:#fff; }
+body.mv2 .hist-eyebrow{ display:none !important; }
+body.mv2 .hist-when b{ font:800 1.3rem var(--font-body) !important; letter-spacing:-.02em !important; color:#fff; }
+body.mv2 .hist-source{ font:500 .7rem var(--font-body) !important; color:#717b76 !important; }
+body.mv2 .hist-figs{ gap:.4rem; }
+body.mv2 .hist-figs div{ padding:.3rem .65rem; border-radius:10px; background:rgba(255,255,255,.05); }
+body.mv2 .hist-figs b{ font:800 .95rem var(--font-body) !important; color:#fff; }
+body.mv2 .hist-figs span{ font:600 .66rem var(--font-body); color:#a7b0ab; }
+body.mv2 .hist-figs em{ font-family:var(--font-body) !important; font-weight:700; }
+body.mv2 .hist-figs em.up{ color:#2bbd68; } body.mv2 .hist-figs em.down{ color:#ff8a8d; }
+body.mv2 .hist-opts{ gap:.3rem; }
+body.mv2 .hist-opts button{ border:0 !important; border-radius:999px !important; background:rgba(255,255,255,.07) !important; color:#eef1ef !important;
+  font:700 .76rem var(--font-body) !important; letter-spacing:0 !important; text-transform:none !important; padding:.42rem .8rem !important; }
+body.mv2 .hist-opts button:hover{ background:rgba(255,255,255,.13) !important; color:#fff !important; }
+body.mv2 .hist-opts .hist-video.on{ background:#eef1ef !important; color:#0b0e0d !important; }
+body.mv2 .hist-opts .hist-x{ background:none !important; color:#a7b0ab !important; font-size:1.15rem !important; padding:.2rem .5rem !important; }
+body.mv2 .hist-track{ height:44px; margin:.1rem 0 0; }
+body.mv2 .hist-spark{ top:2px; height:30px; }
+body.mv2 .hist-spark .hs-area{ fill:rgba(31,160,85,.2); }
+body.mv2 .hist-spark .hs-line{ stroke:#2bbd68; stroke-width:1.6; }
+body.mv2 .hist-needle{ background:#fff; box-shadow:0 0 0 3px rgba(43,189,104,.25); height:34px; }
+body.mv2 .hist-needle::after{ left:-5px; top:-5px; width:12px; height:12px; background:#fff; box-shadow:0 0 0 3px #1fa055; }
+body.mv2 .hist-months{ border-top-color:rgba(255,255,255,.08); }
+body.mv2 .hist-months span{ font:600 .66rem var(--font-body) !important; letter-spacing:0 !important; text-transform:none !important; color:#717b76 !important;
+  border-left-color:rgba(255,255,255,.1) !important; }
+body.mv2 .hist-status{ border-radius:999px; background:rgba(16,20,18,.95); font:600 .78rem var(--font-body); color:#eef1ef; padding:.4rem .9rem; }
+body.mv2 .hist-tip{ border-radius:10px; background:rgba(16,20,18,.96); font-family:var(--font-body); }
+body.mv2 .hist-pop-when{ font:600 .72rem var(--font-body) !important; letter-spacing:0 !important; text-transform:none !important; color:#717b76 !important; }
+body.mv2 .hist-pop b{ font:800 1.02rem var(--font-body) !important; }
+body.mv2 .hist-pop-figs strong{ font:800 .9rem var(--font-body) !important; }
+body.mv2 .hist-rec{ border-radius:16px; background:rgba(16,20,18,.97); border:1px solid rgba(255,255,255,.07); font-family:var(--font-body); }
+body.mv2 .hist-rec .hr-go{ border-radius:999px; background:#eef1ef; color:#0b0e0d; font-weight:800; }
+@media (max-width: 820px){
+  body.mv2 .hist-bar{ left:8px !important; right:8px !important; bottom:8px !important; grid-template-columns:auto 1fr !important; padding:.6rem .7rem .5rem !important; }
+  body.mv2 .hist-figs, body.mv2 .hist-source{ display:none !important; }
+  body.mv2 .hist-opts{ grid-row:3 !important; grid-column:1 / -1 !important; overflow-x:auto; scrollbar-width:none; }
+  body.mv2 .hist-opts button{ flex:0 0 auto; }
+}
+</style>
 </head>
 <body class="mv2">
 
@@ -2495,7 +2565,7 @@ body.mv2 .gui-hot:hover + .gui-restore{ opacity:1; }
           <h2>Regions of Ethiopia</h2>
         </div>
         <div class="region-cards" id="ethRegionCards">
-          <p class="empty-hint">No regions defined yet. An admin can draw them from the console.</p>
+          <p class="empty-hint">No regions yet.</p>
         </div>
         <div class="region-detail" id="ethRegionDetail" hidden>
           <h3 id="ethRegionName">—</h3>
@@ -2550,7 +2620,7 @@ body.mv2 .gui-hot:hover + .gui-restore{ opacity:1; }
 
       <section class="panel view-anydata" id="panel-nation-claims">
         <div class="panel-head">
-          <span class="eyebrow">Borders · drawn by hand</span>
+          <span class="eyebrow">Claims</span>
           <h2>Drawn claims</h2>
         </div>
         <div class="nc-list" id="ncList"></div>
@@ -2620,7 +2690,7 @@ body.mv2 .gui-hot:hover + .gui-restore{ opacity:1; }
           <button type="button" class="btn btn-ghost btn-small" id="btnLoadAll">Load every town</button>
           <button type="button" class="btn btn-ghost btn-small" id="btnLoadNationless">Nationless only</button>
         </div>
-        <p class="hint" id="bulkLoadHint">Every town on the server, read from EarthMC’s own map in a few seconds.</p>
+        <p class="hint" id="bulkLoadHint"></p>
         <div class="nlist" id="nationList">
           <div class="nlist-tools">
             <input type="text" id="nationFind" placeholder="Find a nation…" autocomplete="off" spellcheck="false" aria-label="Find a nation in the list">
@@ -2631,7 +2701,7 @@ body.mv2 .gui-hot:hover + .gui-restore{ opacity:1; }
             </div>
           </div>
           <div class="nation-summary" id="nationSummary">
-            <p class="empty-hint">Sync to load tracked nations.</p>
+            <p class="empty-hint">No nations loaded yet.</p>
           </div>
           <button type="button" class="nlist-more" id="nationMore" hidden></button>
         </div>
@@ -7769,8 +7839,8 @@ const HIST_REACHES = [[640, 'Close'], [1280, 'Normal'], [2560, 'Wide']];   // bl
 const HIST_SPEEDS = [2, 4, 8];                                          // days a second on screen
 const HIST_TOWNS_FROM_K = 1 / 24;                                       // screen px per block from which towns are drawn
 const HIST_DOTS_FROM_K = 1 / 72;                                        // ... and town markers
-const HIST_FILL_ALPHA = 0.6;                                            // how strongly the land is tinted, all of it alike
-const HIST_LINE_ALPHA = 0.66;                                           // ... and the borders
+const HIST_FILL_ALPHA = 0.64;                                           // how strongly the land is tinted, all of it alike
+const HIST_LINE_ALPHA = 0.8;                                           // ... and the borders
 const HIST_FINE_FROM_K = 1 / 56;                                        // ... and the finer outlines
 
 const hist = {
@@ -7830,7 +7900,7 @@ function histStyle(rgb){
   const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
   const mix = (a, b, t) => Math.round(a + (b - a) * t);
   const P = [240, 232, 214];
-  const soft = rgb.map((v, i) => mix(v, P[i], lum < 60 ? 0.3 : 0.16));
+  const soft = rgb.map((v, i) => mix(v, P[i], lum < 60 ? 0.26 : 0.08));
   const deep = lum > 200 ? rgb.map(v => Math.round(v * 0.5)) : rgb.map(v => Math.round(v * 0.62));
   return {
     fill: `rgb(${soft.join(',')})`,
@@ -7841,6 +7911,74 @@ function histStyle(rgb){
   };
 }
 const HIST_GREY = [150, 140, 125];
+function histRgbDist(a, b){
+  const r = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
+  return Math.sqrt((2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db);
+}
+function histToHsl(rgb){
+  const [r, g, b] = rgb.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function histFromHsl(h, s, l){
+  h = ((h % 360) + 360) % 360; s = Math.max(0, Math.min(1, s)); l = Math.max(0.12, Math.min(0.85, l));
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return [r, g, b].map(v => Math.round((v + m) * 255));
+}
+const HIST_ALIKE = 70;
+function histSeparated(f){ try { histSeparate(f.nations, f.owner, HIST_W, HIST_H); } catch (_e) { /* keep EarthMC's colours */ } return f; }
+const histShift = new Map();     // nation name -> { from: its own colour, to: the colour it is drawn in }
+function histSeparate(nations, owner, W, H){
+  const n = nations.length;
+  if (n < 2) return;
+  const size = new Uint32Array(n + 1), touch = new Map();
+  const pair = (a, b) => {
+    if (a === b || !a || !b || a > n || b > n) return;
+    const k = a < b ? a * 65536 + b : b * 65536 + a;
+    touch.set(k, (touch.get(k) || 0) + 1);
+  };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const i = y * W + x, o = owner[i];
+    if (!o || o > n) continue;
+    size[o]++;
+    if (x < W - 1) pair(o, owner[i + 1]);
+    if (y < H - 1) pair(o, owner[i + W]);
+  }
+  const nb = new Map();
+  touch.forEach((c, k) => {
+    if (c < 3) return;
+    const a = Math.floor(k / 65536), b = k % 65536;
+    (nb.get(a) || nb.set(a, []).get(a)).push(b);
+    (nb.get(b) || nb.set(b, []).get(b)).push(a);
+  });
+  const ids = [...nb.keys()].sort((a, b) => size[b] - size[a]);
+  const own = (id) => nations[id - 1].rgb;
+  const drawn = new Map();
+  for (const id of ids){
+    const N = nations[id - 1], key = N.rgb.join(',');
+    let rgb = N.rgb;
+    const kept = histShift.get(N.name);
+    if (kept && kept.from === key) rgb = kept.to;
+    const others = nb.get(id).filter(j => drawn.has(j) || size[j] > size[id]).map(j => drawn.get(j) || own(j));
+    const near = (c) => others.reduce((m, o) => Math.min(m, histRgbDist(c, o)), Infinity);
+    if (near(rgb) < HIST_ALIKE){
+      const [h, s, l] = histToHsl(N.rgb);
+      let best = rgb, score = -Infinity;
+      for (const [dh, ds, dl] of [[28, 0, 0], [-28, 0, 0], [0, 0, 0.16], [0, 0, -0.16], [52, 0, 0.06], [-52, 0, -0.06], [16, 0, -0.2], [-16, 0, 0.2], [90, 0, 0], [-90, 0, 0]]){
+        const c = histFromHsl(h + dh, Math.max(s, 0.35) + ds, l + dl);
+        const sc = Math.min(near(c), 150) - histRgbDist(c, N.rgb) * 0.25;
+        if (sc > score){ score = sc; best = c; }
+      }
+      rgb = best;
+      histShift.set(N.name, { from: key, to: rgb });
+    }
+    drawn.set(id, rgb);
+    if (rgb !== N.rgb){ N.rgb = rgb; N.style = histStyle(rgb); }
+  }
+}
 const HIST_GREY_STYLE = histStyle(HIST_GREY);
 
 /* ---- data ---------------------------------------------------------------- */
@@ -8439,11 +8577,11 @@ function histCompute(snap, land, reach, moon){
    borders are one line, not two. Towns appear only close in. */
 function histLineWidths(k){
   return {
-    band: k < 1 / 90 ? 0 : Math.min(9, Math.max(2.5, k * 200)),
+    band: k < 1 / 700 ? 0 : Math.min(9, Math.max(1.6, k * 200)),
     edge: Math.min(1.6, Math.max(0.7, k * 40)),
   };
 }
-function histLayer(ctx, alpha, draw){
+function histLayer(ctx, alpha, draw, shadow){
   const cv = ctx.canvas;
   let Lc = hist.layerCanvas;
   if (!Lc) Lc = hist.layerCanvas = document.createElement('canvas');
@@ -8457,6 +8595,7 @@ function histLayer(ctx, alpha, draw){
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = alpha;
+  if (shadow){ ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = shadow; ctx.shadowOffsetY = shadow * 0.35; }
   ctx.drawImage(Lc, 0, 0);
   ctx.restore();
 }
@@ -8471,15 +8610,15 @@ function histPaintLand(ctx, list, k, towns, quick){
       c.save();
       c.clip(fp, 'evenodd');
       c.strokeStyle = st.band;
-      c.globalAlpha = 0.32; c.lineWidth = band * 2; c.stroke(lp);
-      c.globalAlpha = 0.34; c.lineWidth = band * 0.8; c.stroke(lp);
+      c.globalAlpha = 0.26; c.lineWidth = band * 2.6; c.stroke(lp);
+      c.globalAlpha = 0.42; c.lineWidth = band * 0.9; c.stroke(lp);
       c.restore();
     }
     // A town always sits inside its own nation's colour, all of it.
     if (towns) towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE){ c.fillStyle = st.fill; c.fill(p, 'evenodd'); } });
-  });
+  }, quick ? 0 : Math.max(3, Math.min(10, k * 400)));
   histLayer(ctx, HIST_LINE_ALPHA, (c) => {
-    c.strokeStyle = 'rgb(26,21,15)'; c.lineWidth = edge;
+    c.strokeStyle = 'rgb(14,16,15)'; c.lineWidth = edge * 1.15;
     for (const [, , lp] of list) if (lp) c.stroke(lp);
     if (towns){
       c.globalCompositeOperation = 'destination-out';
@@ -8681,8 +8820,8 @@ function histLabels2D(ctx, f, at, ppb, kc, w, h, scale, capitals){
     if (fs < 9 * scale) continue;
     const text = histNice(n.name).toUpperCase();
     const measure = (size) => {
-      ctx.font = `600 ${size.toFixed(1)}px ${F.font}`;
-      if (spaced) ctx.letterSpacing = (size * 0.18).toFixed(1) + 'px';
+      ctx.font = `800 ${size.toFixed(1)}px ${F.font}`;
+      if (spaced) ctx.letterSpacing = (size * 0.12).toFixed(1) + 'px';
       return ctx.measureText(text).width;
     };
     let tw = measure(fs);
@@ -8691,8 +8830,8 @@ function histLabels2D(ctx, f, at, ppb, kc, w, h, scale, capitals){
     const b = [x - tw / 2 - 4, y - fs * 0.66, x + tw / 2 + 4, y + fs * 0.66];
     if (clash(b)) continue;
     boxes.push(b);
-    ctx.lineWidth = Math.max(2.6, fs * 0.26); ctx.strokeStyle = 'rgba(16,13,10,.58)'; ctx.strokeText(text, x, y);
-    ctx.fillStyle = '#faf4e6'; ctx.fillText(text, x, y);
+    ctx.lineWidth = Math.max(3, fs * 0.3); ctx.strokeStyle = 'rgba(8,10,9,.55)'; ctx.strokeText(text, x, y);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(text, x, y);
   }
   if (spaced) ctx.letterSpacing = '0px';
   // Capitals, once there is room for them.
@@ -8874,7 +9013,7 @@ async function liveBordersUpdate(){
           try { return await histPoolRun({ snap, date: snap.date, reach, moon: null }); }
           catch (err){ if (!histPool.failed) throw err; }
         }
-        return histCompute(snap, await histLand(), reach, null);
+        return histSeparated(histCompute(snap, await histLand(), reach, null));
       };
     } else {
       const index = await histLoadIndex();
@@ -9301,7 +9440,7 @@ function histLedgerRender(){
       (st && st.error ? ` <span style="color:var(--danger-hi)">Some days did not load.</span>` : '');
     else if (st) sc.innerHTML = `Reading day ${fmt(st.done)} of ${fmt(st.total)}…<div class="bar"><i style="width:${(st.done / Math.max(1, st.total) * 100).toFixed(1)}%"></i></div>`;
     else sc.innerHTML = `<button type="button" class="btn btn-ghost btn-small" id="hlScanGo">Read every day</button>
-      <span style="margin-left:.4rem">for each nation's history, its peak and the week's changes (${fmt(hist.index.length)} days, once).</span>`;
+      <span style="margin-left:.4rem;color:var(--muted-dim)">${fmt(hist.index.length)} days</span>`;
     const go = document.getElementById('hlScanGo');
     if (go) go.onclick = () => { histScanAll(); histLedgerRender(); };
   }
@@ -9506,7 +9645,7 @@ function histPoolDone(w, data){
   const job = histPool.waiting.get(data.id);
   if (!job) return;
   histPool.waiting.delete(data.id);
-  if (data.error) job.reject(new Error(data.error)); else job.resolve(data.f);
+  if (data.error) job.reject(new Error(data.error)); else job.resolve(histSeparated(data.f));
 }
 
 /* A day's territory, from the cache, a worker, or (failing those) here. */
@@ -9526,7 +9665,7 @@ function histFrameFor(i, reachI){
     }
     const [snap, land] = await Promise.all([histDay(d.date), histLand()]);
     snap.date = snap.date || d.date;
-    return histCompute(snap, land, reach, moon);
+    return histSeparated(histCompute(snap, land, reach, moon));
   })();
   p.catch(() => { if (hist.frames.get(key) === p) hist.frames.delete(key); });
   hist.frames.set(key, p);
@@ -9899,30 +10038,40 @@ function histRecSpace(ctx, w, h, rPx){
    brass line along the bottom for how far through the period it is. */
 function histRecCard(ctx, w, h, day, stats, t){
   const s = Math.min(w, h) / 1080, F = histFonts(), fmt = CoordUtils.fmt;
-  const x = 54 * s, y = h - 60 * s;
+  const x = 56 * s, y = h - 64 * s;
   ctx.save();
-  const g = ctx.createLinearGradient(0, h - 300 * s, 0, h);
-  g.addColorStop(0, 'rgba(8,7,6,0)'); g.addColorStop(0.55, 'rgba(8,7,6,.38)'); g.addColorStop(1, 'rgba(8,7,6,.7)');
-  ctx.fillStyle = g; ctx.fillRect(0, h - 300 * s, w, 300 * s);
+  const g = ctx.createLinearGradient(0, h - 320 * s, 0, h);
+  g.addColorStop(0, 'rgba(6,8,7,0)'); g.addColorStop(0.5, 'rgba(6,8,7,.42)'); g.addColorStop(1, 'rgba(6,8,7,.78)');
+  ctx.fillStyle = g; ctx.fillRect(0, h - 320 * s, w, 320 * s);
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-  const spaced = 'letterSpacing' in ctx;
-  ctx.fillStyle = '#edb912';
-  ctx.font = `600 ${15 * s}px ${F.mono}`;
-  if (spaced) ctx.letterSpacing = (15 * s * 0.3).toFixed(1) + 'px';
-  ctx.fillText('TERRA NOSTRA', x, y - 104 * s);
-  if (spaced) ctx.letterSpacing = '0px';
-  ctx.fillStyle = '#faf4e6';
-  ctx.font = `600 ${68 * s}px ${F.font}`;
-  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 14 * s;
-  ctx.fillText(histDateText(day.date), x - 3 * s, y - 34 * s);
+  // flag stripe and the world's name
+  const fw = 30 * s, fh = 5 * s, fy = y - 128 * s;
+  [['#078930', 0], ['#fcdd09', 1], ['#da121a', 2]].forEach(([c, i]) => { ctx.fillStyle = c; ctx.fillRect(x, fy + i * fh, fw, fh); });
+  ctx.fillStyle = 'rgba(238,241,239,.72)';
+  ctx.font = `700 ${17 * s}px ${F.body}`;
+  ctx.fillText('Terra Nostra', x + fw + 12 * s, fy + fh * 2.6);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 ${76 * s}px ${F.font}`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = (-1.5 * s).toFixed(1) + 'px';
+  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 18 * s;
+  ctx.fillText(histDateText(day.date), x - 3 * s, y - 38 * s);
   ctx.shadowBlur = 0;
-  ctx.font = `500 ${18 * s}px ${F.mono}`;
-  ctx.fillStyle = 'rgba(250,244,230,.84)';
-  ctx.fillText(`${fmt(stats.towns)} towns   ${fmt(stats.nations)} nations   ${fmt(stats.residents)} people`, x, y);
-  ctx.textAlign = 'right'; ctx.font = `500 ${13 * s}px ${F.mono}`; ctx.fillStyle = 'rgba(250,244,230,.42)';
-  ctx.fillText('EARTHMC · ETHIOPIA MAP', w - 44 * s, y);
-  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(0, h - 5 * s, w, 5 * s);
-  ctx.fillStyle = '#edb912'; ctx.fillRect(0, h - 5 * s, w * Math.max(0, Math.min(1, t)), 5 * s);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  let fx = x;
+  for (const [v, k] of [[stats.towns, 'towns'], [stats.nations, 'nations'], [stats.residents, 'people']]){
+    ctx.font = `800 ${24 * s}px ${F.body}`; ctx.fillStyle = '#ffffff';
+    const tv = fmt(v); ctx.fillText(tv, fx, y);
+    const vw = ctx.measureText(tv).width;
+    ctx.font = `600 ${17 * s}px ${F.body}`; ctx.fillStyle = 'rgba(238,241,239,.6)';
+    ctx.fillText(k, fx + vw + 7 * s, y);
+    fx += vw + ctx.measureText(k).width + 34 * s;
+  }
+  ctx.textAlign = 'right'; ctx.font = `600 ${15 * s}px ${F.body}`; ctx.fillStyle = 'rgba(238,241,239,.45)';
+  ctx.fillText('EarthMC · Ethiopia map', w - 48 * s, y);
+  const p = Math.max(0, Math.min(1, t));
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(0, h - 6 * s, w, 6 * s);
+  ctx.fillStyle = '#1fa055'; ctx.fillRect(0, h - 6 * s, w * p, 6 * s);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.max(0, w * p - 4 * s), h - 6 * s, 4 * s, 6 * s);
   ctx.restore();
 }
 
@@ -12870,8 +13019,8 @@ function renderNationSummary(towns){
     // the second is the normal starting state for Global, since Ethiopia is
     // deliberately excluded here until someone tracks it.
     p.textContent = (state.towns && state.towns.length)
-      ? 'No nations here yet. Track one above, or load every town.'
-      : 'Sync to load tracked nations.';
+      ? 'No nations here yet.'
+      : 'No nations loaded yet.';
     host.appendChild(p);
     return;
   }
@@ -14833,7 +14982,7 @@ function renderEthRegions(){
   if (!regions.length){
     const p = document.createElement('p');
     p.className = 'empty-hint';
-    p.textContent = 'No regions defined yet. An admin can draw them from the console.';
+    p.textContent = 'No regions yet.';
     host.appendChild(p);
     if (dom.ethRegionDetail) dom.ethRegionDetail.hidden = true;
     return;
@@ -15253,19 +15402,19 @@ function renderWorldControls(){
   if (!dom.bulkLoadHint) return;
 
   const detailNote = worldCache.detailing && worldCache.detailTotal
-    ? ` · bank and flags loading ${Math.round(worldCache.detailDone / worldCache.detailTotal * 100)}%` : '';
+    ? ` · details ${Math.round(worldCache.detailDone / worldCache.detailTotal * 100)}%` : '';
   if (worldCache.inFlight){
     dom.bulkLoadHint.textContent = worldCache.detailing
-      ? `Reading every town from the API${detailNote.replace(' · bank and flags loading', ' —')}…`
-      : 'Reading every town from EarthMC’s map…';
+      ? `Loading towns${detailNote.replace(' · details', ',')}…`
+      : 'Loading towns…';
   } else if (worldCache.fetchedAt){
     const mins = Math.floor((Date.now() - worldCache.fetchedAt) / 60000);
     const shown = worldTownsForView().length;
     dom.bulkLoadHint.textContent = worldCache.enabled
-      ? `${CoordUtils.fmt(shown)} towns · refreshed ${mins < 1 ? 'just now' : mins + 'm ago'}${detailNote}`
-      : `Every town is cached (${CoordUtils.fmt(worldCache.towns.length)}) · click to show`;
+      ? `${CoordUtils.fmt(shown)} towns · ${mins < 1 ? 'just now' : mins + 'm ago'}${detailNote}`
+      : '';
   } else {
-    dom.bulkLoadHint.textContent = 'Every town on the server, read from EarthMC’s own map in a few seconds. Refreshes every 15 minutes.';
+    dom.bulkLoadHint.textContent = '';
   }
 }
 
@@ -15741,7 +15890,7 @@ function renderNationClaimPanel(){
     if (!groups.length){
       const p = document.createElement('p');
       p.className = 'empty-hint';
-      p.textContent = 'No nation claims drawn yet. An admin can add them from the console.';
+      p.textContent = 'No claims yet.';
       dom.ncList.appendChild(p);
     }
     groups.forEach(([nation, claims]) => {
@@ -17275,15 +17424,15 @@ function irlPopupHtml(c){
   const eth = focus ? r.by.find(([n]) => n === focus) : true;
   const allLoaded = worldCache.enabled && worldCache.towns.length;
   return `<div class="mc-popup irl-pop"><h4>${escapeHtml(c.name)}</h4>
-    <p class="irl-sum">${escapeHtml(c.continent || '')} · <b>${fmtPct(pct(r.claimed))}</b> of its land is claimed · about ${CoordUtils.fmt(r.area)} chunks in all</p>
-    ${r.tiny ? '<p class="irl-note">Too small for the share to mean much — a few chunks either way changes it a lot.</p>' : ''}
+    <p class="irl-sum">${escapeHtml(c.continent || '')} · <b>${fmtPct(pct(r.claimed))}</b> claimed · ${CoordUtils.fmt(r.area)} chunks</p>
+    ${r.tiny ? '<p class="irl-note">Small country, so the share swings a lot.</p>' : ''}
     ${r.by.slice(0, 7).map(([n, v]) => `<div class="irl-row${focus && n === focus ? ' eth' : ''}"><span>${escapeHtml(n)}</span>
       <i style="width:${Math.max(2, Math.min(100, v / Math.max(1, r.by[0][1]) * 100))}%"></i><b>${fmtPct(pct(v))}</b></div>`).join('')}
     ${r.by.length > 7 ? `<p class="irl-note">and ${r.by.length - 7} more</p>` : ''}
     ${eth ? '' : `<p class="irl-note">${escapeHtml(focus)} holds none of it.</p>`}
     ${allLoaded ? '' : (viewerIsPerk()
-      ? '<p class="irl-note">Only the towns loaded so far are counted. Load every town for the whole server.</p>'
-      : '<p class="irl-note">Only the towns loaded so far are counted. Switch on every town (Global view, or the Planning tab) for the whole server.</p>')}
+      ? '<p class="irl-note">Counts loaded towns only.</p>'
+      : '<p class="irl-note">Counts loaded towns only.</p>')}
   </div>`;
 }
 

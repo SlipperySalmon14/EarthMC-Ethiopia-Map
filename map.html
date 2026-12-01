@@ -7837,10 +7837,10 @@ const HIST_NATIONLESS = 65535;
 const HIST_WILD = 65534;                                                // unclaimed land, when outlines are traced
 const HIST_REACHES = [[640, 'Close'], [1280, 'Normal'], [2560, 'Wide']];   // blocks a nation's land spreads from its towns
 const HIST_SPEEDS = [2, 4, 8];                                          // days a second on screen
-const HIST_TOWNS_FROM_K = 1 / 24;                                       // screen px per block from which towns are drawn
+const HIST_TOWNS_FROM_K = 1 / 6;                                        // screen px per block from which towns are drawn
 const HIST_DOTS_FROM_K = 1 / 72;                                        // ... and town markers
 const HIST_FILL_ALPHA = 0.64;                                           // how strongly the land is tinted, all of it alike
-const HIST_LINE_ALPHA = 0.8;                                           // ... and the borders
+const HIST_LINE_ALPHA = 0.7;                                           // ... and the borders
 const HIST_FINE_FROM_K = 1 / 56;                                        // ... and the finer outlines
 
 const hist = {
@@ -8606,19 +8606,19 @@ function histPaintLand(ctx, list, k, towns, quick){
   histLayer(ctx, HIST_FILL_ALPHA, (c) => {
     for (const [st, fp] of list){ c.fillStyle = st.fill; c.fill(fp, 'evenodd'); }
     if (band) for (const [st, fp, lp, size] of list){
-      if (!lp || size < 14) continue;
+      if (!lp || size < 60) continue;
       c.save();
       c.clip(fp, 'evenodd');
       c.strokeStyle = st.band;
-      c.globalAlpha = 0.26; c.lineWidth = band * 2.6; c.stroke(lp);
-      c.globalAlpha = 0.42; c.lineWidth = band * 0.9; c.stroke(lp);
+      c.globalAlpha = 0.2; c.lineWidth = band * 2; c.stroke(lp);
+      c.globalAlpha = 0.3; c.lineWidth = band * 0.8; c.stroke(lp);
       c.restore();
     }
     // A town always sits inside its own nation's colour, all of it.
     if (towns) towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE){ c.fillStyle = st.fill; c.fill(p, 'evenodd'); } });
-  }, quick ? 0 : Math.max(3, Math.min(10, k * 400)));
+  });
   histLayer(ctx, HIST_LINE_ALPHA, (c) => {
-    c.strokeStyle = 'rgb(14,16,15)'; c.lineWidth = edge * 1.15;
+    c.strokeStyle = 'rgb(14,16,15)'; c.lineWidth = edge;
     for (const [, , lp] of list) if (lp) c.stroke(lp);
     if (towns){
       c.globalCompositeOperation = 'destination-out';

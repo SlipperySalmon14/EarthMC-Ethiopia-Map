@@ -2245,6 +2245,18 @@ body.mv2 .hist-rec .hr-go{ border-radius:999px; background:#eef1ef; color:#0b0e0
   body.mv2 .hist-opts{ grid-row:3 !important; grid-column:1 / -1 !important; overflow-x:auto; scrollbar-width:none; }
   body.mv2 .hist-opts button{ flex:0 0 auto; }
 }
+
+/* nations on that day */
+body.mv2 .hl-figs{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
+body.mv2 .hl-figs div{ background:rgba(255,255,255,.05); border:0; border-radius:12px; padding:.6rem .75rem; }
+body.mv2 .hl-figs b{ font:800 1.25rem var(--font-body); letter-spacing:-.02em; color:#fff; }
+body.mv2 .hl-figs span{ font:600 .72rem var(--font-body); color:#a7b0ab; }
+body.mv2 .hl-figs div:last-child{ background:rgba(31,160,85,.14); }
+body.mv2 .hl-figs div:last-child b{ color:#2bbd68; }
+body.mv2 .ncard-figs .lead b{ color:#2bbd68; }
+body.mv2 .ncard-figs .side{ opacity:.7; }
+body.mv2 .nl-row .nl-num{ font-family:var(--font-body); font-weight:800; }
+body.mv2 .nl-row .nl-num span{ font-weight:500; }
 </style>
 </head>
 <body class="mv2">
@@ -2605,9 +2617,9 @@ body.mv2 .hist-rec .hr-go{ border-radius:999px; background:#eef1ef; color:#0b0e0
           <div class="nlist-tools">
             <input type="text" id="hlFind" placeholder="Find a nation…" autocomplete="off" spellcheck="false" aria-label="Find a nation on this day">
             <div class="nlist-sort" role="group" aria-label="Order nations by">
-              <button type="button" data-hsort="towns" aria-pressed="true">Towns</button>
+              <button type="button" data-hsort="chunks" aria-pressed="true">Chunks</button>
+              <button type="button" data-hsort="towns" aria-pressed="false">Towns</button>
               <button type="button" data-hsort="people" aria-pressed="false">People</button>
-              <button type="button" data-hsort="land" aria-pressed="false">Land</button>
               <button type="button" data-hsort="peak" aria-pressed="false" title="Ranked by their biggest day">Peak</button>
             </div>
           </div>
@@ -3039,7 +3051,7 @@ const COLORS = {
 // previously threw a ReferenceError (temporal dead zone) that would have
 // broken page load entirely. Caught and fixed by checking declaration
 // order, not assumed.
-let showClaims = true;
+let showClaims = false;
 /* Declared FIRST, before anything reads it.
  *
  * It has drifted down the file twice now and each move broke boot with
@@ -3065,14 +3077,14 @@ const IS_SMALL_SCREEN = window.matchMedia('(max-width: 820px)').matches;
  * prettiest layer and the only expendable one, so it is the one that goes.
  * The Map layers box turns it back on for anyone who wants to risk it. */
 let showTerrain = !IS_SMALL_SCREEN;
-let showTowns = true;   // same reasoning — town markers get their own independent toggle
+let showTowns = false;  // same reasoning — town markers get their own independent toggle
 let showDim = false;    // translucent mask over terrain, off by default so the map reads normally
 // Recolours towns by how long since their most recent resident login, rather
 // than by nation. Thresholds are in ACTIVITY_COLORS below.
 let colorByActivity = false;
-let showRegions = true;      // region polygons layer (Ethiopia view only)
-let showHighways = true;     // ice highway lines + stations
-let showNationClaims = true; // admin-drawn nation border areas
+let showRegions = false;     // region polygons layer (Ethiopia view only)
+let showHighways = false;    // ice highway lines + stations
+let showNationClaims = false; // admin-drawn nation border areas
 let showCounties = false;    // counties inside each region — their own view, off until asked for
 
 /* State for the real-world borders and the counties, declared up here with
@@ -8312,7 +8324,7 @@ function histScratch(){
   if (!hist.scratch){
     const N = HIST_W * HIST_H;
     hist.scratch = { g: new Float32Array(N), sy: new Int32Array(N), q: new Int32Array(N), seen: new Uint8Array(N),
-      dist: new Uint16Array(N), v: new Int32Array(HIST_W), z: new Float64Array(HIST_W + 1) };
+      dist: new Uint16Array(N), v: new Int32Array(HIST_W), z: new Float64Array(HIST_W + 1), rr: new Float32Array(N) };
   }
   return hist.scratch;
 }
@@ -8339,8 +8351,7 @@ function histCompute(snap, land, reach, moon){
   /* A cell (4 by 4 chunks) that towns of different nations share goes to
      whichever has more of its chunks, not to whichever came first. */
   const cnt = new Uint8Array(N), contest = new Map();
-  for (const t of (snap.towns || [])){
-    const [name, ni, cap, res] = t;
+  const pre = (snap.towns || []).map((t) => {
     let runs = t[5];
     if (moon && Array.isArray(runs)){
       let inside = 0, all = 0;
@@ -8351,6 +8362,36 @@ function histCompute(snap, land, reach, moon){
         runs = keep;
       }
     }
+    let n = 0, sx = 0, sz = 0;
+    if (Array.isArray(runs)) for (let k = 0; k + 2 < runs.length; k += 3){ const len = runs[k + 2]; n += len; sx += (runs[k + 1] + len / 2) * len; sz += (runs[k] + 0.5) * len; }
+    return { t, runs, n, x: n ? sx / n : 0, z: n ? sz / n : 0, ni: t[1] >= 0 && t[1] < nations.length ? t[1] : -1, rel: 0 };
+  });
+  /* How far round itself a town's nation holds land, as a share of the full
+     reach: its own size, plus a step for each town of the same nation near it
+     (small towns count for less). A lone town keeps a ring about its own
+     width; a dense core of towns fills in up to the full reach. */
+  {
+    const rc = reach / 16, cellC = rc * 1.5, byNat = new Map();
+    for (const p of pre) if (p.ni >= 0 && p.n){ let l = byNat.get(p.ni); if (!l) byNat.set(p.ni, l = []); l.push(p); }
+    const key = (a, b) => a * 100003 + b;
+    byNat.forEach((list) => {
+      const grid = new Map();
+      for (const p of list){ const k = key(Math.floor(p.x / cellC), Math.floor(p.z / cellC)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(p); }
+      for (const p of list){
+        const gx = Math.floor(p.x / cellC), gz = Math.floor(p.z / cellC);
+        let nb = 0;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){
+          const l = grid.get(key(gx + a, gz + b));
+          if (l) for (const q of l) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= cellC) nb += Math.min(1, Math.sqrt(q.n / 40));
+        }
+        p.rel = Math.max(0.05, Math.min(1, (Math.sqrt(p.n) * 1.4 + nb * 6) / rc));
+      }
+    });
+  }
+  const rr = S.rr; rr.fill(0);
+  for (const p of pre){
+    const t = p.t, runs = p.runs, rel = p.rel;
+    const [name, ni, cap, res] = t;
     const nat = ni >= 0 && ni < nations.length ? nations[ni] : null;
     const id = nat ? nat.id : HIST_NATIONLESS;
     let n = 0, sx = 0, sz = 0;
@@ -8368,6 +8409,7 @@ function histCompute(snap, land, reach, moon){
           const i = row * W + c;
           const a = Math.max(ca, cx0 + c * step), b = Math.min(ca + len, cx0 + (c + 1) * step), here = b - a;
           if (here <= 0) continue;
+          if (rel > rr[i]) rr[i] = rel;
           if (!claimed[i]){ owner[i] = id; cnt[i] = here; claimed[i] = 1; continue; }
           if (owner[i] === id && !contest.has(i)){ cnt[i] += here; continue; }
           let m = contest.get(i);
@@ -8452,17 +8494,19 @@ function histCompute(snap, land, reach, moon){
         const i = row + q;
         if (free[i] ? owner[i] !== HIST_NATIONLESS : (owner[i] || !land[i])) continue;   // taken, or sea
         const p = v[j];
-        take(i, (q - p) * (q - p) + g[row + p], owner[sy[row + p] * W + p]);
+        take(i, (q - p) * (q - p) + g[row + p], owner[sy[row + p] * W + p], sy[row + p] * W + p);
       }
     }
   };
   const sites = new Uint8Array(N);
-  let anyFull = false, anySmall = false;
-  for (let i = 0; i < N; i++) if (claimed[i] && !free[i]){ sites[i] = 1; if (full[owner[i]]) anyFull = true; else anySmall = true; }
-  edt(sites, (i, d, o) => { if (d <= reachOf[o]) owner[i] = o; });
-  if (anyFull && anySmall){
-    for (let i = 0; i < N; i++) if (sites[i] && !full[owner[i]]) sites[i] = 0;
-    edt(sites, (i, d, o) => { if (d <= R2) owner[i] = o; });
+  let anyStrong = false, anyWeak = false;
+  for (let i = 0; i < N; i++) if (claimed[i] && !free[i]){ sites[i] = 1; if (rr[i] >= 0.5) anyStrong = true; else anyWeak = true; }
+  const within = (d, si) => { const r = R * rr[si]; return d <= r * r; };
+  edt(sites, (i, d, o, si) => { if (within(d, si)) owner[i] = o; });
+  // Ground nearest a small town but past its ring goes to a strong core that reaches it.
+  if (anyStrong && anyWeak){
+    for (let i = 0; i < N; i++) if (sites[i] && rr[i] < 0.5) sites[i] = 0;
+    edt(sites, (i, d, o, si) => { if (within(d, si)) owner[i] = o; });
   }
 
   // 3. Only what joins up with the nation's own towns over its own land.
@@ -8544,7 +8588,7 @@ function histCompute(snap, land, reach, moon){
     const cx = i % W, cz = (i - cx) / W;
     n.label = { x: HIST_X0 + (cx + 0.5) * HIST_CELL, z: HIST_Z0 + (cz + 0.5) * HIST_CELL, r: best[n.id] / 3 * HIST_CELL };
   });
-  const order = nations.filter(n => n.label).sort((p, q) => q.cells - p.cells);
+  const order = nations.filter(n => n.label).sort((p, q) => q.chunks - p.chunks || q.cells - p.cells);
   order.forEach((n, k) => { n.rank = k + 1; });
 
   // 5. Outlines: a finer set for close up and a lighter one for far out.
@@ -9227,7 +9271,7 @@ function histPaint(fade){
    ranked by towns, people or land, the picked one's figures for the day, and
    — once every day has been read — its whole history and its peak. Picking a
    nation lights it on the map, the same as in the live list. */
-const histLedger = { sort: 'towns', query: '', open: false, timer: 0, series: null, scan: null, metric: 'towns' };
+const histLedger = { sort: 'chunks', query: '', open: false, timer: 0, series: null, scan: null, metric: 'towns' };
 
 function histLedgerSoon(){
   if (histLedger.timer) return;
@@ -9320,11 +9364,10 @@ function histLedgerRender(){
   const figs = document.getElementById('hlFigs');
   if (figs){
     const delta = (arr) => { if (!S || di < 0 || wk < 0) return ''; const d = arr[di] - arr[wk]; return d ? ` <em class="${d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${fmt(d)}</em>` : ''; };
-    const land = f.nations.reduce((a, n) => a + n.cells, 0) * 16;
     figs.innerHTML = `<div><b>${fmt(f.stats.towns)}</b><span>towns${delta(S ? S.totals.towns : null)}</span></div>
       <div><b>${fmt(f.stats.nations)}</b><span>nations${delta(S ? S.totals.nations : null)}</span></div>
       <div><b>${fmt(f.stats.residents)}</b><span>people${delta(S ? S.totals.people : null)}</span></div>
-      <div title="Chunks inside nations' borders that day"><b>${fmt(land)}</b><span>land, chunks</span></div>`;
+      <div><b>${fmt(f.stats.chunks)}</b><span>claimed chunks</span></div>`;
   }
 
   // The ranking.
@@ -9344,7 +9387,7 @@ function histLedgerRender(){
       all.push({ n: null, name, towns: 0, people: 0, land: 0, chunks: 0, peak: e.towns[e.peakTowns], peakAt: e.peakTowns, gone: true, dw: null });
     });
   }
-  const key = { towns: 'towns', people: 'people', land: 'land', peak: 'peak' }[sort] || 'towns';
+  const key = { chunks: 'chunks', towns: 'towns', people: 'people', peak: 'peak' }[sort] || 'chunks';
   all.sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name));
   all.forEach((e, i) => { e.rank = i + 1; });
   const q = histLedger.query.trim().toLowerCase().replace(/\s+/g, '_');
@@ -9363,9 +9406,9 @@ function histLedgerRender(){
     row.className = 'nl-row' + (act === e.name ? ' is-active' : '');
     row.tabIndex = 0; row.setAttribute('role', 'button');
     const colour = e.n ? histRgb(e.n) : nationColors(e.name).fill;
-    const big = sort === 'people' ? e.people : sort === 'land' ? e.land : sort === 'peak' ? e.peak : e.towns;
+    const big = sort === 'people' ? e.people : sort === 'chunks' ? e.chunks : sort === 'peak' ? e.peak : e.towns;
     const small = sort === 'people' ? fmt(e.towns) + ' towns'
-      : sort === 'land' ? fmt(e.towns) + ' towns'
+      : sort === 'chunks' ? fmt(e.towns) + ' towns · ' + fmt(e.people) + ' people'
       : sort === 'peak' ? (e.peakAt >= 0 ? histDateText(S.dates[e.peakAt]) : '') + (e.gone ? ' · gone' : '')
       : fmt(e.people) + ' people';
     const dw = sort === 'towns' && e.dw ? `<em class="hl-delta${e.dw < 0 ? ' down' : ''}">${e.dw > 0 ? '+' : ''}${fmt(e.dw)}</em>` : '';
@@ -9374,7 +9417,7 @@ function histLedgerRender(){
         <div class="nl-bar"><i style="width:${Math.max(1.5, Math.min(100, big / maxV * 100)).toFixed(1)}%;background:${escapeHtml(colour)}"></i></div></div>
       <div class="nl-num">${fmt(big)}<span>${escapeHtml(small)}</span></div><span></span>`;
     const go = () => {
-      if (e.gone && e.peakAt >= 0){ histGo(e.peakAt); setNationFocus(e.name, { keepAlone: true }); return; }
+      if ((e.gone || sort === 'peak') && e.peakAt >= 0){ histShowcase(e.peakAt, e.name); return; }
       setNationFocus(nationFocus.name === e.name ? null : e.name, { keepAlone: true });
     };
     row.addEventListener('click', go);
@@ -9409,13 +9452,13 @@ function histLedgerRender(){
           <button type="button" class="btn btn-ghost btn-small${nationFocus.alone ? ' on' : ''}" data-hl="alone" aria-pressed="${nationFocus.alone}">Show alone</button>
           <button type="button" class="btn btn-ghost btn-small" data-hl="zoom">Zoom to</button>
         </div>
-        <p class="ncard-lead"><span>${n ? `#${all.filter(x => !x.gone).sort((a, b) => b.towns - a.towns).findIndex(x => x.name === name) + 1} by towns on ${escapeHtml(histDateText(f.date))}` +
+        <p class="ncard-lead"><span>${n ? `#${all.filter(x => !x.gone).sort((a, b) => b.chunks - a.chunks).findIndex(x => x.name === name) + 1} by claimed chunks on ${escapeHtml(histDateText(f.date))}` +
           (n.capital ? ` · capital ${escapeHtml(histNice(n.capital.name))}` : '') : `Not on the map on ${escapeHtml(histDateText(f.date))}`}</span></p>
         <div class="ncard-figs">
+          <div class="lead"><b>${fmt(n ? n.chunks : 0)}</b><span>claimed chunks</span></div>
           <div><b>${fmt(n ? n.towns : 0)}</b><span>towns</span></div>
           <div><b>${fmt(n ? n.residents : 0)}</b><span>residents</span></div>
-          <div><b>${fmt(n ? n.chunks : 0)}</b><span>claimed chunks</span></div>
-          <div><b>${fmt(n ? n.cells * 16 : 0)}</b><span>land, chunks</span></div>
+          <div class="side"><b>${fmt(n ? n.cells * 16 : 0)}</b><span>land around it</span></div>
         </div>
         ${vals ? `<div class="hl-seg" role="group" aria-label="Chart">
             ${['towns', 'people', 'chunks'].map(m => `<button type="button" data-hlm="${m}" aria-pressed="${m === metric}">${m === 'people' ? 'People' : m === 'chunks' ? 'Chunks' : 'Towns'}</button>`).join('')}</div>
@@ -9447,6 +9490,18 @@ function histLedgerRender(){
 }
 
 /* Fit the view to a nation's land on the day shown. */
+/* Go to a day, pick the nation and fly to it once that day is drawn. */
+function histShowcase(i, name){
+  histGo(i);
+  setNationFocus(name, { keepAlone: true });
+  const want = hist.index[i] && hist.index[i].date, t0 = Date.now();
+  const wait = () => {
+    if (!hist.on) return;
+    if (hist.frame && hist.frame.date === want){ histZoomTo(name); return; }
+    if (Date.now() - t0 < 15000) setTimeout(wait, 150);
+  };
+  wait();
+}
 function histZoomTo(name){
   const f = hist.frame;
   if (!f) return;

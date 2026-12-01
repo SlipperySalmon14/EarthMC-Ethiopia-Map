@@ -110,9 +110,11 @@
     nav.appendChild(box1);
 
     var box2 = el('div', { class: 'nav-box grow' });
-    box2.appendChild(el('div', { class: 'nav-label' }, [el('span', { 'data-en': 'Your departments', 'data-am': 'የእርስዎ መሥሪያ ቤቶች', text: 'Your departments' })]));
     var mine = (me && Array.isArray(me.departments)) ? me.departments : [];
-    if (!mine.length) {
+    /* Departments are a citizen matter: visitors and visa holders see nothing about them. */
+    var deptsShown = mine.length || atLeast(tier, 'citizen');
+    if (deptsShown) box2.appendChild(el('div', { class: 'nav-label' }, [el('span', { 'data-en': 'Your departments', 'data-am': 'የእርስዎ መሥሪያ ቤቶች', text: 'Your departments' })]));
+    if (!mine.length && deptsShown) {
       box2.appendChild(el('p', { class: 'nav-empty', 'data-en': me && me.signedIn ? 'You are not in a department.' : 'Sign in to see your departments.', 'data-am': me && me.signedIn ? 'በመሥሪያ ቤት ውስጥ የሉም።' : 'መሥሪያ ቤቶችዎን ለማየት ይግቡ።', text: '' }));
     }
     mine.forEach(function (d) {
@@ -129,6 +131,11 @@
     var lg = el('div', { class: 'lang', role: 'group', 'aria-label': 'Language' }, [el('button', { type: 'button', 'data-set-lang': 'en', text: 'English' }), el('button', { type: 'button', 'data-set-lang': 'am', text: 'አማርኛ' })]);
     lg.addEventListener('click', function (e) { var b = e.target.closest('[data-set-lang]'); if (b) applyLang(b.getAttribute('data-set-lang')); });
     foot.appendChild(lg);
+    /* Preview only: switch between look A and look B. */
+    var cur = root.getAttribute('data-look') || 'a';
+    var lk = el('div', { class: 'lang look', role: 'group', 'aria-label': 'Preview look' }, [el('button', { type: 'button', 'data-look-set': 'a', text: 'Look A', 'aria-pressed': String(cur === 'a') }), el('button', { type: 'button', 'data-look-set': 'b', text: 'Look B', 'aria-pressed': String(cur === 'b') })]);
+    lk.addEventListener('click', function (e) { var b = e.target.closest('[data-look-set]'); if (!b) return; var v = b.getAttribute('data-look-set'); root.setAttribute('data-look', v); try { localStorage.setItem('ethiopia-look', v); } catch (x) {} lk.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); });
+    foot.appendChild(lk);
     if (false && canTest(me)) {
       var tb = el('button', { type: 'button', class: 'test-open', text: me.testMode ? 'Change test roles' : 'Test as another role' });
       tb.addEventListener('click', openTestDialog);
@@ -367,7 +374,7 @@
       var t = s('text', { class: 'ax', x: L - 8, y: y(g) + 4, 'text-anchor': 'end' }); t.textContent = g >= 10000 ? Math.round(g / 1000) + 'k' : fmt(g); svg.appendChild(t);
     }
     var every = Math.max(1, Math.ceil(n / 6));
-    labels.forEach(function (lb, i) { if (i % every && i !== n - 1) return; var t = s('text', { class: 'ax', x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' }); t.textContent = lb; svg.appendChild(t); });
+    labels.forEach(function (lb, i) { if (i % every && i !== n - 1) return; if (i !== n - 1 && n - 1 - i < every) return; var t = s('text', { class: 'ax', x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' }); t.textContent = lb; svg.appendChild(t); });
     series.forEach(function (sr) {
       var d = '', a = '';
       sr.values.forEach(function (v, i) { if (v == null) return; d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); });

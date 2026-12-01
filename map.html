@@ -2255,8 +2255,19 @@ body.mv2 .hl-figs div:last-child{ background:rgba(31,160,85,.14); }
 body.mv2 .hl-figs div:last-child b{ color:#2bbd68; }
 body.mv2 .ncard-figs .lead b{ color:#2bbd68; }
 body.mv2 .ncard-figs .side{ opacity:.7; }
+body.mv2 .nlist-tools:has(#hlFind){ flex-wrap:wrap; gap:6px; }
+body.mv2 #hlFind{ flex:1 1 100%; min-width:0; }
+body.mv2 .hl-best{ margin-left:auto; }
 body.mv2 .nl-row .nl-num{ font-family:var(--font-body); font-weight:800; }
 body.mv2 .nl-row .nl-num span{ font-weight:500; }
+</style>
+<style id="vt">
+@view-transition { navigation: auto; }
+::view-transition-old(root){ animation: vt-out .16s ease both; }
+::view-transition-new(root){ animation: vt-in .32s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes vt-out{ to{ opacity:0; } }
+@keyframes vt-in{ from{ opacity:0; transform:scale(1.012); } }
+@media (prefers-reduced-motion: reduce){ @view-transition { navigation: none; } }
 </style>
 </head>
 <body class="mv2">
@@ -2620,7 +2631,11 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
               <button type="button" data-hsort="chunks" aria-pressed="true">Chunks</button>
               <button type="button" data-hsort="towns" aria-pressed="false">Towns</button>
               <button type="button" data-hsort="people" aria-pressed="false">People</button>
-              <button type="button" data-hsort="peak" aria-pressed="false" title="Ranked by their biggest day">Peak</button>
+              <button type="button" data-hsort="land" aria-pressed="false">Land</button>
+            </div>
+            <div class="nlist-sort hl-best" role="group" aria-label="Which day">
+              <button type="button" data-hbest="0" aria-pressed="true">That day</button>
+              <button type="button" data-hbest="1" aria-pressed="false">Best day</button>
             </div>
           </div>
           <div class="nation-summary" id="hlList"></div>
@@ -7917,12 +7932,21 @@ function histStyle(rgb){
   return {
     fill: `rgb(${soft.join(',')})`,
     band: `rgb(${deep.join(',')})`,
-    town: `rgba(${rgb.join(',')},.3)`,
+    town: `rgba(${histBright(rgb).join(',')},.5)`,
     townEdge: `rgb(${rgb.join(',')})`,
     solid: `rgb(${rgb.join(',')})`,
   };
 }
 const HIST_GREY = [150, 140, 125];
+/* A fill bright enough to read over terrain: very dark colours are lifted,
+   toward the town's outline colour when it has a lighter one. */
+function histBright(rgb, toward){
+  const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+  if (lum >= 85) return rgb;
+  const t = toward && (0.299 * toward[0] + 0.587 * toward[1] + 0.114 * toward[2]) > lum + 40 ? toward : [235, 235, 235];
+  const k = Math.min(0.55, (85 - lum) / 130);
+  return rgb.map((v, i) => Math.round(v + (t[i] - v) * k));
+}
 function histRgbDist(a, b){
   const r = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
   return Math.sqrt((2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db);
@@ -8719,7 +8743,7 @@ function histTownEdges(c, list, towns, edge){
    keeps one colour per nation, not per town, so earlier days borrow each
    town's colours from today. */
 function histTownLook(f, s){
-  const own = typeof MAP_TOWN_COLORS !== 'undefined' ? MAP_TOWN_COLORS.get(s.name) : null;
+  const own = null;
   if (own){
     const nat = s.id === HIST_NATIONLESS ? null : ((f.nations[s.id - 1] || {}).name || null);
     if ((own.nation || null) === nat){
@@ -8727,7 +8751,7 @@ function histTownLook(f, s){
       let l = histTownLook.memo.get(key);
       if (!l){
         const rgb = histHex(own.fill) || HIST_GREY;
-        l = { key, fill: `rgba(${rgb.join(',')},.3)`, edge: own.outline || own.fill, solid: own.fill };
+        l = { key, fill: `rgba(${histBright(rgb, histHex(own.outline)).join(',')},.5)`, edge: own.outline || own.fill, solid: own.fill };
         histTownLook.memo.set(key, l);
       }
       return l;
@@ -8741,7 +8765,7 @@ histTownLook.memo = new Map();
 function histPaintTowns(ctx, looks, k){
   if (!showClaims || !looks) return;
   ctx.lineJoin = 'miter';
-  ctx.lineWidth = k >= 1 ? 1.6 : k >= 1 / 6 ? 1.2 : 0.9;
+  ctx.lineWidth = k >= 1 ? 2 : k >= 1 / 6 ? 1.6 : 1.2;
   looks.forEach((l) => {
     ctx.fillStyle = l.fill; ctx.fill(l.path, 'evenodd');
     ctx.strokeStyle = l.edge; ctx.stroke(l.path);
@@ -9271,7 +9295,7 @@ function histPaint(fade){
    ranked by towns, people or land, the picked one's figures for the day, and
    — once every day has been read — its whole history and its peak. Picking a
    nation lights it on the map, the same as in the live list. */
-const histLedger = { sort: 'chunks', query: '', open: false, timer: 0, series: null, scan: null, metric: 'towns' };
+const histLedger = { sort: 'chunks', best: false, query: '', open: false, timer: 0, series: null, scan: null, metric: 'chunks' };
 
 function histLedgerSoon(){
   if (histLedger.timer) return;
@@ -9291,25 +9315,14 @@ async function histScanAll(){
   const moon = await moonBox().catch(() => null);
   const inMoon = (cz, ca, len) => { const x = (ca + len / 2) * 16, z = cz * 16 + 8; return x >= moon.x0 && x < moon.x1 && z >= moon.z0 && z < moon.z1; };
   const read = async (i) => {
-    const r = await fetch(`${histBase()}/history/${days[i].date}.json.gz`);
-    if (!r.ok) throw new Error(`${histDateText(days[i].date)} did not load (HTTP ${r.status})`);
-    const snap = await histUnpack(await r.arrayBuffer());
-    const names = (snap.nations || []).map(x => x[0]);
-    const seen = new Set();
-    for (const t of (snap.towns || [])){
-      const ni = t[1], runs = t[5];
-      let all = 0, up = 0;
-      if (Array.isArray(runs)) for (let k = 0; k + 2 < runs.length; k += 3){ all += runs[k + 2]; if (moon && inMoon(runs[k], runs[k + 1], runs[k + 2])) up += runs[k + 2]; }
-      if (moon && all && up * 2 >= all) continue;             // a moon town
-      totals.towns[i]++; totals.people[i] += t[3] || 0;
-      const name = ni >= 0 && ni < names.length ? names[ni] : null;
-      if (!name) continue;
-      let e = by.get(name);
-      if (!e) by.set(name, e = { towns: new Int32Array(D), people: new Int32Array(D), chunks: new Int32Array(D) });
-      e.towns[i]++; e.people[i] += t[3] || 0; e.chunks[i] += all - up;
-      seen.add(name);
+    const f = await histFrameFor(i, hist.reachI);
+    totals.towns[i] = f.stats.towns; totals.people[i] = f.stats.residents; totals.nations[i] = f.stats.nations;
+    for (const n of f.nations){
+      if (!n.towns) continue;
+      let e = by.get(n.name);
+      if (!e) by.set(n.name, e = { towns: new Int32Array(D), people: new Int32Array(D), chunks: new Int32Array(D), land: new Int32Array(D) });
+      e.towns[i] = n.towns; e.people[i] = n.residents; e.chunks[i] = n.chunks; e.land[i] = n.cells * 16;
     }
-    totals.nations[i] = seen.size;
   };
   let next = 0;
   const worker = async () => {
@@ -9322,11 +9335,11 @@ async function histScanAll(){
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   if (histLedger.scan !== scan) return;
-  /* Each nation's best day, by towns and by people. */
+  /* Each nation's best day by each measure. */
   by.forEach(e => {
-    let bt = 0, bp = 0;
-    for (let i = 1; i < D; i++){ if (e.towns[i] > e.towns[bt]) bt = i; if (e.people[i] > e.people[bp]) bp = i; }
-    e.peakTowns = bt; e.peakPeople = bp;
+    e.peak = {};
+    for (const m of ['chunks', 'towns', 'people', 'land']){ let b = 0; for (let i = 1; i < D; i++) if (e[m][i] > e[m][b]) b = i; e.peak[m] = b; }
+    e.peakTowns = e.peak.towns; e.peakPeople = e.peak.people;
   });
   histLedger.series = { dates: days.map(d => d.date), by, totals };
   histLedgerSoon();
@@ -9375,19 +9388,21 @@ function histLedgerRender(){
   let all = f.nations.filter(n => n.towns > 0).map(n => {
     const e = S ? S.by.get(n.name) : null;
     return { n, name: n.name, towns: n.towns, people: n.residents, land: n.cells * 16, chunks: n.chunks,
-      peak: e ? e.towns[e.peakTowns] : n.towns, peakAt: e ? e.peakTowns : -1,
+      ser: e, peakAt: -1, peakV: 0,
       dw: e && di >= 0 && wk >= 0 ? e.towns[di] - e.towns[wk] : null };
   });
+  const best = histLedger.best && !!S;
   /* Ranked by peak, the list also holds nations gone by this day: their best
      day is still part of the story. */
-  if (sort === 'peak' && S){
+  if (best){
     const here = new Set(all.map(e => e.name));
     S.by.forEach((e, name) => {
       if (here.has(name)) return;
-      all.push({ n: null, name, towns: 0, people: 0, land: 0, chunks: 0, peak: e.towns[e.peakTowns], peakAt: e.peakTowns, gone: true, dw: null });
+      all.push({ n: null, name, towns: 0, people: 0, land: 0, chunks: 0, ser: e, gone: true, dw: null });
     });
+    all.forEach(e => { if (e.ser){ e.peakAt = e.ser.peak[sort]; e.peakV = e.ser[sort][e.peakAt]; } else { e.peakAt = -1; e.peakV = e[sort]; } });
   }
-  const key = { chunks: 'chunks', towns: 'towns', people: 'people', peak: 'peak' }[sort] || 'chunks';
+  const key = best ? 'peakV' : ({ chunks: 'chunks', towns: 'towns', people: 'people', land: 'land' }[sort] || 'chunks');
   all.sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name));
   all.forEach((e, i) => { e.rank = i + 1; });
   const q = histLedger.query.trim().toLowerCase().replace(/\s+/g, '_');
@@ -9406,18 +9421,19 @@ function histLedgerRender(){
     row.className = 'nl-row' + (act === e.name ? ' is-active' : '');
     row.tabIndex = 0; row.setAttribute('role', 'button');
     const colour = e.n ? histRgb(e.n) : nationColors(e.name).fill;
-    const big = sort === 'people' ? e.people : sort === 'chunks' ? e.chunks : sort === 'peak' ? e.peak : e.towns;
-    const small = sort === 'people' ? fmt(e.towns) + ' towns'
+    const big = e[key];
+    const small = best ? (e.peakAt >= 0 ? histDateText(S.dates[e.peakAt]) : '') + (e.gone ? ' · gone' : '')
+      : sort === 'people' ? fmt(e.towns) + ' towns'
       : sort === 'chunks' ? fmt(e.towns) + ' towns · ' + fmt(e.people) + ' people'
-      : sort === 'peak' ? (e.peakAt >= 0 ? histDateText(S.dates[e.peakAt]) : '') + (e.gone ? ' · gone' : '')
+      : sort === 'land' ? fmt(e.chunks) + ' claimed'
       : fmt(e.people) + ' people';
-    const dw = sort === 'towns' && e.dw ? `<em class="hl-delta${e.dw < 0 ? ' down' : ''}">${e.dw > 0 ? '+' : ''}${fmt(e.dw)}</em>` : '';
+    const dw = !best && sort === 'towns' && e.dw ? `<em class="hl-delta${e.dw < 0 ? ' down' : ''}">${e.dw > 0 ? '+' : ''}${fmt(e.dw)}</em>` : '';
     row.innerHTML = `<span class="nl-rank">${e.rank}</span>
       <div><div class="nl-name"><i class="nl-sw" style="background:${escapeHtml(colour)}"></i><span>${escapeHtml(histNice(e.name))}</span>${dw}</div>
         <div class="nl-bar"><i style="width:${Math.max(1.5, Math.min(100, big / maxV * 100)).toFixed(1)}%;background:${escapeHtml(colour)}"></i></div></div>
       <div class="nl-num">${fmt(big)}<span>${escapeHtml(small)}</span></div><span></span>`;
     const go = () => {
-      if ((e.gone || sort === 'peak') && e.peakAt >= 0){ histShowcase(e.peakAt, e.name); return; }
+      if ((e.gone || best) && e.peakAt >= 0){ histShowcase(e.peakAt, e.name); return; }
       setNationFocus(nationFocus.name === e.name ? null : e.name, { keepAlone: true });
     };
     row.addEventListener('click', go);
@@ -9431,6 +9447,7 @@ function histLedgerRender(){
     more.textContent = histLedger.open ? 'Show the top ten only' : `Show all ${fmt(all.length)} nations`;
   }
   document.querySelectorAll('[data-hsort]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hsort === sort)));
+  document.querySelectorAll('[data-hbest]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.hbest === '1') === histLedger.best)));
 
   // The picked nation on this day.
   const card = document.getElementById('hlCard');
@@ -9443,7 +9460,7 @@ function histLedgerRender(){
       const ser = S ? S.by.get(name) : null;
       const metric = histLedger.metric;
       const vals = ser ? ser[metric] : null;
-      const peakI = vals ? (metric === 'towns' ? ser.peakTowns : metric === 'people' ? ser.peakPeople : (() => { let b = 0; for (let i = 1; i < vals.length; i++) if (vals[i] > vals[b]) b = i; return b; })()) : -1;
+      const peakI = vals ? ser.peak[metric] : -1;
       const first = vals ? vals.findIndex(v => v > 0) : -1;
       const colour = n ? histRgb(n) : nationColors(name).fill;
       card.innerHTML = `<div class="ncard-head">
@@ -9461,9 +9478,9 @@ function histLedgerRender(){
           <div class="side"><b>${fmt(n ? n.cells * 16 : 0)}</b><span>land around it</span></div>
         </div>
         ${vals ? `<div class="hl-seg" role="group" aria-label="Chart">
-            ${['towns', 'people', 'chunks'].map(m => `<button type="button" data-hlm="${m}" aria-pressed="${m === metric}">${m === 'people' ? 'People' : m === 'chunks' ? 'Chunks' : 'Towns'}</button>`).join('')}</div>
+            ${['chunks', 'towns', 'people', 'land'].map(m => `<button type="button" data-hlm="${m}" aria-pressed="${m === metric}">${{ chunks: 'Chunks', towns: 'Towns', people: 'People', land: 'Land' }[m]}</button>`).join('')}</div>
           <div class="hl-chart">${histChartSvg(vals, di, colour)}
-          <div class="hl-chart-k"><span>Peak <b>${fmt(vals[peakI])}</b> on <button type="button" class="hl-go" data-hlday="${peakI}">${escapeHtml(histDateText(S.dates[peakI]))}</button></span>
+          <div class="hl-chart-k"><span>Best day <b>${fmt(vals[peakI])}</b> on <button type="button" class="hl-go" data-hlday="${peakI}">${escapeHtml(histDateText(S.dates[peakI]))}</button></span>
             ${first > 0 ? `<span>first seen ${escapeHtml(histDateText(S.dates[first]))}</span>` : ''}</div></div>`
           : `<p class="hint" style="margin-top:.5rem">Its whole history and its biggest day show once every day has been read.</p>`}`;
       card.hidden = false;
@@ -9479,7 +9496,7 @@ function histLedgerRender(){
   const sc = document.getElementById('hlScan');
   if (sc){
     const st = histLedger.scan;
-    if (S) sc.innerHTML = `Every day read: ${fmt(S.dates.length)} days, ${fmt(S.by.size)} nations. Rank by <b>Peak</b> for the biggest ever.` +
+    if (S) sc.innerHTML = `All ${fmt(S.dates.length)} days read.` +
       (st && st.error ? ` <span style="color:var(--danger-hi)">Some days did not load.</span>` : '');
     else if (st) sc.innerHTML = `Reading day ${fmt(st.done)} of ${fmt(st.total)}…<div class="bar"><i style="width:${(st.done / Math.max(1, st.total) * 100).toFixed(1)}%"></i></div>`;
     else sc.innerHTML = `<button type="button" class="btn btn-ghost btn-small" id="hlScanGo">Read every day</button>
@@ -9542,7 +9559,12 @@ function histZoomTo(name){
   if (find) find.addEventListener('input', () => { histLedger.query = find.value; histLedgerRender(); });
   document.querySelectorAll('[data-hsort]').forEach(b => b.addEventListener('click', () => {
     histLedger.sort = b.dataset.hsort;
-    if (histLedger.sort === 'peak' && !histLedger.series) histScanAll();
+    histLedger.metric = b.dataset.hsort;
+    histLedgerRender();
+  }));
+  document.querySelectorAll('[data-hbest]').forEach(b => b.addEventListener('click', () => {
+    histLedger.best = b.dataset.hbest === '1';
+    if (histLedger.best && !histLedger.series) histScanAll();
     histLedgerRender();
   }));
   const more = document.getElementById('hlMore');
@@ -9629,7 +9651,7 @@ function histWorkerSource(){
   const consts = { HIST_CELL, HIST_X0, HIST_Z0, HIST_W, HIST_H, HIST_NATIONLESS, HIST_WILD, HIST_GREY,
     HIST_DX, HIST_DY, HIST_RX, HIST_RY, HIST_LX, HIST_LY, HIST_SX, HIST_SY };
   const fns = [histCompute, histScratch, histTrace, histDP, histChaikin, histChaikinClosed, histArea, histReverse,
-    histSmooth, histToBlocks, histRingObj, histStyle, histHex, cleanHex, stableColorFor, histUnpack, histDateText];
+    histSmooth, histToBlocks, histRingObj, histStyle, histBright, histHex, cleanHex, stableColorFor, histUnpack, histDateText];
   return `'use strict';
 const CONFIG = { NATION_PALETTE: ${JSON.stringify(CONFIG.NATION_PALETTE)} };
 const hist = { scratch: null };
@@ -11167,6 +11189,27 @@ function nationStatsFor(name){
 // Pinning is what actually stops it: a generated colour may be replaced by the
 // real one, but a real one is never recomputed or downgraded.
 const MAP_NATION_COLORS = new Map();   // nation (lower case) -> { fill, outline }, from EarthMC's map file (see smAdopt)
+const mapNationMemo = { size: -1, by: new Map() };
+function mapNationColour(nation){
+  if (!nation) return null;
+  if (mapNationMemo.size !== MAP_TOWN_COLORS.size){
+    const count = new Map();
+    MAP_TOWN_COLORS.forEach((c) => {
+      if (!c.nation) return;
+      const k = c.nation + '\u0000' + c.fill + '\u0000' + c.outline;
+      count.set(k, (count.get(k) || 0) + 1);
+    });
+    const best = new Map();
+    count.forEach((n, k) => {
+      const [na, fill, outline] = k.split('\u0000');
+      const b = best.get(na);
+      if (!b || n > b.n) best.set(na, { n, fill, outline });
+    });
+    mapNationMemo.by = new Map([...best].map(([na, b]) => [na, { fill: b.fill, outline: b.outline }]));
+    mapNationMemo.size = MAP_TOWN_COLORS.size;
+  }
+  return mapNationMemo.by.get(nation) || null;
+}
 const MAP_TOWN_COLORS = new Map();     // town name -> { fill, outline }: exactly what EarthMC's map paints it
 const nationColorCache = new Map();
 const nationColorIsReal = new Set();
@@ -11268,9 +11311,7 @@ function townColors(town){
   if (colorByActivity) return activityColors(town);
   /* Exactly what EarthMC's map paints this town, when its map file is loaded
      and the town is still in the nation the map knew it in. */
-  const own = MAP_TOWN_COLORS.get(town.name);
-  if (own && own.nation === (town.nationName || null)) return own;
-  return nationColors(town.nationName);
+  return mapNationColour(town.nationName) || nationColors(town.nationName);
 }
 
 /* ---- colour diagnostic ----
@@ -11516,7 +11557,7 @@ function renderNationClaims(allTowns){
            simply lost to it — the colours were technically correct and
            practically unreadable. */
         color: outline, weight: 2.4, opacity: 1,
-        fillColor: color, fillOpacity: 0.30, fillRule: 'evenodd',
+        fillColor: color, fillOpacity: 0.45, fillRule: 'evenodd',
         interactive,
         // Same reasoning as town markers above — this is live derived data,
         // never an admin-editable "region", and must stay inert to Geoman's

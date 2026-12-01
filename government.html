@@ -398,43 +398,75 @@ function renderCrown(offices){
  * in the admin panel reshapes the drawing without touching this code.
  * ═════════════════════════════════════════════════════════════════════════ */
 var chamberView = 'region';
+var chamberIntro = true;
 var chamberSeats = [];
 var regionColour = {};
-var REGION_PALETTE = ['#5b8def', '#e0894a', '#4fb286', '#c46aa8', '#9a86e0', '#d1a93f',
-  '#4fb3c4', '#d0654f', '#8bb04f', '#b08463', '#6f7fd6', '#c9837a'];
+var REGION_PALETTE = ['#3fb67a', '#e8b931', '#e2553f', '#4f8fe8', '#b778e0', '#2fb8b0',
+  '#ef8a3c', '#d76b9e', '#8fbf4a', '#6c7ce0', '#c49a6c', '#9aa3b5'];
+/* A region keeps its map colour unless another region already looks like it.
+   Several regions share near-identical shades on the map, which made every
+   seat the same purple, so the lookalikes take the next clear colour instead. */
+function hexRgb(h){
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(h || '').trim());
+  if (!m) return null;
+  var n = parseInt(m[1], 16);
+  return [n >> 16 & 255, n >> 8 & 255, n & 255];
+}
+function colourGap(a, b){
+  var rm = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
+  return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
+}
+function distinctColours(names, wanted){
+  var out = {}, taken = [], k = 0;
+  var clear = function(rgb){ return taken.every(function(t){ return colourGap(t, rgb) > 150; }); };
+  names.forEach(function(n){
+    var rgb = hexRgb(wanted[n]);
+    if (!rgb || !clear(rgb)){
+      var pick = null;
+      for (var i = 0; i < REGION_PALETTE.length && !pick; i++){
+        var c = REGION_PALETTE[(k + i) % REGION_PALETTE.length];
+        if (clear(hexRgb(c))){ pick = c; k = (k + i + 1) % REGION_PALETTE.length; }
+      }
+      wanted[n] = pick || REGION_PALETTE[k++ % REGION_PALETTE.length];
+      rgb = hexRgb(wanted[n]);
+    }
+    out[n] = wanted[n]; taken.push(rgb);
+  });
+  return out;
+}
 var baseRegion = function(r){ return String(r || '').replace(' (unconfirmed)', ''); };
 function colourOf(region){ return regionColour[baseRegion(region)] || '#7d7466'; }
 
-function rowsFor(count){
-  if (count <= 12) return 1;
-  if (count <= 30) return 2;
-  if (count <= 70) return 3;
-  if (count <= 140) return 4;
-  return 5;
-}
-
-/* Seats spread across rows in proportion to each row's arc length, so the
-   spacing between neighbours stays even, and ordered by ANGLE around the arc
-   so a region's seats sit together across both rows. */
-function seatLayout(count, opts){
-  var rows = opts.rows, rInner = opts.rInner, rOuter = opts.rOuter, cx = opts.cx, cy = opts.cy;
-  var radii = [];
-  for (var r = 0; r < rows; r++) radii.push(rows === 1 ? rOuter : rInner + (rOuter - rInner) * (r / (rows - 1)));
-  var total = radii.reduce(function(a, b){ return a + b; }, 0);
-  var perRow = radii.map(function(rad){ return Math.max(1, Math.round(count * rad / total)); });
-  var sum = perRow.reduce(function(a, b){ return a + b; }, 0);
-  perRow[rows - 1] += count - sum;
-  if (perRow[rows - 1] < 1) perRow[rows - 1] = 1;
-  var out = [];
-  for (var ri = 0; ri < rows; ri++){
-    var n = perRow[ri], rad = radii[ri];
-    for (var i = 0; i < n; i++){
-      var t = n === 1 ? 0.5 : (i + 0.5) / n;
-      var ang = Math.PI - t * Math.PI;
-      out.push({ x: cx + Math.cos(ang) * rad, y: cy - Math.sin(ang) * rad, ang: ang, r: rad });
-    }
+/* The classic hemicycle: rows evenly spaced, and the number of rows chosen
+   so the gap between neighbours along a row matches the gap between rows.
+   Seats go to each row in proportion to its length, then are ordered by
+   angle so a region's seats sit together as one wedge through every row. */
+function seatLayout(count, R){
+  var inner = Math.max(118, R * 0.44), best = null;
+  for (var k = 1; k <= 9; k++){
+    var radii = [];
+    for (var r = 0; r < k; r++) radii.push(k === 1 ? R : inner + (R - inner) * r / (k - 1));
+    var along = radii.reduce(function(a, b){ return a + b; }, 0) * Math.PI / count;
+    var across = k === 1 ? Infinity : (R - inner) / (k - 1);
+    var score = k === 1 ? (count <= 9 ? 0 : Infinity) : Math.abs(Math.log(along / across));
+    if (!best || score < best.score) best = { score: score, radii: radii, step: Math.min(along, across) };
   }
-  return out.sort(function(a, b){ return b.ang - a.ang || a.r - b.r; });
+  var radii = best.radii, total = radii.reduce(function(a, b){ return a + b; }, 0);
+  var perRow = radii.map(function(rad){ return Math.max(1, Math.round(count * rad / total)); });
+  var diff = count - perRow.reduce(function(a, b){ return a + b; }, 0);
+  for (var j = radii.length - 1; diff !== 0; j = (j - 1 + radii.length) % radii.length){
+    if (diff > 0){ perRow[j]++; diff--; } else if (perRow[j] > 1){ perRow[j]--; diff++; }
+  }
+  var out = [];
+  radii.forEach(function(rad, ri){
+    var n = perRow[ri];
+    for (var i = 0; i < n; i++){
+      var ang = Math.PI - (n === 1 ? 0.5 : i / (n - 1)) * Math.PI;
+      out.push({ x: Math.cos(ang) * rad, y: -Math.sin(ang) * rad, ang: ang, r: rad });
+    }
+  });
+  out.sort(function(a, b){ return b.ang - a.ang || a.r - b.r; });
+  return { pts: out, inner: radii[0], step: best.step };
 }
 
 /* One seat per element, vacancies included: an empty seat is a seat, and the
@@ -475,29 +507,6 @@ function partiesInHouse(seats){
   return out;
 }
 
-/* Region names around the arc, each tied to its seats by a short leader.
-   Labels on each side are pushed apart until they no longer touch, and the
-   drawing's box is measured from where they end up, so nothing is cut off at
-   the top or the sides however many regions there are. */
-function placeLabels(groups, cx, cy, R){
-  var L = [], Rt = [], C = [];
-  groups.forEach(function(g){
-    var c = Math.cos(g.mid), s = Math.sin(g.mid);
-    var lab = { g: g, x: cx + c * R, y: cy - s * R };
-    if (c < -0.18) { lab.anchor = 'end'; L.push(lab); }
-    else if (c > 0.18) { lab.anchor = 'start'; Rt.push(lab); }
-    else { lab.anchor = 'middle'; lab.y -= 6; C.push(lab); }
-  });
-  var spread = function(list){
-    list.sort(function(a, b){ return a.y - b.y; });
-    for (var i = 1; i < list.length; i++) if (list[i].y - list[i - 1].y < 17) list[i].y = list[i - 1].y + 17;
-  };
-  spread(L); spread(Rt);
-  C.sort(function(a, b){ return a.x - b.x; });
-  for (var k = 1; k < C.length; k++) if (C[k].x - C[k - 1].x < 96) C[k].x = C[k - 1].x + 96;
-  return L.concat(Rt, C);
-}
-
 function renderChamber(){
   var host = $('chamber');
   if (!host) return;
@@ -505,16 +514,10 @@ function renderChamber(){
 
   var seats = chamberSeats;
   var count = seats.length;
-  var rows = rowsFor(count);
   var rOuter = 250;
-  var rInner = rows === 1 ? rOuter : rOuter - rows * 42;
-  var pts = seatLayout(count, { rows: rows, rInner: rInner, rOuter: rOuter, cx: 0, cy: 0 });
-  var minGap = Infinity;
-  for (var i = 1; i < pts.length; i++){
-    var d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
-    if (d > 0 && d < minGap) minGap = d;
-  }
-  var rad = Math.max(6, Math.min(17, (minGap || 30) * 0.43));
+  var lay = seatLayout(count, rOuter), pts = lay.pts;
+  var rInner = lay.inner;
+  var rad = Math.max(5, Math.min(22, lay.step * 0.36));
   /* On a phone the drawing shrinks to under half size, so region names would
      be too small to read. They are left out there (the key below names every
      region) and the words in the well are set larger to survive the shrink. */
@@ -554,28 +557,26 @@ function renderChamber(){
 
   // The majority line: the one thing a hemicycle exists to show.
   var majAng = Math.PI - (majority / Math.max(1, count)) * Math.PI;
-  var p1 = { x: Math.cos(majAng) * (rInner - rad - 8), y: -Math.sin(majAng) * (rInner - rad - 8) };
-  var p2 = { x: Math.cos(majAng) * (rOuter + rad + 6), y: -Math.sin(majAng) * (rOuter + rad + 6) };
-  parts.push('<line x1="' + p1.x.toFixed(1) + '" y1="' + p1.y.toFixed(1) + '" x2="' + p2.x.toFixed(1) + '" y2="' + p2.y.toFixed(1) + '" stroke="rgba(245,241,232,.4)" stroke-width="1.2" stroke-dasharray="3 4"/>');
-  var lr = rInner - rad - 24;
-  parts.push('<text class="maj" style="font-size:' + (10 * big) + 'px" x="' + (Math.cos(majAng) * lr).toFixed(1) + '" y="' + (-Math.sin(majAng) * lr).toFixed(1) + '" text-anchor="middle" dominant-baseline="middle">' + majority + ' to pass</text>');
+  var tick = function(r){ return (Math.cos(majAng) * r).toFixed(1) + ' ' + (-Math.sin(majAng) * r).toFixed(1); };
+  parts.push('<path class="maj-tick" d="M' + tick(rOuter + rad + 4) + ' L' + tick(rOuter + rad + 14) + '"/>');
+  parts.push('<text class="maj" style="font-size:' + (11 * big) + 'px" x="' + (Math.cos(majAng) * (rOuter + rad + 18)).toFixed(1) + '" y="' + (-Math.sin(majAng) * (rOuter + rad + 18) - 4).toFixed(1) + '" text-anchor="' + (majAng > 1.75 ? 'end' : majAng < 1.39 ? 'start' : 'middle') + '">' + majority + ' to pass</text>');
 
   // The well.
   var lead = null;
   Object.keys(partyCounts).forEach(function(k){ if (!lead || partyCounts[k].n > lead.n) lead = { name: k, n: partyCounts[k].n }; });
   if (chamberView === 'party' && lead){
     var has = lead.n >= majority;
-    parts.push('<text class="well-n" x="0" y="-74" text-anchor="middle">' + lead.n + '</text>');
-    parts.push('<text class="well-k" x="0" y="-50" text-anchor="middle">' + esc(lead.name.length > 28 ? lead.name.slice(0, 27) + '…' : lead.name) + '</text>');
-    parts.push('<text class="well-w" x="0" y="-30" text-anchor="middle" fill="' + (has ? 'var(--green)' : '#ff8f8f') + '">' +
+    parts.push('<text class="well-n" x="0" y="-40" text-anchor="middle">' + lead.n + '</text>');
+    parts.push('<text class="well-k" x="0" y="-17" text-anchor="middle">' + esc(lead.name.length > 28 ? lead.name.slice(0, 27) + '…' : lead.name) + '</text>');
+    parts.push('<text class="well-w" x="0" y="4" text-anchor="middle" fill="' + (has ? 'var(--green)' : '#ff8f8f') + '">' +
       (has ? 'has a majority' : (majority - lead.n) + ' short of a majority') + '</text>');
   } else {
-    parts.push('<text class="well-n" style="font-size:' + (52 * Math.min(big, 1.2)) + 'px" x="0" y="' + (narrow ? -52 : -74) + '" text-anchor="middle">' + filled + '</text>');
-    parts.push('<text class="well-k" style="font-size:' + (13 * big) + 'px" x="0" y="' + (narrow ? -22 : -50) + '" text-anchor="middle">of ' + size + ' seats filled</text>');
+    parts.push('<text class="well-n" style="font-size:' + (52 * Math.min(big, 1.2)) + 'px" x="0" y="' + (narrow ? -34 : -40) + '" text-anchor="middle">' + filled + '</text>');
+    parts.push('<text class="well-k" style="font-size:' + (13 * big) + 'px" x="0" y="' + (narrow ? -8 : -17) + '" text-anchor="middle">of ' + size + ' seats filled</text>');
     var notes = [];
     if (vacant) notes.push('<tspan fill="#ff8f8f">' + vacant + ' empty</tspan>');
     if (over) notes.push('<tspan fill="var(--gold)">' + over + ' over their region</tspan>');
-    if (notes.length) parts.push('<text class="well-w" style="font-size:' + (12 * big) + 'px" x="0" y="' + (narrow ? 6 : -30) + '" text-anchor="middle">' + notes.join('<tspan fill="#958d7d"> · </tspan>') + '</text>');
+    if (notes.length) parts.push('<text class="well-w" style="font-size:' + (12 * big) + 'px" x="0" y="' + (narrow ? 16 : 4) + '" text-anchor="middle">' + notes.join('<tspan fill="#958d7d"> · </tspan>') + '</text>');
   }
 
   // The seats.
@@ -585,44 +586,18 @@ function renderChamber(){
       ? (s.party && s.party.colour ? s.party.colour : '#8a8173')
       : colourOf(s.region);
     var attrs = s.person
-      ? 'fill="' + esc(col) + '" stroke="#151311" stroke-width="2"'
-      : 'fill="' + esc(col) + '" fill-opacity=".08" stroke="' + esc(col) + '" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="3 2.5"';
-    parts.push('<circle class="seat" data-i="' + i + '" data-r="' + esc(baseRegion(s.region)) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + rad.toFixed(1) + '" ' + attrs + '/>');
+      ? 'fill="' + esc(col) + '"'
+      : 'fill="' + esc(col) + '" fill-opacity=".1" stroke="' + esc(col) + '" stroke-opacity=".8" stroke-width="2"';
+    parts.push('<circle class="seat' + (s.person ? '' : ' open') + '" data-i="' + i + '" data-r="' + esc(baseRegion(s.region)) + '" style="--d:' + (i * 14) + 'ms" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (s.person ? rad : rad - 1).toFixed(1) + '" ' + attrs + '/>');
     if (s.overflow || s.unassigned){
       parts.push('<circle data-r="' + esc(baseRegion(s.region)) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (rad + 3).toFixed(1) + '" fill="none" stroke="var(--gold)" stroke-width="1.3" pointer-events="none"/>');
     }
   });
 
-  // Region labels, in region view.
-  var minX = -rOuter - rad - 12, maxX = rOuter + rad + 12, minY = -rOuter - rad - 12;
-  if (chamberView === 'region' && !narrow){
-    var groups = [];
-    ordered.forEach(function(s, i){
-      if (!pts[i]) return;
-      var nm = baseRegion(s.region), last = groups[groups.length - 1];
-      if (last && last.name === nm) last.idx.push(i);
-      else groups.push({ name: nm, idx: [i] });
-    });
-    groups.forEach(function(g){
-      g.mid = g.idx.reduce(function(a, i){ return a + pts[i].ang; }, 0) / g.idx.length;
-    });
-    var labs = placeLabels(groups, 0, 0, rOuter + rad + 34);
-    labs.forEach(function(l){
-      var g = l.g, text = esc(g.name), countTxt = g.idx.length;
-      var w = g.name.length * 7.4 + String(countTxt).length * 7 + 8;
-      var startX = l.anchor === 'end' ? l.x - w : l.anchor === 'middle' ? l.x - w / 2 : l.x;
-      minX = Math.min(minX, startX - 6); maxX = Math.max(maxX, startX + w + 6); minY = Math.min(minY, l.y - 14);
-      var ex = Math.cos(g.mid) * (rOuter + rad + 5), ey = -Math.sin(g.mid) * (rOuter + rad + 5);
-      var tx = l.anchor === 'end' ? l.x + 4 : l.anchor === 'start' ? l.x - 4 : l.x;
-      var ty = l.anchor === 'middle' ? l.y + 6 : l.y;
-      parts.push('<path class="lead" data-r="' + text + '" d="M' + ex.toFixed(1) + ' ' + ey.toFixed(1) + ' L' + tx.toFixed(1) + ' ' + ty.toFixed(1) + '"/>');
-      parts.push('<text class="lbl" data-r="' + text + '" x="' + l.x.toFixed(1) + '" y="' + l.y.toFixed(1) + '" text-anchor="' + l.anchor + '" dominant-baseline="middle">' +
-        text + ' <tspan class="c">' + countTxt + '</tspan></text>');
-    });
-  }
+  var minX = -rOuter - rad - 12, maxX = rOuter + rad + 12, minY = -rOuter - rad - 36;
 
   var vbX = Math.floor(minX), vbY = Math.floor(minY), vbW = Math.ceil(maxX - minX), vbH = Math.ceil(rad + 14 - minY);
-  var svg = '<svg viewBox="' + vbX + ' ' + vbY + ' ' + vbW + ' ' + vbH + '" role="img" aria-label="The House: ' +
+  var svg = '<svg' + (chamberIntro ? ' class="intro"' : '') + ' viewBox="' + vbX + ' ' + vbY + ' ' + vbW + ' ' + vbH + '" role="img" aria-label="The House: ' +
     filled + ' of ' + size + ' seats filled">' + parts.join('') + '</svg>';
 
   /* Below the arc: each region's share of the House, filled and empty. */
@@ -643,7 +618,7 @@ function renderChamber(){
       '<ul class="key">' + byRegion.map(function(r){
         var pct = r.seats / inForce * 100;
         return '<li data-r="' + esc(r.name) + '" style="--rc:' + esc(colourOf(r.name)) + '"><b>' + esc(r.name) + '</b>' +
-          '<span>' + r.seats + (r.seats === 1 ? ' seat' : ' seats') + ' · ' + (pct >= 10 ? pct.toFixed(0) : pct.toFixed(1)) + '%</span></li>';
+          '<span>' + r.seats + (r.seats === 1 ? ' seat' : ' seats') + '<em> · ' + (pct >= 10 ? pct.toFixed(0) : pct.toFixed(1)) + '%</em></span></li>';
       }).join('') + '</ul>';
   } else {
     var indep = seats.filter(function(s){ return s.person && !s.party; }).length;
@@ -655,7 +630,7 @@ function renderChamber(){
   }
 
   host.innerHTML = '<div class="hall" id="hall"><div class="hall-top">' +
-      '<p>' + (chamberView === 'region' ? 'Coloured by region, as on the map.' : 'Coloured by party.') +
+      '<p>' + (chamberView === 'region' ? 'By region.' : 'By party.') +
         ' Hover or tap a seat.</p>' +
       (hasParties ? '<span class="views">' +
         '<button class="btn" type="button" data-view="region"' + (chamberView === 'region' ? ' aria-pressed="true"' : '') + '>By region</button>' +
@@ -663,6 +638,7 @@ function renderChamber(){
         '</span>' : '') +
     '</div>' + svg + below + '<div class="readout" id="seatReadout">&nbsp;</div></div>';
 
+  chamberIntro = false;
   host.querySelectorAll('[data-view]').forEach(function(b){
     b.addEventListener('click', function(){ chamberView = b.dataset.view; renderChamber(); });
   });
@@ -711,13 +687,13 @@ function renderHouse(house){
   var host = $('house');
   if (!house || !house.length){ host.innerHTML = ''; $('chamber').innerHTML = '<p class="empty">No seats recorded.</p>'; return; }
 
-  regionColour = {};
-  var k = 0;
+  var wanted = {}, names = [];
   house.forEach(function(r){
     if (r.region === 'Unassigned') return;
-    regionColour[r.region] = r.colour || REGION_PALETTE[k % REGION_PALETTE.length];
-    k++;
+    names.push(r.region); wanted[r.region] = r.colour || null;
   });
+  names.sort(function(a, b){ return a.localeCompare(b); });
+  regionColour = distinctColours(names, wanted);
 
   /* The seats in force are the regions' allocations added up. The Worker's
      own total used to be a fixed 20 while the House had been resized, which

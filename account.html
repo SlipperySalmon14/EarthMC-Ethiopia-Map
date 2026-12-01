@@ -226,29 +226,22 @@ function renderToday(){
   if (!now) return '';
   var lv = now.live, ro = now.roster;
   var out = lv
-    ? '<div class="today">' +
-        '<div><b>' + num(lv.residents) + '</b><span>citizens</span></div>' +
-        '<div><b>' + num(lv.towns) + '</b><span>towns</span></div>' +
-        '<div><b>' + num(lv.chunks) + '</b><span>chunks claimed</span></div>' +
-        '<div class="gold"><b>' + gold(lv.balance) + '</b><span>in the nation bank</span></div>' +
+    ? '<div class="acc-figs">' +
+        '<div class="acc-fig"><span class="v">' + num(lv.residents) + '</span><span class="k">citizens</span></div>' +
+        '<div class="acc-fig"><span class="v">' + num(lv.towns) + '</span><span class="k">towns</span></div>' +
+        '<div class="acc-fig"><span class="v">' + num(lv.chunks) + '</span><span class="k">chunks claimed</span></div>' +
+        '<div class="acc-fig"><span class="v gold">' + gold(lv.balance) + '</span><span class="k">in the nation bank</span></div>' +
       '</div>'
-    : '<p class="fresh bad">Could not reach EarthMC' +
-        (now.liveError ? ' (' + esc(now.liveError) + ')' : '') + '.</p>';
-  if (ro){
-    var h = hoursAgo(ro.sweptAt);
-    out += '<p class="fresh' + (ro.stale ? ' bad' : '') + '">' +
-      'Register updated ' + (h === null ? 'never' : h < 1.5 ? 'within the hour' : h < 48 ? Math.round(h) + ' hours ago' : Math.round(h / 24) + ' days ago') +
-      (ro.stale ? '. It has stopped updating.' : '.') +
-      '</p>';
-  }
+    : '<p class="fresh bad">Could not reach EarthMC.</p>';
+  if (ro && ro.stale) out += '<p class="fresh bad">The register has stopped updating.</p>';
   return out;
 }
 
 /* Standings: one question at a time, with the top three set apart. */
 var TABS = [
-  { k:'richest', label:'Richest', c:'var(--gold)', cap:'current balance',
+  { k:'richest', label:'Richest', c:'var(--gold)', cap:'current balance', m: function(r){ return r.balance; },
     v: function(r){ return gold(r.balance); }, sb: function(r){ return r.town; } },
-  { k:'donors', label:'Top donors', c:'var(--gold)', cap:'given to the treasury',
+  { k:'donors', label:'Top donors', c:'var(--gold)', cap:'given to the treasury', m: function(r){ return r.total; },
     v: function(r){ return gold(r.total); }, sb: function(r){ return r.gifts + (r.gifts === 1 ? ' gift' : ' gifts'); } },
   { k:'active', label:'Most active', c:'var(--green)', cap:'most recently online',
     v: function(r){ return ago(r.last_online); }, sb: function(r){ return r.town; } },
@@ -259,7 +252,7 @@ var TABS = [
     v: function(r){ return dateOf(r.first_seen); }, sb: function(r){ return r.town; } },
   { k:'newest', label:'Newest', c:'var(--blue)', cap:'most recently arrived',
     v: function(r){ return dateOf(r.first_seen); }, sb: function(r){ return r.town; } },
-  { k:'towns', label:'Biggest towns', c:'var(--green)', cap:'by residents',
+  { k:'towns', label:'Biggest towns', c:'var(--green)', cap:'by residents', m: function(r){ return r.residents; },
     v: function(r){ return num(r.residents) + ' res'; },
     sb: function(r){ return num(r.chunks) + (r.max_chunks ? '/' + num(r.max_chunks) : '') + ' chunks'; } },
 ];
@@ -278,30 +271,30 @@ function renderStandings(){
     var id = r.discord_id || r.discordId;
     return id ? ' data-discord="' + esc(id) + '"' : ' data-player="' + esc(boardName(r)) + '"';
   };
-  var out = '<div class="section-head"><h2>Standings</h2><span class="meta">' + esc(t.cap) + '</span></div>' +
-    '<div class="tabs" role="tablist">' + tabs.map(function(x){
-      return '<button type="button" role="tab" data-tab="' + x.k + '" class="' + (x.k === t.k ? 'on' : '') +
-        '" style="--tc:' + x.c + '" aria-selected="' + (x.k === t.k) + '">' + esc(x.label) + '</button>';
+  var out = '<div class="sec-head"><h2 class="h-sec">Standings</h2><span class="meta">' + esc(t.cap) + '</span></div>' +
+    '<div class="acc-tabs" role="tablist">' + tabs.map(function(x){
+      return '<button type="button" role="tab" data-tab="' + x.k + '" aria-pressed="' + (x.k === t.k) + '" aria-selected="' + (x.k === t.k) + '">' + esc(x.label) + '</button>';
     }).join('') + '</div>';
-  out += '<div class="podium" style="--tc:' + t.c + '">' + rows.slice(0, 3).map(function(r, i){
-    var nm = isTown ? r.name : boardName(r);
-    return '<div class="pod' + (i === 0 ? ' first' : '') + '"' + openAttr(r) + '>' +
-      '<span class="place">' + (i + 1) + '</span>' +
-      (isTown ? '' : faceImg(nm, 64)) +
-      '<span class="who2"><span class="nm" style="display:block">' + esc(nm) + '</span>' +
-      '<span class="sb" style="display:block">' + esc(t.sb(r) || '') + '</span></span>' +
-      '<span class="v">' + t.v(r) + '</span></div>';
-  }).join('') + '</div>';
-  if (rows.length > 3){
-    out += '<div class="ranked">' + rows.slice(3).map(function(r, i){
+  var top = rows[0], topName = isTown ? top.name : boardName(top);
+  var max = t.m ? Math.max(1, Number(t.m(top)) || 0) : 0;
+  out += '<div class="stand" style="--tc:' + t.c + '">' +
+    '<div class="leader card"' + openAttr(top) + '>' +
+      (isTown ? '<span class="tile">' + esc(String(topName).slice(0, 2)) + '</span>'
+        : '<img class="bust" src="https://minotar.net/armor/bust/' + encodeURIComponent(topName) + '/200.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">') +
+      '<span class="no">No. 1</span>' +
+      '<span class="nm">' + esc(topName) + '</span>' +
+      '<span class="sb">' + esc(t.sb(top) || '') + '</span>' +
+      '<span class="v">' + t.v(top) + '</span>' +
+    '</div>' +
+    '<ol class="ranks card">' + rows.slice(1).map(function(r, i){
       var nm = isTown ? r.name : boardName(r);
-      return '<div class="row"' + openAttr(r) + '><span class="rk">' + (i + 4) + '</span>' +
-        (isTown ? '<span></span>' : faceImg(nm, 30)) +
-        '<span><span class="nm" style="display:block">' + esc(nm) + '</span>' +
-        '<span class="sb" style="display:block">' + esc(t.sb(r) || '') + '</span></span><span class="tg"></span>' +
-        '<span class="v" style="color:' + t.c + '">' + t.v(r) + '</span></div>';
-    }).join('') + '</div>';
-  }
+      var w = t.m ? Math.max(2, (Number(t.m(r)) || 0) / max * 100) : 0;
+      return '<li class="rk-row"' + openAttr(r) + '><span class="rk">' + (i + 2) + '</span>' +
+        (isTown ? '<span class="tile sm">' + esc(String(nm).slice(0, 2)) + '</span>' : faceImg(nm, 32)) +
+        '<span class="who"><span class="nm">' + esc(nm) + '</span><span class="sb">' + esc(t.sb(r) || '') + '</span></span>' +
+        '<span class="bar">' + (t.m ? '<i style="width:' + w.toFixed(1) + '%"></i>' : '') + '</span>' +
+        '<span class="v">' + t.v(r) + '</span></li>';
+    }).join('') + '</ol></div>';
   return out;
 }
 
@@ -315,29 +308,32 @@ function regRow(c){
   if (idle !== null && idle < 1) chips += '<span class="chip on">on today</span>';
   if (idle !== null && idle >= 35 && idle < 42) chips += '<span class="chip warn">' + (42 - idle) + 'd left</span>';
   if (!c.discordId) chips += '<span class="chip no">no account</span>';
-  var v = L.sort === 'active' ? '<span class="v gr">' + ago(c.lastOnline) + '</span>'
+  var v = L.sort === 'active' ? '<span class="v">' + ago(c.lastOnline) + '</span>'
     : (L.sort === 'oldest' || L.sort === 'newest') ? '<span class="v">' + dateOf(c.firstSeen) + '</span>'
     : '<span class="v g">' + (c.balance == null ? '—' : gold(c.balance)) + '</span>';
-  var sub = [c.town, L.sort === 'active' ? null : 'seen ' + ago(c.lastOnline), c.discordName ? '@' + c.discordName : null]
-    .filter(Boolean).map(esc).join(' · ');
-  return '<div class="row"' + (c.discordId ? ' data-discord="' + esc(c.discordId) + '"' : ' data-player="' + esc(c.name) + '"') + '>' +
-    '<span class="rk">' + (c.rank || '') + '</span>' + faceImg(c.name, 30) +
-    '<span><span class="nm" style="display:block">' + esc(c.name) + '</span><span class="sb" style="display:block">' + (sub || '&nbsp;') + '</span></span>' +
+  return '<div class="rrow"' + (c.discordId ? ' data-discord="' + esc(c.discordId) + '"' : ' data-player="' + esc(c.name) + '"') + '>' +
+    faceImg(c.name, 32) +
+    '<span class="who"><span class="nm">' + esc(c.name) + '</span><span class="sb">' + (c.town ? '<span class="ph">' + esc(c.town) + (c.discordName ? ' · ' : '') + '</span>' : '') + (c.discordName ? '@' + esc(c.discordName) : (c.town ? '' : '&nbsp;')) + '</span></span>' +
+    '<span class="tw">' + esc(c.town || '') + '</span>' +
+    '<span class="seen">' + (L.sort === 'active' ? '' : esc(ago(c.lastOnline))) + '</span>' +
     '<span class="tg">' + chips + '</span>' + v + '</div>';
 }
 
 function renderRegister(){
-  var out = '<div class="section-head"><h2>Register of citizens</h2><span class="meta">' +
+  var valueHead = L.sort === 'active' ? 'Last seen' : (L.sort === 'oldest' || L.sort === 'newest') ? 'Arrived' : 'Balance';
+  var out = '<div class="sec-head"><h2 class="h-sec">Register of citizens</h2><span class="meta">' +
     (reg ? num(reg.total) + (reg.total === reg.population ? ' people' : ' of ' + num(reg.population)) : '') + '</span></div>' +
-    '<div class="tools">' +
+    '<div class="card reg">' +
+    '<div class="reg-tools">' +
       '<input class="q" id="rq" type="search" placeholder="Search by name" value="' + esc(L.q) + '" autocomplete="off" aria-label="Search">' +
+      '<input id="rtown" placeholder="Any town" value="' + esc(L.town) + '" autocomplete="off" aria-label="Town">' +
       '<select id="rsort" aria-label="Order">' +
         [['balance','Richest first'],['active','Recently on'],['name','By name'],['town','By town'],['oldest','Longest here'],['newest','Newest']]
           .map(function(o){ return '<option value="' + o[0] + '"' + (L.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
       '</select>' +
-      '<input id="rtown" placeholder="Any town" value="' + esc(L.town) + '" autocomplete="off" aria-label="Town">' +
     '</div>' +
-    '<div id="regList">' + renderRegList() + '</div>';
+    '<div class="rhead" aria-hidden="true"><span></span><span>Citizen</span><span class="tw">Town</span><span class="seen">' + (L.sort === 'active' ? '' : 'Last seen') + '</span><span></span><span class="v">' + valueHead + '</span></div>' +
+    '<div id="regList">' + renderRegList() + '</div></div>';
   return out;
 }
 
@@ -354,10 +350,10 @@ function renderRegList(){
      register (built from the nation itself) cannot list. */
   if (isManager() && L.q && extras.length){
     out += '<div class="sub-h">Discord accounts outside the nation</div>' + extras.map(function(p){
-      return '<div class="row"' + (p.linked ? ' data-discord="' + esc(p.discordId) + '"' : '') + '><span class="rk"></span>' +
-        faceImg(p.mcName, 30) + '<span><span class="nm" style="display:block">' + esc(p.mcName || p.discordName || '—') + '</span>' +
-        '<span class="sb" style="display:block">' + esc([p.discordName ? '@' + p.discordName : null, p.mayorOf ? 'mayor of ' + p.mayorOf : p.town]
-          .filter(Boolean).join(' · ') || ' ') + '</span></span>' +
+      return '<div class="rrow"' + (p.linked ? ' data-discord="' + esc(p.discordId) + '"' : '') + '>' +
+        faceImg(p.mcName, 32) + '<span class="who"><span class="nm">' + esc(p.mcName || p.discordName || '—') + '</span>' +
+        '<span class="sb">' + (p.discordName ? '@' + esc(p.discordName) : '&nbsp;') + '</span></span>' +
+        '<span class="tw">' + esc(p.mayorOf ? 'mayor of ' + p.mayorOf : (p.town || '')) + '</span><span class="seen"></span>' +
         '<span class="tg">' + (p.linked ? '' : '<span class="chip no">cannot open</span>') + '</span><span class="v"></span></div>';
     }).join('');
   }
@@ -375,12 +371,12 @@ function heroFaces(){
 }
 
 function renderList(){
-  var out = '<header class="masthead"><span class="kicker">Citizens of Ethiopia</span><h1 data-slot="title">Accounts</h1>' +
-    '' + heroFaces() + '</header>';
+  var out = '<header class="acc-head"><div><span class="kicker">Citizens of Ethiopia</span><h1 data-slot="title">Accounts</h1></div>';
   if (me && me.signedIn && me.discordId){
-    out += '<p style="margin:-.6rem 0 1.2rem"><a class="mine" href="?discord=' + encodeURIComponent(me.discordId) + '" data-discord="' +
-      esc(me.discordId) + '">' + (me.mcName ? faceImg(me.mcName, 32) : '') + 'Your account &#8594;</a></p>';
+    out += '<a class="mine" href="?discord=' + encodeURIComponent(me.discordId) + '" data-discord="' +
+      esc(me.discordId) + '">' + (me.mcName ? faceImg(me.mcName, 32) : '') + 'Your account</a>';
   }
+  out += '</header>';
   out += renderToday() + renderStandings() + renderRegister();
   $('body').innerHTML = out;
   wireList();
@@ -414,6 +410,13 @@ async function loadRegister(){
   }
   var host2 = $('regList');
   if (host2){ host2.innerHTML = renderRegList(); wireRows(host2); wirePager(); }
+  var rh = document.querySelector('.rhead');
+  if (rh){
+    rh.querySelector('.v').textContent = L.sort === 'active' ? 'Last seen' : (L.sort === 'oldest' || L.sort === 'newest') ? 'Arrived' : 'Balance';
+    rh.querySelector('.seen').textContent = L.sort === 'active' ? '' : 'Last seen';
+  }
+  var cnt = document.querySelectorAll('.sec-head .meta')[1];
+  if (cnt && reg) cnt.textContent = num(reg.total) + (reg.total === reg.population ? ' people' : ' of ' + num(reg.population));
   var meta = document.querySelector('.section-head .meta');
   saveListState();
 }

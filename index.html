@@ -67,7 +67,7 @@
       </div>
       <p class="small muted" id="status" style="margin:.6rem 0 0">Loading live figures…</p>
 
-      <div class="sec-head">
+      <div class="sec-head" id="trendHead">
         <h2 class="h-sec" data-en="How we're growing" data-am="እንዴት እያደግን ነው">How we're growing</h2>
         <a href="growth.html" data-en="Show all" data-am="ሁሉንም አሳይ">Show all</a>
       </div>
@@ -100,10 +100,10 @@
       <div class="grid explore">
         <a class="tile" href="map.html" style="--art:linear-gradient(135deg,#1fa055,#0f5c30);--ic:var(--ic-map)"><div class="art"><i></i></div><b data-en="The map" data-am="ካርታ">The map</b><span data-en="Towns, borders and highways" data-am="እያንዳንዱ ከተማና አገር">Towns, borders and highways</span></a>
         <a class="tile" href="government.html" style="--art:linear-gradient(135deg,#3b7be0,#0f47af);--ic:var(--ic-gov)"><div class="art"><i></i></div><b data-en="Government" data-am="መንግሥት">Government</b><span data-en="The President, the Emperor and the House" data-am="እያንዳንዱን ሥልጣን የያዘ">The President, the Emperor and the House</span></a>
-        <a class="tile" href="treasury.html" style="--art:linear-gradient(135deg,#fcdd09,#b89a00);--ic:var(--ic-money)"><div class="art"><i></i></div><b data-en="Treasury" data-am="ግምጃ ቤት">Treasury</b><span data-en="The national ledger" data-am="ብሔራዊ መዝገብ">The national ledger</span></a>
-        <a class="tile" href="growth.html" style="--art:linear-gradient(135deg,#e5484d,#8f1b1f);--ic:var(--ic-growth)"><div class="art"><i></i></div><b data-en="Growth" data-am="እድገት">Growth</b><span data-en="Citizens and land" data-am="ዜጎችና መሬት በጊዜ ሂደት">Citizens and land</span></a>
-        <a class="tile" href="jobs.html" style="--art:linear-gradient(135deg,#2bc0c0,#11706f);--ic:var(--ic-jobs)"><div class="art"><i></i></div><b data-en="Jobs" data-am="ሥራዎች">Jobs</b><span data-en="Paid work" data-am="ለዜጎች የሚከፈል ሥራ">Paid work</span></a>
-        <a class="tile" href="shop.html" style="--art:linear-gradient(135deg,#9b7bff,#4b2fa8);--ic:var(--ic-shop)"><div class="art"><i></i></div><b data-en="Shop" data-am="ሱቅ">Shop</b><span data-en="The national megashop" data-am="ብሔራዊ ሱቅ">The national megashop</span></a>
+        <a class="tile" data-citizen href="treasury.html" style="--art:linear-gradient(135deg,#fcdd09,#b89a00);--ic:var(--ic-money)"><div class="art"><i></i></div><b data-en="Treasury" data-am="ግምጃ ቤት">Treasury</b><span data-en="The national ledger" data-am="ብሔራዊ መዝገብ">The national ledger</span></a>
+        <a class="tile" data-citizen href="growth.html" style="--art:linear-gradient(135deg,#e5484d,#8f1b1f);--ic:var(--ic-growth)"><div class="art"><i></i></div><b data-en="Growth" data-am="እድገት">Growth</b><span data-en="Citizens and land" data-am="ዜጎችና መሬት በጊዜ ሂደት">Citizens and land</span></a>
+        <a class="tile" data-citizen href="jobs.html" style="--art:linear-gradient(135deg,#2bc0c0,#11706f);--ic:var(--ic-jobs)"><div class="art"><i></i></div><b data-en="Jobs" data-am="ሥራዎች">Jobs</b><span data-en="Paid work" data-am="ለዜጎች የሚከፈል ሥራ">Paid work</span></a>
+        <a class="tile" data-citizen href="shop.html" style="--art:linear-gradient(135deg,#9b7bff,#4b2fa8);--ic:var(--ic-shop)"><div class="art"><i></i></div><b data-en="Shop" data-am="ሱቅ">Shop</b><span data-en="The national megashop" data-am="ብሔራዊ ሱቅ">The national megashop</span></a>
       </div>
 
       <footer><span>Ethiopia · EarthMC</span><span id="stamp"></span></footer>
@@ -166,6 +166,9 @@ function delta(id, rows, key){
 ETH.ready.then(async function(me){
   var citizen = me && me.signedIn && ['citizen','treasurer','manager'].indexOf(me.tier) >= 0;
   if (!citizen){
+    /* Pages only citizens can open are not offered to anyone else. */
+    document.querySelectorAll('[data-citizen], #trendHead a').forEach(function(n){ n.hidden = true; n.style.display = 'none'; });
+    if (me && me.signedIn) ['trendHead', 'trendLocked'].forEach(function(id){ document.getElementById(id).style.display = 'none'; });
     if (!me || !me.signedIn){
       var a = document.createElement('a'); a.className = 'btn btn-light btn-sm';
       a.href = PROXY + '/api/auth/login?redirect=' + encodeURIComponent('/index.html'); a.textContent = 'Sign in';

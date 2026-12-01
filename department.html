@@ -62,6 +62,25 @@
   .table-wrap{ overflow-x:auto; }
   .t td.choices{ min-width:12rem; } .choice{ display:block; font-size:.84rem; }
   @media (max-width: 860px){ .add-cand{ grid-template-columns:minmax(0,1fr); } }
+  .ttools{ grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); }
+  .ttools a{ display:flex; flex-direction:column; gap:.2rem; text-decoration:none; padding:1rem 1.1rem; transition:background .15s ease, transform .15s ease; }
+  .ttools a:hover{ background:var(--surface-3); transform:translateY(-1px); }
+  .ttools .tn{ font-weight:700; font-size:1rem; display:flex; align-items:center; gap:.5rem; }
+  .ttools .tn i{ width:.6rem; height:.6rem; border-radius:50%; background:var(--c); }
+  .ttools .tv{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1.5rem; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; margin-top:.4rem; }
+  .ttools .td{ color:var(--text-3); font-size:.82rem; }
+  .todo{ display:grid; gap:.5rem; }
+  .todo .it{ display:flex; align-items:flex-start; gap:.7rem; padding:.65rem .7rem; border-radius:8px; background:var(--surface-3); }
+  .todo .it .dot{ flex:none; width:.55rem; height:.55rem; border-radius:50%; margin-top:.45rem; background:var(--c, #fcdd09); }
+  .todo .it b{ display:block; } .todo .it .small{ color:var(--text-2); }
+  .todo .it .act{ margin-left:auto; flex:none; }
+  .todo .clear{ color:var(--text-3); padding:.6rem .2rem; }
+  .legend{ display:flex; gap:1rem; font-size:.8rem; color:var(--text-2); }
+  .legend i{ display:inline-block; width:.6rem; height:.6rem; border-radius:2px; margin-right:.35rem; }
+  .fbtns{ display:flex; gap:.4rem; justify-content:flex-end; flex-wrap:wrap; }
+  .gold{ font-variant-numeric:tabular-nums; }
+  .figs .stat .v{ white-space:nowrap; }
+  @media (max-width: 560px){ .figs .stat.lead .v{ font-size:2.1rem; } .figs .stat .v{ font-size:1.5rem; } }
   footer{ margin-top:3rem; color:var(--text-3); font-size:.8rem; }
   @media (max-width: 1000px){ .figs{ grid-template-columns:repeat(2, minmax(0,1fr)); } .two{ grid-template-columns:minmax(0,1fr); } }
   @media (max-width: 860px){
@@ -144,6 +163,49 @@
 
   <div class="sec-head"><h2 class="h-sec">Recent follow-ups</h2></div>
   <div class="card" style="padding:.4rem .4rem"><div class="rows" id="log"></div></div>
+</template>
+
+<template id="tpl-treasury">
+  <section class="dhead">
+    <div class="sq" style="--c:#fcdd09">TR</div>
+    <div>
+      <span class="kicker">Department</span>
+      <h1>Treasury <span class="pill" id="accessPill"></span></h1>
+    </div>
+  </section>
+
+  <div class="grid figs">
+    <div class="card stat lead"><span class="v" id="t-bal">—</span><span class="k">in the nation bank</span></div>
+    <div class="card stat"><span class="v" id="t-in">—</span><span class="k">in, last 30 days</span></div>
+    <div class="card stat"><span class="v" id="t-out">—</span><span class="k">out, last 30 days</span></div>
+    <div class="card stat"><span class="v" id="t-gap">—</span><span class="k" id="t-gap-k">ledger against the bank</span></div>
+  </div>
+
+  <div class="two" style="margin-top:12px">
+    <div class="card">
+      <div class="head"><b>Money in and out</b><span class="small muted">by week</span></div>
+      <div id="tFlow"></div>
+      <div class="legend" style="margin-top:.4rem"><span><i style="background:#2bbd68"></i>In</span><span><i style="background:#e5484d"></i>Out</span></div>
+    </div>
+    <div class="card">
+      <div class="head"><b>To do</b><span class="small muted" id="todoCount"></span></div>
+      <div class="todo" id="todo"><p class="muted small">Loading…</p></div>
+    </div>
+  </div>
+
+  <div class="sec-head"><h2 class="h-sec">Funding requests</h2><a class="small muted" href="funding.html">All requests</a></div>
+  <div class="card" style="padding:.4rem .6rem">
+    <div style="overflow-x:auto">
+      <table class="t">
+        <thead><tr><th>Town</th><th class="n">Gold</th><th class="n hide-sm">Weeks</th><th class="hide-sm">Asked</th><th></th></tr></thead>
+        <tbody id="fRows"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="fNone" hidden>No requests waiting.</p>
+  </div>
+
+  <div class="sec-head"><h2 class="h-sec">Tools</h2></div>
+  <div class="grid ttools" id="tTools"></div>
 </template>
 
 <template id="tpl-electoral">
@@ -238,6 +300,7 @@ ETH.ready.then(function(me){
 
   if (key === 'home') return home(access.access);
   if (key === 'electoral') return electoral(access.access);
+  if (key === 'treasury') return treasury(access.access);
 
   mount('tpl-soon');
   $('sSq').textContent = info.short; $('sSq').className = 'sq'; $('sSq').style.setProperty('--c', info.color);
@@ -247,6 +310,147 @@ ETH.ready.then(function(me){
   $('sIntro').textContent = 'This workspace is still being built. Home Affairs is the first one; this one follows.';
   (PLANNED[key] || []).forEach(function(t){ var c = el('div', 'card'); c.appendChild(el('b', '', t)); $('sList').appendChild(c); });
 });
+
+
+/* ---------------- Treasury ---------------- */
+async function getJson(path){
+  var r = await fetch(PROXY + path, { credentials:'include' });
+  if (!r.ok){ var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+function gold(n){ return ETH.fmt(Math.round(Number(n) || 0)) + ' g'; }
+function daysAgo(iso){
+  var d = (Date.now() - Date.parse(iso)) / 86400000; if (!isFinite(d)) return '';
+  return d < 1 ? 'today' : d < 2 ? 'yesterday' : Math.floor(d) + ' days ago';
+}
+
+async function treasury(access){
+  mount('tpl-treasury');
+  var canEdit = access === 'edit';
+  $('accessPill').textContent = canEdit ? 'Can make changes' : 'View only';
+  if (canEdit) $('accessPill').classList.add('edit');
+
+  var since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  var until = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  var got = await Promise.all([
+    getJson('/api/treasury/summary').catch(function(){ return null; }),
+    getJson('/api/treasury/reconcile').catch(function(){ return null; }),
+    getJson('/api/funding/grants?status=pending&limit=25').catch(function(){ return null; }),
+    getJson('/api/treasury/duplicates').catch(function(){ return null; }),
+    getJson('/api/economy?from=' + since + '&to=' + until).catch(function(){ return null; }),
+    getJson('/api/donations').catch(function(){ return null; }),
+  ]);
+  var sum = got[0], rec = got[1], grants = got[2], dups = got[3], econ = got[4], don = got[5];
+
+  /* figures */
+  if (sum){
+    $('t-bal').textContent = gold(sum.balance);
+    $('t-in').textContent = gold(sum.deposits30d);
+    $('t-out').textContent = gold(sum.withdrawals30d);
+    var weeks = (sum.weeks || []).slice().sort(function(a, b){ return b.weeksAgo - a.weeksAgo; });
+    ETH.line($('tFlow'), { height:250, zero:true, unit:' g', title:'Money in and out by week',
+      labels: weeks.map(function(w){ return w.weeksAgo === 0 ? 'This week' : w.weeksAgo + 'w ago'; }),
+      series: [ { name:'In', color:'#2bbd68', values: weeks.map(function(w){ return w.in; }) },
+                { name:'Out', color:'#e5484d', values: weeks.map(function(w){ return w.out; }) } ] });
+  } else $('tFlow').appendChild(el('p', 'muted small', 'Something went wrong loading the bank.'));
+  if (rec){
+    var diff = Number(rec.difference) || 0;
+    $('t-gap').textContent = diff === 0 ? 'Matches' : (diff > 0 ? '+' : '−') + gold(Math.abs(diff));
+    if (diff !== 0) $('t-gap').classList.add('warn');
+  }
+
+  /* to do */
+  var todo = $('todo'); todo.textContent = '';
+  function item(colour, title, sub, action){
+    var it = el('div', 'it'); it.style.setProperty('--c', colour);
+    it.appendChild(el('span', 'dot'));
+    var t = el('div'); t.appendChild(el('b', '', title)); if (sub) t.appendChild(el('span', 'small', sub)); it.appendChild(t);
+    if (action){ action.classList.add('act'); it.appendChild(action); }
+    todo.appendChild(it);
+  }
+  var waiting = grants ? (grants.total || (grants.grants || []).length) : 0;
+  if (waiting) item('#fcdd09', waiting + (waiting === 1 ? ' funding request' : ' funding requests') + ' waiting', 'Oldest asked ' + daysAgo(grants.grants[grants.grants.length - 1].requested_at));
+  if (rec && Number(rec.difference)){
+    var fix = null;
+    if (rec.canAdjust && canEdit){
+      fix = el('button', 'btn btn-outline btn-sm', 'Record the gap'); fix.type = 'button';
+      fix.addEventListener('click', async function(){
+        if (!confirm('Add a ledger entry for ' + gold(Math.abs(rec.difference)) + ' so the ledger matches the bank?')) return;
+        fix.disabled = true;
+        try {
+          var r = await fetch(PROXY + '/api/treasury/reconcile', { method:'POST', credentials:'include' });
+          if (!r.ok) throw new Error();
+          treasury(access);
+        } catch (e){ fix.disabled = false; fix.textContent = 'Something went wrong'; }
+      });
+    }
+    item('#ff8a3d', 'The ledger is ' + gold(Math.abs(rec.difference)) + (rec.difference > 0 ? ' above' : ' below') + ' the bank', 'Ledger ' + gold(rec.ledgerBalance) + ' · bank ' + gold(rec.nationBalance), fix);
+  }
+  var pairs = dups && (dups.pairs || dups.duplicates) || [];
+  if (pairs.length){
+    var see = el('a', 'btn btn-outline btn-sm', 'Check'); see.href = 'treasury.html';
+    item('#e5484d', pairs.length + (pairs.length === 1 ? ' entry looks' : ' entries look') + ' entered twice', 'Same amount within a few hours', see);
+  }
+  if (econ && econ.owed && econ.owed.done && econ.owed.done.n){
+    var pay = el('a', 'btn btn-outline btn-sm', 'Open'); pay.href = 'economy.html';
+    item('#3b7be0', econ.owed.done.n + (econ.owed.done.n === 1 ? ' finished job' : ' finished jobs') + ' not paid yet', gold(econ.owed.done.gold) + ' owed to workers', pay);
+  }
+  var n = todo.children.length;
+  $('todoCount').textContent = n ? String(n) : '';
+  if (!n) todo.appendChild(el('p', 'clear', 'Nothing waiting.'));
+
+  /* funding requests */
+  var list = grants ? (grants.grants || []) : [];
+  var manage = grants && grants.canManage && canEdit;
+  $('fNone').hidden = list.length > 0;
+  list.forEach(function(g){
+    var tr = el('tr');
+    var td = el('td'); td.appendChild(el('b', '', g.town_name)); if (g.purpose) td.appendChild(el('span', 'sub', g.purpose)); tr.appendChild(td);
+    tr.appendChild(el('td', 'n gold', gold(g.amount)));
+    tr.appendChild(el('td', 'n hide-sm', g.weeks != null ? String(g.weeks) : ''));
+    var who = el('td', 'hide-sm'); who.appendChild(el('span', '', daysAgo(g.requested_at))); if (g.discord_name) who.appendChild(el('span', 'sub', g.discord_name)); tr.appendChild(who);
+    var act = el('td');
+    if (manage){
+      var box = el('div', 'fbtns');
+      [['approve', 'Approve', 'btn btn-primary btn-sm'], ['deny', 'Deny', 'btn btn-outline btn-sm']].forEach(function(a){
+        var b = el('button', a[2], a[1]); b.type = 'button';
+        b.addEventListener('click', async function(){
+          var reason = '';
+          if (a[0] === 'deny'){ reason = prompt('Why is ' + g.town_name + '\'s request denied?', ''); if (reason === null) return; }
+          box.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
+          try {
+            var r = await fetch(PROXY + '/api/funding/decide', { method:'POST', credentials:'include', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ id:g.id, action:a[0], reason:reason }) });
+            var j = await r.json().catch(function(){ return {}; });
+            if (!r.ok) throw new Error(j.detail || 'Something went wrong');
+            box.textContent = ''; box.appendChild(el('span', 'st ' + (a[0] === 'approve' ? 'handled' : ''), a[0] === 'approve' ? 'Approved' : 'Denied'));
+          } catch (e){ box.querySelectorAll('button').forEach(function(x){ x.disabled = false; }); alert(e.message); }
+        });
+        box.appendChild(b);
+      });
+      act.appendChild(box);
+    }
+    tr.appendChild(act);
+    $('fRows').appendChild(tr);
+  });
+
+  /* tools */
+  var top = don && don.leaderboard && don.leaderboard[0];
+  var tools = [
+    ['economy.html', 'Economy', '#fcdd09', econ ? gold(econ.totals.gross) : '', econ ? 'business income, last 30 days' : 'Services, shop, spending and projections'],
+    ['treasury.html', 'Ledger', '#2bbd68', sum ? ETH.fmt(sum.entriesTotal) : '', 'entries in the national ledger'],
+    ['funding.html', 'Funding', '#ff8a3d', grants ? String(waiting) : '', 'requests waiting'],
+    ['donations.html', 'Donations', '#d76b9e', top ? (top.mcName || top.label || '') : '', top ? 'top donor' : 'Who has given to the nation'],
+    ['shop.html', 'Shop', '#2fb8b0', econ ? gold(econ.totals.bySource.shop ? econ.totals.bySource.shop.gross : 0) : '', econ ? 'shop sales, last 30 days' : 'Floor plan, stock and sales'],
+    ['jobs.html', 'Job board', '#3b7be0', econ && econ.owed ? ETH.fmt(econ.owed.queued.n + econ.owed.active.n) : '', econ ? 'open jobs' : 'Orders and who is working on them'],
+  ];
+  tools.forEach(function(t){
+    var a = el('a', 'card'); a.href = t[0]; a.style.setProperty('--c', t[2]);
+    var nm = el('span', 'tn'); nm.appendChild(el('i')); nm.appendChild(document.createTextNode(t[1])); a.appendChild(nm);
+    if (t[3]) a.appendChild(el('span', 'tv', t[3]));
+    a.appendChild(el('span', 'td', t[4]));
+    $('tTools').appendChild(a);
+  });
+}
 
 /* ---------------- Home Affairs ---------------- */
 var STATUS = { none:'Not started', contacted:'Mayor contacted', watching:'Watching', handled:'Handled' };

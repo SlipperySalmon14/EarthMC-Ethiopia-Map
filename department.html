@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/ui.css?v=1">
 <link rel="stylesheet" href="assets/ui-b.css?v=1">
+<link rel="stylesheet" href="assets/home-people.css?v=1">
 <script>document.documentElement.setAttribute('data-look','b');</script>
 
 <style>
@@ -118,6 +119,15 @@
     </div>
   </section>
 
+  <div class="subtabs" role="tablist" aria-label="Home Affairs">
+    <button type="button" role="tab" data-tab="towns" aria-selected="true">Towns</button>
+    <button type="button" role="tab" data-tab="people" aria-selected="false">People</button>
+    <button type="button" role="tab" data-tab="shortlist" aria-selected="false">Shortlist</button>
+  </div>
+  <div id="haPeople" data-hp hidden></div>
+  <div id="haShortlist" hidden></div>
+  <div id="haTowns">
+
   <div class="grid figs">
     <div class="card stat lead"><span class="v" id="f-week">—</span><span class="k">towns fall this week</span></div>
     <div class="card stat"><span class="v" id="f-fortnight">—</span><span class="k">fall within 2 weeks</span></div>
@@ -163,6 +173,7 @@
 
   <div class="sec-head"><h2 class="h-sec">Recent follow-ups</h2></div>
   <div class="card" style="padding:.4rem .4rem"><div class="rows" id="log"></div></div>
+  </div>
 </template>
 
 <template id="tpl-treasury">
@@ -244,6 +255,7 @@
 </template>
 
 <script src="assets/shell.js?v=1"></script>
+<script src="assets/home-people.js?v=1"></script>
 <script>
 'use strict';
 var PROXY = ETH.PROXY, page = document.getElementById('page');
@@ -471,6 +483,7 @@ function ago(iso){
 
 async function home(access){
   mount('tpl-home');
+  if (window.HomePeople) HomePeople.init();
   var canEdit = access === 'edit';
   $('accessPill').textContent = canEdit ? 'Can make changes' : 'View only';
   if (canEdit) $('accessPill').classList.add('edit');

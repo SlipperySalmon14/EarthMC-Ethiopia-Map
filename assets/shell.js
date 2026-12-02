@@ -131,11 +131,6 @@
     var lg = el('div', { class: 'lang', role: 'group', 'aria-label': 'Language' }, [el('button', { type: 'button', 'data-set-lang': 'en', text: 'English' }), el('button', { type: 'button', 'data-set-lang': 'am', text: 'አማርኛ' })]);
     lg.addEventListener('click', function (e) { var b = e.target.closest('[data-set-lang]'); if (b) applyLang(b.getAttribute('data-set-lang')); });
     foot.appendChild(lg);
-    /* Preview only: switch between look A and look B. */
-    var cur = root.getAttribute('data-look') || 'a';
-    var lk = el('div', { class: 'lang look', role: 'group', 'aria-label': 'Preview look' }, [el('button', { type: 'button', 'data-look-set': 'a', text: 'Look A', 'aria-pressed': String(cur === 'a') }), el('button', { type: 'button', 'data-look-set': 'b', text: 'Look B', 'aria-pressed': String(cur === 'b') })]);
-    lk.addEventListener('click', function (e) { var b = e.target.closest('[data-look-set]'); if (!b) return; var v = b.getAttribute('data-look-set'); root.setAttribute('data-look', v); try { localStorage.setItem('ethiopia-look', v); } catch (x) {} lk.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); });
-    foot.appendChild(lk);
     if (false && canTest(me)) {
       var tb = el('button', { type: 'button', class: 'test-open', text: me.testMode ? 'Change test roles' : 'Test as another role' });
       tb.addEventListener('click', openTestDialog);

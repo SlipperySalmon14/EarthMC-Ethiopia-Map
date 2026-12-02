@@ -3,141 +3,203 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- First script on the page, on purpose: it must wrap fetch before anything else. -->
+<script src="assets/session.js?v=2"></script>
 <title>Admin · Ethiopia</title>
-<script src="assets/session.js?v=1"></script>
-<script src="assets/shell.js?v=1"></script>
+<meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
-<script>document.documentElement.setAttribute('data-look','b');</script>
 <link rel="stylesheet" href="assets/ui.css?v=1">
 <link rel="stylesheet" href="assets/ui-b.css?v=1">
-<link rel="stylesheet" href="assets/legacy.css?v=1">
-<link rel="stylesheet" href="assets/legacy-bridge.css?v=1">
+<script>document.documentElement.setAttribute('data-look','b');</script>
+
 <style>
-.legacy.legacy .topbar{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap;}
-.legacy.legacy .topbar .spacer{margin-left:auto;}
-.legacy.legacy .back{text-decoration:none;}
-.legacy.legacy .group{margin-bottom:1.6rem;}
-.legacy.legacy .group > h2{font-family:var(--body); font-size:.82rem; font-weight:600; color:var(--text-low); margin:0 0 .6rem;
-  display:flex; align-items:center; gap:.6rem;}
-.legacy.legacy .group > h2::after{content:''; flex:1 1 auto; height:1px; background:var(--l-line);}
-.legacy.legacy .tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(15rem,1fr)); gap:.6rem;}
-.legacy.legacy .tile{display:flex; flex-direction:column; gap:.25rem; text-decoration:none; color:inherit;
-  background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%), var(--l-surface);
-  border:1px solid var(--l-line); border-top:2px solid var(--accent); border-radius:var(--r-md);
-  padding:.85rem 1rem; transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease;}
-.legacy.legacy .tile:hover{border-color:color-mix(in srgb, var(--accent) 55%, var(--l-line)); transform:translateY(-1px);
-  box-shadow:0 6px 22px rgba(0,0,0,.35), 0 0 18px color-mix(in srgb, var(--accent) 14%, transparent);}
-.legacy.legacy .tile h3{font-size:1rem; font-weight:700; margin:0;}
-.legacy.legacy .tile p{color:var(--text-mid); font-size:.84rem; margin:0; line-height:1.45;}
-.legacy.legacy .tile.g{--accent:var(--green);}
-.legacy.legacy .tile.y{--accent:var(--gold);}
-.legacy.legacy .tile.r{--accent:var(--red);}
-.legacy.legacy .tile.b{--accent:var(--blue);}
-.legacy.legacy .refresh{background:var(--l-surface); border:1px solid var(--l-line); border-radius:var(--r-md);
-  padding:1rem 1.1rem; margin-bottom:1.6rem;}
-.legacy.legacy .refresh .lead{display:flex; align-items:center; gap:.9rem; flex-wrap:wrap;}
-.legacy.legacy .refresh p.why{color:var(--text-mid); font-size:.86rem; margin:.6rem 0 0; max-width:44rem; line-height:1.5;}
-.legacy.legacy .steps{margin-top:.9rem; display:flex; flex-direction:column; gap:.3rem;}
-.legacy.legacy .step{display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap;
-  padding:.45rem .6rem; background:rgba(0,0,0,.25); border:1px solid var(--l-line);
-  border-left:3px solid var(--mark,var(--l-line)); border-radius:8px;
-  font-family:var(--data); font-size:.72rem;}
-.legacy.legacy .step.ok{--mark:var(--green);}
-.legacy.legacy .step.bad{--mark:var(--red);}
-.legacy.legacy .step .nm{color:var(--text);}
-.legacy.legacy .step .de{color:var(--text-low); font-size:.66rem;}
-.legacy.legacy .step .ms{margin-left:auto; color:var(--text-low); font-variant-numeric:tabular-nums;}
-.legacy.legacy .step .err{flex-basis:100%; color:var(--red); font-size:.68rem;}
-.legacy.legacy .step .res{flex-basis:100%; color:var(--text-mid); font-size:.66rem;}
-.legacy.legacy .pagepick{display:flex; gap:.3rem; flex-wrap:wrap; margin-bottom:1rem;}
-.legacy.legacy .pp{font-family:var(--body); font-weight:600; font-size:.8rem; padding:.35rem .75rem; background:var(--l-surface);
-  border:1px solid var(--l-line); border-radius:999px; color:var(--text-mid); cursor:pointer;}
-.legacy.legacy .pp:hover{border-color:var(--line-hot); color:var(--text);}
-.legacy.legacy .pp.on{background:var(--gold); border-color:var(--gold); color:#141006;}
-.legacy.legacy .pp .ed{color:var(--gold);}
-.legacy.legacy .pp.on .ed{color:#141006;}
-.legacy.legacy .slot{background:var(--l-surface); border:1px solid var(--l-line); border-radius:var(--r-md);
-  padding:.85rem 1rem; margin-bottom:.5rem;}
-.legacy.legacy .slot-name{font-size:.78rem; color:var(--text-low); margin-bottom:.5rem; display:flex; gap:.5rem; align-items:baseline; flex-wrap:wrap;}
-.legacy.legacy .slot-name b{color:var(--text); font-weight:600;}
-.legacy.legacy .slot-name .orig{color:var(--text-mid);}
-.legacy.legacy .slot .fields{display:flex; gap:.5rem; flex-wrap:wrap; align-items:flex-end;}
-.legacy.legacy .f{display:flex; flex-direction:column; gap:.25rem; flex:1 1 14rem;}
-.legacy.legacy .f label{font-size:.72rem; color:var(--text-low);}
-.legacy.legacy .f input{background:rgba(0,0,0,.3); color:var(--text); border:1px solid var(--l-line);
-  border-radius:8px; padding:.45rem .6rem; font-family:var(--body); font-size:.86rem; width:100%;}
-.legacy.legacy .f input:focus{border-color:var(--gold); outline:none;}
-.legacy.legacy .slot .acts{display:flex; gap:.35rem;}
-.legacy.legacy .msg{font-size:.78rem; margin-top:.5rem; min-height:1em;}
-.legacy.legacy .msg.ok{color:var(--green);}
-.legacy.legacy .msg.err{color:var(--red);}
-.legacy.legacy footer{margin-top:3rem; padding-top:1rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;}
+  .ahead{ display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding:1.5rem 0 1.4rem; }
+  .ahead .kicker{ font-weight:700; font-size:.85rem; color:var(--text-2); }
+  .ahead h1{ font-size:clamp(2.4rem, 5vw, 3.6rem); line-height:1; letter-spacing:-.035em; margin:.15rem 0 0; }
+  .ahead .acts{ display:flex; gap:.5rem; flex-wrap:wrap; }
+  .btn-yellow{ background:var(--yellow); color:#000; } .btn-yellow:hover{ filter:brightness(1.08); }
+
+  .glance{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
+  .gl{ position:relative; overflow:hidden; display:flex; flex-direction:column; gap:.2rem; text-decoration:none; color:inherit; padding:1.05rem 1.15rem;
+    border-radius:10px; background:var(--surface-2); transition:background .15s ease, transform .15s ease; }
+  .gl:hover{ background:var(--surface-3); transform:translateY(-1px); }
+  .gl::after{ content:''; position:absolute; right:-18px; top:-18px; width:86px; height:86px; border-radius:50%; background:var(--c); opacity:.13; }
+  .gl .ico{ width:34px; height:34px; border-radius:9px; display:grid; place-items:center; background:color-mix(in srgb, var(--c) 20%, transparent); margin-bottom:.55rem; }
+  .gl .ico i, .tool .ico i{ width:18px; height:18px; background:var(--c); -webkit-mask:var(--ic) center/contain no-repeat; mask:var(--ic) center/contain no-repeat; }
+  .gl .v{ font-size:2rem; font-weight:800; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; }
+  .gl .v.small{ font-size:1.35rem; padding-top:.35rem; }
+  .gl .k{ color:var(--text-2); font-size:.85rem; font-weight:600; }
+  .gl .s{ color:var(--text-3); font-size:.78rem; margin-top:.15rem; }
+
+  .pair{ display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:12px; margin-top:12px; }
+  .panel{ background:var(--surface-2); border-radius:10px; padding:1.1rem 1.2rem; min-width:0; }
+  .panel .ph{ display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.7rem; }
+  .panel .ph b{ font-size:1.05rem; }
+  .panel .ph a{ color:var(--text-2); font-weight:700; font-size:.82rem; text-decoration:none; } .panel .ph a:hover{ color:var(--text); text-decoration:underline; }
+  .feed{ display:flex; flex-direction:column; }
+  .fi{ display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:.75rem; align-items:center; padding:.55rem .4rem; border-radius:8px; text-decoration:none; color:inherit; }
+  .fi:hover{ background:var(--hover); }
+  .fi img{ width:34px; height:34px; border-radius:8px; image-rendering:pixelated; background:var(--surface-3); }
+  .fi b{ display:block; font-weight:700; font-size:.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fi .sub{ display:block; color:var(--text-3); font-size:.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fi .when{ color:var(--text-3); font-size:.78rem; white-space:nowrap; }
+  .tagu{ display:inline-block; font-size:.68rem; font-weight:700; padding:.05rem .4rem; border-radius:4px; background:rgba(255,255,255,.08); color:var(--text-2); margin-left:.3rem; vertical-align:1px; }
+
+  .jobs-run{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
+  .jobs-run .msg{ font-size:.85rem; color:var(--text-2); } .jobs-run .msg.ok{ color:var(--green-hi); } .jobs-run .msg.err{ color:#ff8f92; }
+  .steps{ display:flex; flex-direction:column; gap:.35rem; margin-top:.9rem; max-height:22rem; overflow:auto; }
+  .step{ display:grid; grid-template-columns:22px minmax(0,1fr) auto; gap:.6rem; align-items:start; padding:.5rem .6rem; border-radius:8px; background:var(--surface-3); font-size:.84rem; }
+  .step .mk{ width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font-size:.7rem; font-weight:800; color:#000; background:var(--green-hi); }
+  .step.bad .mk{ background:var(--red); color:#fff; }
+  .step .nm{ font-weight:700; } .step .de{ display:block; color:var(--text-3); font-size:.76rem; }
+  .step .err{ display:block; color:#ff8f92; font-size:.76rem; margin-top:.15rem; overflow-wrap:anywhere; }
+  .step .ms{ color:var(--text-3); font-size:.76rem; font-variant-numeric:tabular-nums; }
+  .idle{ color:var(--text-3); font-size:.86rem; margin:.9rem 0 0; }
+
+  .dir{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:12px; }
+  .grp h3{ font-size:.78rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-3); margin:0 0 .5rem .2rem; }
+  .grp .list{ display:flex; flex-direction:column; gap:6px; }
+  .tool{ display:flex; align-items:center; gap:.7rem; padding:.6rem .7rem; border-radius:9px; background:var(--surface-2); text-decoration:none; color:inherit; transition:background .15s ease, transform .15s ease; }
+  .tool:hover{ background:var(--surface-3); transform:translateX(2px); }
+  .tool .ico{ flex:none; width:32px; height:32px; border-radius:8px; display:grid; place-items:center; background:color-mix(in srgb, var(--c) 18%, transparent); }
+  .tool b{ display:block; font-size:.88rem; } .tool span.sub{ display:block; color:var(--text-3); font-size:.75rem; }
+
+  .words{ display:grid; grid-template-columns:13rem minmax(0,1fr); gap:12px; align-items:start; }
+  .pages{ display:flex; flex-direction:column; gap:2px; background:var(--surface-2); border-radius:10px; padding:.4rem; position:sticky; top:1rem; }
+  .pages button{ display:flex; align-items:center; justify-content:space-between; gap:.5rem; text-align:left; border:0; background:none; color:var(--text-2); font:600 .88rem/1.2 var(--font); padding:.55rem .7rem; border-radius:7px; cursor:pointer; }
+  .pages button:hover{ background:var(--hover); color:var(--text); }
+  .pages button[aria-pressed="true"]{ background:var(--surface-3); color:var(--text); }
+  .pages .dot{ width:7px; height:7px; border-radius:50%; background:var(--yellow); }
+  .slots{ display:flex; flex-direction:column; gap:12px; }
+  .slot{ background:var(--surface-2); border-radius:10px; padding:1rem 1.1rem; }
+  .slot .sh{ display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap; margin-bottom:.7rem; }
+  .slot .sh b{ font-size:1rem; } .slot .sh .orig{ color:var(--text-3); font-size:.82rem; }
+  .slot .chg{ font-size:.7rem; font-weight:700; padding:.08rem .45rem; border-radius:999px; background:rgba(252,221,9,.15); color:var(--yellow); }
+  .slot .fields{ display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+  .slot label{ display:flex; flex-direction:column; gap:.3rem; font-size:.75rem; font-weight:700; color:var(--text-3); }
+  .slot .fields input, .slot .fields textarea{ font-weight:500 !important; font-size:.92rem !important; background:var(--surface-3); border:1px solid transparent; border-radius:8px; color:var(--text); padding:.6rem .75rem; font:inherit; font-size:.92rem; min-width:0; }
+  .slot textarea{ min-height:4.2rem; resize:vertical; }
+  .slot input:focus, .slot textarea:focus{ outline:none; border-color:var(--text-3); }
+  .slot .row-btns{ display:flex; gap:.5rem; align-items:center; margin-top:.7rem; }
+  .slot .msg{ font-size:.82rem; color:var(--text-3); } .slot .msg.ok{ color:var(--green-hi); } .slot .msg.err{ color:#ff8f92; }
+  .denied{ padding:3rem 0; color:var(--text-2); max-width:32rem; }
+
+  @media (max-width: 1100px){ .dir{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
+  @media (max-width: 900px){ .glance{ grid-template-columns:repeat(2, minmax(0,1fr)); } .pair{ grid-template-columns:minmax(0,1fr); } .words{ grid-template-columns:minmax(0,1fr); }
+    .pages{ position:static; flex-direction:row; overflow-x:auto; scrollbar-width:none; } .pages button{ flex:none; } }
+  @media (max-width: 640px){ .dir{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .slot .fields{ grid-template-columns:minmax(0,1fr); } .gl .v{ font-size:1.6rem; } }
 </style>
 </head>
 <body>
 <div class="app">
-<nav class="nav" id="nav" aria-label="Site"></nav>
-<main class="main" id="main">
-  <div class="top">
-    <span class="crumbs"><a href="index.html" data-en="Home" data-am="መነሻ">Home</a> · <span data-en="Admin" data-am="አስተዳደር">Admin</span></span>
-    <div class="me"><span id="authSlot"></span></div>
+  <nav class="nav" id="nav" aria-label="Site"></nav>
+  <main class="main" id="main">
+    <div class="top">
+      <span class="crumbs" id="crumbs">Admin</span>
+      <div class="me" id="meSlot"></div>
+    </div>
+    <div class="page" id="page"><p class="muted" style="padding:2rem 0">Loading…</p></div>
+  </main>
+</div>
+
+<template id="tpl-admin">
+  <section class="ahead">
+    <div>
+      <span class="kicker">Managers</span>
+      <h1 data-slot="title">Admin</h1>
+    </div>
+    <div class="acts">
+      <button class="btn btn-outline" type="button" id="runTop">Run updates now</button>
+      <button class="btn btn-yellow" type="button" id="testTop">Test mode</button>
+    </div>
+  </section>
+
+  <div class="glance">
+    <a class="gl" href="changes.html" style="--c:#3b7be0;--ic:var(--ic-admin)"><span class="ico"><i></i></span><span class="v" id="g-changes">—</span><span class="k">changes this week</span><span class="s" id="g-changes-s">&nbsp;</span></a>
+    <a class="gl" href="membership.html" style="--c:#e5484d;--ic:var(--ic-user)"><span class="ico"><i></i></span><span class="v" id="g-members">—</span><span class="k">roles to check</span><span class="s" id="g-members-s">&nbsp;</span></a>
+    <a class="gl" href="changes.html#map" style="--c:#1fa055;--ic:var(--ic-map)"><span class="ico"><i></i></span><span class="v small" id="g-map">—</span><span class="k">map last saved</span><span class="s" id="g-map-s">&nbsp;</span></a>
+    <a class="gl" href="#wording" style="--c:#fcdd09;--ic:var(--ic-home)"><span class="ico"><i></i></span><span class="v" id="g-words">—</span><span class="k">wording changes</span><span class="s">on the site's pages</span></a>
   </div>
-<div class="page legacy" id="legacy" data-art="admin" style="--hero-ic:var(--ic-admin)">
 
-  <header class="masthead">
-    <h1 data-slot="title">Admin</h1>
-    <p class="sub" data-slot="subtitle">Change history, scheduled jobs and page wording</p>
-  </header>
-
-  <div id="body">
-    <div class="section-head" id="history">
-      <h2>Change history</h2>
-      <span class="meta"><a class="btn btn-accent" href="changes.html">Open</a></span>
-    </div>
-    <p style="margin:-.3rem 0 1.4rem;color:var(--text-2)">Every change made with the site's tools, and the last 40 saves of the map. Any of it can be put back.</p>
-
-    <div class="section-head" id="membership">
-      <h2>Membership</h2>
-      <span class="meta"><a class="btn btn-accent" href="membership.html">Open</a></span>
-    </div>
-    <p style="margin:-.3rem 0 1.4rem;color:var(--text-2)">People with Ethiopian roles in the Discord who aren't in the nation in game.</p>
-
-    <div class="section-head" id="jobs">
-      <h2>Scheduled jobs</h2>
-      
-    </div>
-    <div class="refresh">
-      <div class="lead">
-        <button class="btn btn-accent" type="button" id="refreshBtn">Run every scheduled job now</button>
-        <span class="msg" id="refreshMsg"></span>
+  <div class="pair">
+    <section class="panel">
+      <div class="ph"><b>Latest changes</b><a href="changes.html">All changes</a></div>
+      <div class="feed" id="feed"><p class="idle">Loading…</p></div>
+    </section>
+    <section class="panel" id="jobs">
+      <div class="ph"><b>Updates</b></div>
+      <div class="jobs-run">
+        <button class="btn btn-primary btn-sm" type="button" id="runBtn">Run every update now</button>
+        <span class="msg" id="runMsg"></span>
       </div>
-      <div class="steps" id="refreshSteps"></div>
-    </div>
-
-    <div class="section-head" id="wording">
-      <h2>Page wording</h2>
-      <span class="meta">Leave a field blank to use the original</span>
-    </div>
-    <div class="pagepick" id="pagepick"></div>
-    <div id="slots"><p class="empty">Pick a page.</p></div>
+      <div class="steps" id="steps"></div>
+      <p class="idle" id="runIdle">The site updates itself on a schedule. Run them now after fixing something, or to see fresh numbers straight away.</p>
+    </section>
   </div>
 
-  <footer><span>Ethiopia</span><span id="stamp">&nbsp;</span></footer>
-</div>
-</main>
-</div>
+  <div class="sec-head"><h2 class="h-sec">Tools</h2></div>
+  <div class="dir" id="dir"></div>
 
+  <div class="sec-head" id="wording"><h2 class="h-sec">Page wording</h2><span class="small muted">Leave a field empty to use the original</span></div>
+  <div class="words">
+    <div class="pages" id="pages" role="tablist" aria-label="Page"></div>
+    <div class="slots" id="slots"></div>
+  </div>
+</template>
+
+<script src="assets/shell.js?v=1"></script>
 <script>
 'use strict';
-var API = 'https://earthmc-ethiopia-proxy.ethiopianempire2.workers.dev';
-var $ = function(id){ return document.getElementById(id); };
-var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
-  return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); };
+var PROXY = ETH.PROXY, page = document.getElementById('page');
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+async function api(path, opts){
+  var res = await fetch(PROXY + path, Object.assign({ credentials:'include' }, opts || {}));
+  var d = null; try { d = await res.json(); } catch (e) {}
+  if (!res.ok){ var err = new Error((d && (d.detail || d.error)) || 'Something went wrong'); err.status = res.status; err.payload = d; throw err; }
+  return d;
+}
+function ago(iso){
+  var m = (Date.now() - Date.parse(iso)) / 60000; if (!isFinite(m)) return '';
+  if (m < 1) return 'just now';
+  if (m < 60) return Math.round(m) + ' min ago';
+  if (m < 1440) return Math.round(m / 60) + ' h ago';
+  var d = Math.round(m / 1440); return d === 1 ? 'yesterday' : d + ' days ago';
+}
+function head(name){ return 'https://minotar.net/helm/' + encodeURIComponent(name || 'MHF_Steve') + '/34.png'; }
 
-// What each page ships with, so the editor can show the original beside the
-// override and an admin knows what "blank to restore" restores to.
+/* Every admin tool, grouped the way the admin bar groups them. */
+var DIR = [
+  { en:'People', c:'#3b7be0', items:[
+    ['people.html', 'People', 'Everyone in the nation', 'user'],
+    ['account.html?view=citizens', 'Citizen register', 'Look someone up', 'user'],
+    ['membership.html', 'Membership', 'Roles against who is in game', 'user'],
+    ['government.html', 'Government', 'Offices, regions, seats', 'gov'],
+    ['elections.html', 'Elections', 'Ballots and results', 'vote'] ] },
+  { en:'Money', c:'#fcdd09', items:[
+    ['department.html?d=treasury', 'Treasury desk', 'Approvals and to-do', 'money'],
+    ['economy.html', 'Economy', 'Profit by service', 'growth'],
+    ['treasury.html', 'Ledger', 'Every payment in and out', 'money'],
+    ['funding.html', 'Funding', 'Town grants', 'money'],
+    ['donations.html', 'Donations', 'Who gave what', 'money'],
+    ['shop.html', 'Shop', 'Stock and sales', 'shop'],
+    ['jobs.html', 'Job board', 'EMC Services work', 'jobs'] ] },
+  { en:'Land', c:'#1fa055', items:[
+    ['map.html', 'Map', 'Regions and borders', 'map'],
+    ['war.html', 'War Department', 'Other nations', 'map'] ] },
+  { en:'Records', c:'#b778e0', items:[
+    ['stats.html', 'Statistics', 'Regions and site use', 'growth'],
+    ['growth.html', 'Growth', 'Citizens over time', 'growth'],
+    ['history.html', 'The record', 'Past months and terms', 'gov'] ] },
+  { en:'Site', c:'#e5484d', items:[
+    ['changes.html', 'Change history', 'See and undo changes', 'admin'],
+    ['department.html', 'Departments', 'Every workspace', 'gov'],
+    ['#wording', 'Page wording', 'Edit page text', 'home'] ] },
+];
+
+/* What each page ships with, so the editor shows the original beside any change. */
 var PAGES = {
   index:      { label:'Home',       slots:{ title:'Ethiopia', subtitle:'Republic and Empire',
                 intro:'The live map, the treasury, open work, and the record of who holds which office.' } },
@@ -153,208 +215,171 @@ var PAGES = {
   history:    { label:'The record', slots:{ title:'The record', subtitle:'How Ethiopia has grown' } },
   stats:      { label:'Statistics', slots:{ title:'Statistics', subtitle:'By region' } },
 };
+var SLOT_NAMES = { title:'Title', subtitle:'Subtitle', intro:'Introduction' };
+var current = 'index', text = {};
 
-var me = null, current = 'index', text = {};
-
-async function api(path, opts){
-  var res = await fetch(API + path, Object.assign({ credentials:'include' }, opts || {}));
-  var d = null;
-  try { d = await res.json(); } catch (e) {}
-  if (!res.ok){
-    var err = new Error((d && (d.detail || d.error)) || ('HTTP ' + res.status));
-    err.status = res.status; err.payload = d; throw err;
+ETH.ready.then(function(me){
+  if (!me || !me.signedIn || me.tier !== 'manager'){
+    page.textContent = '';
+    var d = el('div', 'denied');
+    d.appendChild(el('h1', 'h-hero', 'Admin'));
+    d.appendChild(el('p', '', me && me.signedIn ? 'This page is for Managers.' : 'Sign in with a Manager account to use this page.'));
+    page.appendChild(d);
+    return;
   }
-  return d;
+  page.textContent = '';
+  page.appendChild($('tpl-admin').content.cloneNode(true));
+  $('testTop').addEventListener('click', function(){ ETH.openTestDialog(); });
+  $('runTop').addEventListener('click', function(){ $('jobs').scrollIntoView({ behavior:'smooth', block:'center' }); runAll(); });
+  $('runBtn').addEventListener('click', runAll);
+  drawDir();
+  loadGlance();
+  loadWords();
+  if (location.hash === '#wording' || location.hash === '#jobs'){
+    var t = document.querySelector(location.hash); if (t) setTimeout(function(){ t.scrollIntoView(); }, 50);
+  }
+});
+
+function drawDir(){
+  var host = $('dir');
+  DIR.forEach(function(g){
+    var box = el('div', 'grp'); box.appendChild(el('h3', '', g.en));
+    var list = el('div', 'list');
+    g.items.forEach(function(it){
+      var a = el('a', 'tool'); a.href = it[0]; a.style.setProperty('--c', g.c); a.style.setProperty('--ic', 'var(--ic-' + it[3] + ')');
+      var ic = el('span', 'ico'); ic.appendChild(el('i')); a.appendChild(ic);
+      var t = el('span'); t.appendChild(el('b', '', it[1])); t.appendChild(el('span', 'sub', it[2])); a.appendChild(t);
+      list.appendChild(a);
+    });
+    box.appendChild(list); host.appendChild(box);
+  });
 }
 
-/* --- scheduled jobs ------------------------------------------------------ */
+async function loadGlance(){
+  var got = await Promise.all([
+    api('/api/admin/changes').catch(function(){ return null; }),
+    api('/api/admin/membership').catch(function(){ return null; }),
+    api('/api/admin/map-versions').catch(function(){ return null; }),
+  ]);
+  var ch = got[0], mem = got[1], maps = got[2];
 
-function renderSteps(steps){
-  var host = $('refreshSteps');
-  if (!steps || !steps.length){ host.innerHTML = ''; return; }
-  host.innerHTML = steps.map(function(s){
-    /* The result object is printed compactly rather than summarised, because
-       the useful part varies by step — one returns a row count, another a
-       timestamp — and guessing which field matters for each would mean the
-       one that mattered was eventually left out. */
-    var res = s.result && Object.keys(s.result).length
-      ? Object.keys(s.result).map(function(k){
-          return esc(k) + ' ' + esc(String(s.result[k])); }).join(' · ')
-      : '';
-    return '<div class="step ' + (s.ok ? 'ok' : 'bad') + '">' +
-      '<span class="nm">' + (s.ok ? '\u2713' : '\u2715') + ' ' + esc(s.name) + '</span>' +
-      '<span class="de">' + esc(s.detail || '') + '</span>' +
-      '<span class="ms">' + s.ms + 'ms</span>' +
-      (s.error ? '<span class="err">' + esc(s.error) + '</span>' : '') +
-      (res ? '<span class="res">' + res + '</span>' : '') +
-    '</div>';
-  }).join('');
+  var feed = $('feed'); feed.textContent = '';
+  if (ch && ch.changes){
+    var week = Date.now() - 7 * 86400000;
+    var recent = ch.changes.filter(function(c){ return Date.parse(c.at) >= week; });
+    $('g-changes').textContent = recent.length;
+    var by = {}; recent.forEach(function(c){ by[c.by] = (by[c.by] || 0) + 1; });
+    var topWho = Object.keys(by).sort(function(a, b){ return by[b] - by[a]; })[0];
+    $('g-changes-s').textContent = topWho ? 'most by ' + topWho : 'none yet';
+    ch.changes.slice(0, 6).forEach(function(c){
+      var a = el('a', 'fi'); a.href = 'changes.html';
+      var img = el('img'); img.alt = ''; img.loading = 'lazy'; img.src = head(c.by); img.onerror = function(){ img.style.visibility = 'hidden'; };
+      a.appendChild(img);
+      var t = el('span'); var b = el('b', '', c.action);
+      if (c.undoneAt) b.appendChild(el('span', 'tagu', 'undone'));
+      t.appendChild(b); t.appendChild(el('span', 'sub', (c.by || 'Someone') + ' · ' + (c.area || ''))); a.appendChild(t);
+      a.appendChild(el('span', 'when', ago(c.at)));
+      feed.appendChild(a);
+    });
+    if (!ch.changes.length) feed.appendChild(el('p', 'idle', 'No changes yet.'));
+  } else feed.appendChild(el('p', 'idle', 'Something went wrong loading the changes.'));
+
+  if (mem && mem.watch){
+    var bad = (mem.watch.people || []).filter(function(p){ return p.state && p.state !== 'in'; });
+    $('g-members').textContent = bad.length;
+    var out = bad.filter(function(p){ return p.state === 'out'; }).length;
+    $('g-members-s').textContent = bad.length ? out + ' in another nation' : 'all in order';
+  }
+  if (maps && maps.versions && maps.versions.length){
+    var cur = maps.versions.filter(function(v){ return v.current; })[0] || maps.versions[0];
+    $('g-map').textContent = ago(cur.savedAt);
+    $('g-map-s').textContent = 'by ' + (cur.savedBy || 'someone');
+  }
 }
 
-async function refreshAll(){
-  var btn = $('refreshBtn'), msg = $('refreshMsg');
-  btn.disabled = true;
-  msg.textContent = 'Running…';
-  msg.className = 'msg';
-  $('refreshSteps').innerHTML = '';
+/* --- updates ---------------------------------------------------------------- */
+async function runAll(){
+  var btn = $('runBtn'), msg = $('runMsg');
+  btn.disabled = true; $('runTop').disabled = true;
+  msg.textContent = 'Running…'; msg.className = 'msg';
+  $('steps').textContent = ''; $('runIdle').hidden = true;
   try {
     var d = await api('/api/admin/refresh', { method:'POST' });
-    renderSteps(d.steps);
-    msg.textContent = d.summary + ' · ' + d.totalMs + 'ms';
-    msg.className = 'msg ' + (d.failed ? 'err' : 'ok');
+    drawSteps(d.steps);
+    msg.textContent = d.failed ? d.failed + ' failed' : 'All done'; msg.className = 'msg ' + (d.failed ? 'err' : 'ok');
   } catch (e){
-    /* A failure here still has steps attached when the Worker got far enough
-       to produce them — showing those is more useful than the status code. */
-    if (e.payload && e.payload.steps) renderSteps(e.payload.steps);
-    msg.textContent = e.message;
-    msg.className = 'msg err';
-  } finally {
-    btn.disabled = false;
-  }
+    if (e.payload && e.payload.steps) drawSteps(e.payload.steps);
+    msg.textContent = e.message; msg.className = 'msg err';
+  } finally { btn.disabled = false; $('runTop').disabled = false; }
 }
-
-/* --- page wording -------------------------------------------------------- */
-
-function renderPicker(){
-  $('pagepick').innerHTML = Object.keys(PAGES).map(function(p){
-    var edited = text[p] && Object.keys(text[p]).length;
-    return '<button type="button" class="pp' + (current === p ? ' on' : '') + '" data-p="' + p + '">' +
-      esc(PAGES[p].label) + (edited ? ' <span class="ed">\u2022 edited</span>' : '') + '</button>';
-  }).join('');
-  $('pagepick').querySelectorAll('[data-p]').forEach(function(el){
-    el.addEventListener('click', function(){ current = el.dataset.p; renderPicker(); renderSlots(); });
+function drawSteps(steps){
+  var host = $('steps'); host.textContent = '';
+  (steps || []).forEach(function(s){
+    var row = el('div', 'step' + (s.ok ? '' : ' bad'));
+    row.appendChild(el('span', 'mk', s.ok ? '✓' : '!'));
+    var t = el('span'); t.appendChild(el('span', 'nm', s.name)); if (s.detail) t.appendChild(el('span', 'de', s.detail));
+    if (s.error) t.appendChild(el('span', 'err', s.error));
+    row.appendChild(t);
+    row.appendChild(el('span', 'ms', (s.ms >= 1000 ? (s.ms / 1000).toFixed(1) + ' s' : s.ms + ' ms')));
+    host.appendChild(row);
   });
 }
 
-var SLOT_NAMES = { title:'Title', subtitle:'Subtitle', intro:'Introduction' };
-
-function renderSlots(){
-  var page = PAGES[current];
-  var saved = text[current] || {};
-  $('slots').innerHTML = Object.keys(page.slots).map(function(slot){
-    var o = saved[slot] || {};
-    return '<div class="slot" data-slot="' + esc(slot) + '">' +
-      '<div class="slot-name"><b>' + esc(SLOT_NAMES[slot] || slot) + '</b>' +
-        '<span class="orig">originally &ldquo;' + esc(page.slots[slot]) + '&rdquo;</span></div>' +
-      '<div class="fields">' +
-        '<div class="f"><label>English</label>' +
-          '<input data-en value="' + esc(o.en || '') + '" placeholder="' +
-          esc(page.slots[slot]) + '" maxlength="2000"></div>' +
-        '<div class="f"><label>Amharic</label>' +
-          '<input data-am value="' + esc(o.am || '') + '" placeholder="leave blank to use English" ' +
-          'lang="am" maxlength="2000"></div>' +
-        '<span class="acts"><button class="btn" type="button" data-save>Save</button>' +
-        (o.en || o.am ? '<button class="btn" type="button" data-clear>Restore</button>' : '') +
-        '</span>' +
-      '</div><p class="msg"></p></div>';
-  }).join('');
-
-  $('slots').querySelectorAll('.slot').forEach(function(box){
-    var slot = box.dataset.slot;
-    var msg = box.querySelector('.msg');
-
-    box.querySelector('[data-save]').addEventListener('click', async function(){
-      try {
-        await api('/api/admin/page-text', {
-          method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ page: current, slot: slot,
-            en: box.querySelector('[data-en]').value.trim(),
-            am: box.querySelector('[data-am]').value.trim() })
-        });
-        msg.textContent = 'Saved.';
-        msg.className = 'msg ok';
-        load(true);
-      } catch (e){ msg.textContent = e.message; msg.className = 'msg err'; }
-    });
-
-    var clear = box.querySelector('[data-clear]');
-    if (clear) clear.addEventListener('click', async function(){
-      try {
-        await api('/api/admin/page-text', {
-          method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ page: current, slot: slot, en: '', am: '' })
-        });
-        msg.textContent = 'Restored to the original wording.'; msg.className = 'msg ok';
-        load(true);
-      } catch (e){ msg.textContent = e.message; msg.className = 'msg err'; }
-    });
+/* --- page wording ----------------------------------------------------------- */
+async function loadWords(){
+  try { var d = await api('/api/page-text'); text = (d && d.text) || {}; } catch (e){ text = {}; }
+  var n = 0; Object.keys(text).forEach(function(p){ n += Object.keys(text[p] || {}).length; });
+  $('g-words').textContent = n;
+  drawPages(); drawSlots();
+}
+function drawPages(){
+  var host = $('pages'); host.textContent = '';
+  Object.keys(PAGES).forEach(function(p){
+    var b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(p === current));
+    b.appendChild(el('span', '', PAGES[p].label));
+    if (text[p] && Object.keys(text[p]).length) b.appendChild(el('span', 'dot'));
+    b.addEventListener('click', function(){ current = p; drawPages(); drawSlots(); });
+    host.appendChild(b);
   });
 }
-
-/* --- auth ---------------------------------------------------------------- */
-
-function ethiopiaProfileChip(me){
-  var face = me.avatarUrl
-    ? '<img src="' + esc(me.avatarUrl) + '" alt="" width="18" height="18" ' +
-      'style="width:18px;height:18px;border-radius:50%;object-fit:cover;' +
-      'vertical-align:-.2rem;margin-right:.35rem" onerror="this.style.display=\'none\'">' : '';
-  var head = me.mcName
-    ? '<img src="https://minotar.net/helm/' + encodeURIComponent(me.mcName) + '/18.png" ' +
-      'alt="" width="18" height="18" style="width:18px;height:18px;border-radius:2px;' +
-      'image-rendering:pixelated;vertical-align:-.2rem;margin-right:.35rem" ' +
-      'onerror="this.style.display=\'none\'">' : '';
-  var who = me.mcName
-    ? esc(me.mcName) + (me.discordName ? ' \u00b7 ' + esc(me.discordName) : '')
-    : esc(me.discordName || 'Signed in');
-  return face + head + who + ' \u00b7 ' + esc(me.tier);
-}
-
-function renderAuth(){
-  var slot = $('authSlot');
-  if (me && me.signedIn){
-    slot.innerHTML = '<button class="btn btn-outline btn-sm" type="button" id="signout" title="Sign out">' +
-      ethiopiaProfileChip(me) + '</button>';
-    $('signout').addEventListener('click', async function(){
-      try { await api('/api/auth/logout', { method:'POST' }); } catch (e) {}
-      location.reload();
-    });
-  } else {
-    slot.innerHTML = '<a class="btn btn-light btn-sm" href="' + API + '/api/auth/login?redirect=' +
-      encodeURIComponent('/admin.html') + '">Sign in with Discord</a>';
-  }
-}
-
-/* A missing element must never take the page down. A page stuck on
-   "Loading…" with no error is the worst failure there is: nothing to read and
-   no clue what went wrong. If anything in load() throws, say so on the page. */
-function fatal(err){
-  var msg = (err && err.message) ? err.message : String(err);
-  var host = document.getElementById('body') || document.body;
-  var box = document.createElement('p');
-  box.className = 'empty';
-  box.style.cssText = 'color:var(--red);text-align:left';
-  box.textContent = 'This page failed to load: ' + msg +
-    '. If it mentions a missing element, the deployed copy of this page is out of date.';
-  host.innerHTML = '';
-  host.appendChild(box);
-  try { console.error('[page]', err); } catch (e) {}
-}
-
-async function load(quiet){
-  if (!quiet){
-    try { me = await api('/api/me'); } catch (e) { me = null; }
-    try { renderAuth(); } catch (e) { /* header only */ }
-    if (!me || !me.signedIn || me.tier !== 'manager'){
-      $('body').innerHTML = '<p class="empty">' +
-        (me && me.signedIn
-          ? 'Only Managers can use the admin panel. You are signed in as ' + esc(me.tier) + '.'
-          : 'Sign in with a Manager account to use the admin panel.') + '</p>';
-      $('stamp').textContent = 'Not permitted';
-      return;
+function drawSlots(){
+  var host = $('slots'); host.textContent = '';
+  var pg = PAGES[current], saved = text[current] || {};
+  Object.keys(pg.slots).forEach(function(slot){
+    var o = saved[slot] || {}, orig = pg.slots[slot], long = orig.length > 60;
+    var box = el('div', 'slot');
+    var sh = el('div', 'sh'); sh.appendChild(el('b', '', SLOT_NAMES[slot] || slot));
+    if (o.en || o.am) sh.appendChild(el('span', 'chg', 'Changed'));
+    sh.appendChild(el('span', 'orig', 'Original: ' + orig));
+    box.appendChild(sh);
+    var f = el('div', 'fields');
+    var en = el(long ? 'textarea' : 'input'); en.value = o.en || ''; en.placeholder = orig; en.maxLength = 2000;
+    var am = el(long ? 'textarea' : 'input'); am.value = o.am || ''; am.placeholder = 'Uses the English if empty'; am.lang = 'am'; am.maxLength = 2000;
+    var l1 = el('label', '', 'English'); l1.appendChild(en);
+    var l2 = el('label', '', 'Amharic'); l2.appendChild(am);
+    f.appendChild(l1); f.appendChild(l2); box.appendChild(f);
+    var btns = el('div', 'row-btns');
+    var save = el('button', 'btn btn-primary btn-sm', 'Save'); save.type = 'button';
+    var msg = el('span', 'msg');
+    btns.appendChild(save);
+    if (o.en || o.am){
+      var back = el('button', 'btn btn-outline btn-sm', 'Use the original'); back.type = 'button';
+      back.addEventListener('click', function(){ send('', ''); });
+      btns.appendChild(back);
     }
-    var rb = $('refreshBtn');
-    if (rb) rb.addEventListener('click', refreshAll);
-  }
-  try {
-    var d = await api('/api/page-text');
-    text = (d && d.text) || {};
-  } catch (e) { text = {}; }
-  renderPicker();
-  renderSlots();
-  $('stamp').textContent = 'Manager';
+    btns.appendChild(msg); box.appendChild(btns);
+    save.addEventListener('click', function(){ send(en.value.trim(), am.value.trim()); });
+    async function send(e, a){
+      msg.className = 'msg'; msg.textContent = 'Saving…';
+      try {
+        await api('/api/admin/page-text', { method:'POST', headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify({ page: current, slot: slot, en: e, am: a }) });
+        await loadWords();
+      } catch (err){ msg.className = 'msg err'; msg.textContent = err.message; }
+    }
+    host.appendChild(box);
+  });
 }
-
-load().catch(fatal);
 </script>
 <script src="assets/pagetext.js?v=2"></script>
 <script src="assets/election-banner.js?v=2"></script>

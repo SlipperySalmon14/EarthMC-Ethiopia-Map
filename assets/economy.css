@@ -11,3 +11,78 @@
 /* View-only Treasury staff: no buttons that change records. */
 body.econ-ro .legacy [data-op], body.econ-ro .legacy [data-act], body.econ-ro .legacy [data-fix],
 body.econ-ro .legacy [data-save], body.econ-ro #addRec, body.econ-ro #planup{ display:none !important; }
+
+/* ---------------------------------------------------------------------------
+   The console in the site's own look: neutral surfaces, Figtree, pill controls,
+   full width, colour kept for the data. Overrides the console's older styles. */
+#legacy.legacy{ --l-surface:var(--surface-2); --l-surface-2:var(--surface-3); --panel:var(--surface-2); --edge:transparent; --l-line:rgba(255,255,255,.06);
+  --data:var(--font); --hud:var(--font); --body:var(--font); --r:12px; background:none !important; }
+#legacy.legacy *{ text-shadow:none !important; }
+#legacy.legacy .shell{ max-width:none; }
+#legacy.legacy .tibeb-rule{ display:none; }
+
+/* controls */
+#legacy.legacy .controls{ position:static; background:none; border:0; padding:.7rem 0; margin-bottom:1.1rem; }
+#legacy.legacy #tabs{ gap:.4rem; overflow-x:auto; }
+#legacy.legacy .tab{ border-radius:999px; background:rgba(255,255,255,.07); color:var(--text); font-size:.88rem; font-weight:600; padding:.55rem 1rem; }
+#legacy.legacy .tab:hover{ background:rgba(255,255,255,.13); }
+#legacy.legacy .tab.on{ background:var(--text); color:#000; }
+#legacy.legacy .tab.on::after{ display:none; }
+#legacy.legacy .tab .dot{ box-shadow:none; animation:none; }
+#legacy.legacy #periods{ background:rgba(255,255,255,.07); border-radius:999px; padding:3px; }
+#legacy.legacy .chip{ border-radius:999px; color:var(--text-2); font-size:.82rem; padding:.42rem .8rem; }
+#legacy.legacy .chip:hover{ background:rgba(255,255,255,.08); color:var(--text); }
+#legacy.legacy .chip.on, #legacy.legacy #bfilt .chip.on{ background:var(--yellow); color:#000; box-shadow:none; }
+#legacy.legacy .step{ border-radius:999px; border:0; background:rgba(255,255,255,.07); color:var(--text-2); }
+#legacy.legacy .range{ color:var(--text-3); font-size:.8rem; }
+#legacy.legacy .range b{ color:var(--text); font-weight:700; }
+#legacy.legacy .custom input, #legacy.legacy .fld, #legacy.legacy input, #legacy.legacy select, #legacy.legacy textarea{ border-radius:8px; border:1px solid transparent; background:var(--surface-3); color:var(--text); font-family:var(--font); }
+#legacy.legacy input:focus, #legacy.legacy select:focus, #legacy.legacy textarea:focus{ border-color:var(--text-3); outline:none; }
+
+/* buttons */
+#legacy.legacy .btn{ border-radius:999px; border:0; background:var(--yellow); color:#000; font-weight:700; font-size:.82rem; padding:.5rem 1rem; box-shadow:none; }
+#legacy.legacy .btn:hover{ filter:brightness(1.08); background:var(--yellow); }
+#legacy.legacy .btn.quiet, #legacy.legacy .tbtn{ background:none; color:var(--text); box-shadow:inset 0 0 0 1px #5a5a5a; border:0; border-radius:999px; }
+#legacy.legacy .btn.quiet:hover, #legacy.legacy .tbtn:hover{ box-shadow:inset 0 0 0 1px #fff; color:var(--text); }
+#legacy.legacy .btn.danger{ background:none; color:#ff8f92; box-shadow:inset 0 0 0 1px rgba(229,72,77,.6); }
+
+/* status pill in the header */
+#legacy.legacy .status{ border:0; border-radius:999px; background:var(--surface-2); padding:.45rem .9rem; font-size:.75rem; letter-spacing:0; text-transform:none; color:var(--text-3); }
+#legacy.legacy .status .clock{ font-size:.85rem; font-weight:700; }
+#legacy.legacy .status button{ font-family:var(--font); letter-spacing:0; text-transform:none; }
+#legacy.legacy .led{ border-radius:50%; }
+#legacy.legacy .led.live{ box-shadow:0 0 0 3px rgba(43,189,104,.2); }
+
+/* figures across the top */
+#legacy.legacy .kpis{ gap:12px; }
+#legacy.legacy .kpis .op{ display:none; }
+#legacy.legacy .kpi{ border:0; border-radius:12px; background:var(--surface-2); padding:1.05rem 1.15rem .8rem; box-shadow:none; }
+#legacy.legacy .kpi .k{ color:var(--text-2); font-size:.84rem; }
+#legacy.legacy .kpi .k::before{ box-shadow:none; width:.55rem; height:.55rem; }
+#legacy.legacy .kpi .n{ font-family:var(--font); font-weight:800; font-size:1.9rem; letter-spacing:-.03em; }
+#legacy.legacy .kpi.hero{ background:linear-gradient(150deg, rgba(252,221,9,.18), transparent 65%), var(--surface-2); box-shadow:inset 0 0 0 1px rgba(252,221,9,.3); }
+#legacy.legacy .kpi.hero::after{ display:none; }
+#legacy.legacy .kpi.hero .n{ font-size:2.3rem; color:var(--yellow); }
+#legacy.legacy .kpi.sel{ box-shadow:inset 0 0 0 2px var(--c); }
+#legacy.legacy .kpi .spark polyline:last-child{ filter:none; }
+
+/* panels and cards */
+#legacy.legacy .panel, #legacy.legacy .system, #legacy.legacy .bizcard, #legacy.legacy .split, #legacy.legacy .fcard, #legacy.legacy .empty{
+  border:0; border-radius:12px; background:var(--surface-2); box-shadow:none; }
+#legacy.legacy .panel::after{ display:none !important; }
+#legacy.legacy .system{ background:linear-gradient(160deg, color-mix(in srgb, var(--c) 10%, transparent), transparent 55%), var(--surface-2); }
+#legacy.legacy .system:hover{ background:linear-gradient(160deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 55%), var(--surface-3); box-shadow:none; }
+#legacy.legacy .bizcard{ background:var(--surface-2); }
+#legacy.legacy .system header i, #legacy.legacy .bizcard h4::before, #legacy.legacy .ph h3::before{ box-shadow:none; }
+#legacy.legacy .ph h3{ font-size:1.05rem; font-weight:700; }
+#legacy.legacy .system .lead span{ font-family:var(--font); font-weight:800; font-size:1.8rem; letter-spacing:-.03em; }
+#legacy.legacy .gl{ background:var(--surface-3); border:0; border-radius:10px; }
+#legacy.legacy .gl .n{ font-family:var(--font); font-weight:800; }
+#legacy.legacy .warn{ border:0; border-radius:10px; background:rgba(229,72,77,.12); }
+#legacy.legacy .footline{ color:var(--text-3); }
+
+/* bars and charts: solid colour, no glow */
+#legacy.legacy .barrow .track span{ background:var(--g); box-shadow:none; }
+#legacy.legacy .rank .bar span, #legacy.legacy .mixbar span, #legacy.legacy .splitbar span{ box-shadow:none; filter:none; }
+#legacy.legacy .floorwrap{ box-shadow:none; border:0; border-radius:12px; }
+body .legacy-layer.legacy .drawer{ background:var(--surface); border-left:1px solid var(--line); }

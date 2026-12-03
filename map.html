@@ -987,6 +987,8 @@ body.hist-on #panel-nations{ display:none; }
 .hl-chart .hc-area{ fill:currentColor; opacity:.16; }
 .hl-chart .hc-line{ fill:none; stroke:currentColor; stroke-width:1.6; vector-effect:non-scaling-stroke; }
 .hl-chart .hc-now{ stroke:var(--parchment); stroke-width:1; vector-effect:non-scaling-stroke; opacity:.7; }
+.hl-chart .hc-ghost{ fill:none; stroke:currentColor; stroke-width:1.2; stroke-dasharray:3 3; opacity:.45; vector-effect:non-scaling-stroke; }
+.hl-note{ margin:.1rem 0 .45rem; color:var(--muted); font-size:.74rem; line-height:1.4; }
 .hl-chart .hc-peak{ fill:var(--parchment); }
 .hl-chart-k{ display:flex; justify-content:space-between; gap:.5rem; flex-wrap:wrap; font-family:var(--font-mono); font-size:.62rem; color:var(--muted); margin-top:.25rem; }
 .hl-chart-k b{ color:var(--parchment); font-weight:600; }
@@ -9031,10 +9033,14 @@ function histCompute(snap, land, reach, moon){
   const nations = list.map(([name, fill], k) => {
     const rgb = histHex(fill) || histHex(stableColorFor(name, CONFIG.NATION_PALETTE)) || HIST_GREY;
     return { id: k + 1, name, rgb, style: histStyle(rgb),
-      towns: 0, residents: 0, chunks: 0, cells: 0, capital: null, label: null };
+      towns: 0, residents: 0, active: 0, chunks: 0, cells: 0, capital: null, label: null };
   });
   const cx0 = HIST_X0 / 16, cz0 = HIST_Z0 / 16, step = HIST_CELL / 16;
-  let towns = 0, chunks = 0, residents = 0, nationless = 0;
+  let towns = 0, chunks = 0, residents = 0, active = 0, nationless = 0;
+  /* EarthMC's map file counts a town's inactive players as residents too.
+     Days recorded since the recorder learned to ask (snap.active) also carry
+     each town's active residents, the figure the in-game /n list shows. */
+  const known = snap.active === true;
   const capitals = [], shapes = [];
   const free = new Uint8Array(N);          // claimed by towns with no nation
 
@@ -9085,6 +9091,7 @@ function histCompute(snap, land, reach, moon){
   for (const p of pre){
     const t = p.t, runs = p.runs, rel = p.rel;
     const [name, ni, cap, res] = t;
+    const act = known && typeof t[6] === 'number' && t[6] >= 0 ? Math.min(t[6], res || 0) : (res || 0);
     const nat = ni >= 0 && ni < nations.length ? nations[ni] : null;
     const id = nat ? nat.id : HIST_NATIONLESS;
     let n = 0, sx = 0, sz = 0;
@@ -9111,10 +9118,10 @@ function histCompute(snap, land, reach, moon){
         }
       }
     }
-    towns++; chunks += n; residents += res || 0;
+    towns++; chunks += n; residents += res || 0; active += act;
     if (n) shapes.push({ id, name, runs, cap: !!cap, res: res || 0, cx: sx / n * 16, cz: sz / n * 16, x0: bx0 * 16, z0: bz0 * 16, x1: bx1 * 16, z1: bz1 * 16 });
     if (nat){
-      nat.towns++; nat.residents += res || 0; nat.chunks += n;
+      nat.towns++; nat.residents += res || 0; nat.active += act; nat.chunks += n;
       if (cap && n){ nat.capital = { name, x: sx / n * 16, z: sz / n * 16 }; capitals.push(nat); }
     } else nationless++;
   }
@@ -9301,7 +9308,7 @@ function histCompute(snap, land, reach, moon){
   return {
     date: snap.date, owner, free, nations, order, capitals, shapes,
     rings: { fine, coarse },
-    stats: { towns, chunks, residents, nationless, nations: nations.filter(n => n.towns).length },
+    stats: { towns, chunks, residents, active, known, nationless, nations: nations.filter(n => n.towns).length },
   };
 }
 
@@ -9931,6 +9938,10 @@ function histFlatHover(e){
   if (!hist.on || mapProjection === 'globe') return;
   histTip(histTipText(histCellAt(e.latlng.lng, -e.latlng.lat)), e.containerPoint.x, e.containerPoint.y);
 }
+/* Residents on a day: the active ones where the day has them, everyone in a
+   town (inactive included) on days recorded before that. */
+function histPeople(x, f){ return f && f.stats && f.stats.known ? x.active : x.residents; }
+const HIST_WITH_INACTIVE = 'residents incl. inactive';
 function histNationHtml(n){
   if (!n || n.nationless) return '<div class="hist-pop"><b>Towns with no nation</b><p>Their own claims only; nationless towns do not spread.</p></div>';
   const f = hist.frame, fmt = CoordUtils.fmt;
@@ -9939,9 +9950,10 @@ function histNationHtml(n){
     <b><i style="background:${n.style.solid}"></i>${escapeHtml(histNice(n.name))}</b>
     <div class="hist-pop-figs">
       <div><strong>${fmt(n.towns)}</strong><span>towns</span></div>
-      <div><strong>${fmt(n.residents)}</strong><span>people</span></div>
+      <div><strong>${fmt(histPeople(n, f))}</strong><span>${f.stats.known ? 'residents' : HIST_WITH_INACTIVE}</span></div>
       <div><strong>${fmt(n.chunks)}</strong><span>chunks</span></div>
     </div>
+    ${f.stats.known && n.residents > n.active ? `<p>Plus ${fmt(n.residents - n.active)} inactive</p>` : ''}
     <p>${n.capital ? 'Capital ' + escapeHtml(histNice(n.capital.name)) + ' · ' : ''}#${n.rank} by land that day</p>
   </div>`;
 }
@@ -9980,17 +9992,24 @@ async function histScanAll(){
   const D = days.length;
   const scan = histLedger.scan = { done: 0, total: D, error: '' };
   const by = new Map();          // name -> { towns, people, chunks: Int32Array(D) }
-  const totals = { towns: new Int32Array(D), people: new Int32Array(D), nations: new Int32Array(D) };
+  /* people: active residents, -1 on a day recorded without them.
+     all: everyone in a town, inactive included, on every day. */
+  const totals = { towns: new Int32Array(D), people: new Int32Array(D).fill(-1), all: new Int32Array(D), nations: new Int32Array(D) };
+  const known = new Uint8Array(D);
   const moon = await moonBox().catch(() => null);
   const inMoon = (cz, ca, len) => { const x = (ca + len / 2) * 16, z = cz * 16 + 8; return x >= moon.x0 && x < moon.x1 && z >= moon.z0 && z < moon.z1; };
   const read = async (i) => {
     const f = await histFrameFor(i, hist.reachI);
-    totals.towns[i] = f.stats.towns; totals.people[i] = f.stats.residents; totals.nations[i] = f.stats.nations;
+    const k = !!f.stats.known;
+    known[i] = k ? 1 : 0;
+    totals.towns[i] = f.stats.towns; totals.all[i] = f.stats.residents; totals.nations[i] = f.stats.nations;
+    if (k) totals.people[i] = f.stats.active;
     for (const n of f.nations){
       if (!n.towns) continue;
       let e = by.get(n.name);
-      if (!e) by.set(n.name, e = { towns: new Int32Array(D), people: new Int32Array(D), chunks: new Int32Array(D), land: new Int32Array(D) });
-      e.towns[i] = n.towns; e.people[i] = n.residents; e.chunks[i] = n.chunks; e.land[i] = n.cells * 16;
+      if (!e) by.set(n.name, e = { towns: new Int32Array(D), people: new Int32Array(D), all: new Int32Array(D), chunks: new Int32Array(D), land: new Int32Array(D) });
+      e.towns[i] = n.towns; e.all[i] = n.residents; e.chunks[i] = n.chunks; e.land[i] = n.cells * 16;
+      if (k) e.people[i] = n.active;
     }
   };
   let next = 0;
@@ -10004,28 +10023,52 @@ async function histScanAll(){
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   if (histLedger.scan !== scan) return;
+  /* Days recorded without the active count have no people figure. If no day
+     has it yet, people falls back to everyone, inactive included. */
+  const anyKnown = known.some(v => v);
+  if (!anyKnown) totals.people = totals.all;
+  by.forEach(e => {
+    if (!anyKnown){ e.people = e.all; return; }
+    for (let i = 0; i < D; i++) if (!known[i]) e.people[i] = -1;
+  });
   /* Each nation's best day by each measure. */
   by.forEach(e => {
     e.peak = {};
     for (const m of ['chunks', 'towns', 'people', 'land']){ let b = 0; for (let i = 1; i < D; i++) if (e[m][i] > e[m][b]) b = i; e.peak[m] = b; }
     e.peakTowns = e.peak.towns; e.peakPeople = e.peak.people;
   });
-  histLedger.series = { dates: days.map(d => d.date), by, totals };
+  histLedger.series = { dates: days.map(d => d.date), by, totals, known, peopleKnown: anyKnown };
   histLedgerSoon();
 }
 
 /* A small chart of one series, with the day on the map marked. */
-function histChartSvg(vals, at, colour){
+/* A value below zero is a day with no figure: the line breaks there. ghost,
+   when given, is a second series drawn faint and dashed behind it. */
+function histChartSvg(vals, at, colour, ghost){
   const D = vals.length;
-  let max = 1; for (let i = 0; i < D; i++) if (vals[i] > max) max = vals[i];
+  let max = 1;
+  for (let i = 0; i < D; i++){ if (vals[i] > max) max = vals[i]; if (ghost && ghost[i] > max) max = ghost[i]; }
   const X = (i) => (D > 1 ? i / (D - 1) * 100 : 50).toFixed(2), Y = (v) => (96 - v / max * 88).toFixed(2);
-  let peak = 0; for (let i = 1; i < D; i++) if (vals[i] > vals[peak]) peak = i;
-  let line = '';
-  for (let i = 0; i < D; i++) line += (i ? 'L' : 'M') + X(i) + ',' + Y(vals[i]);
+  let peak = -1; for (let i = 0; i < D; i++) if (vals[i] >= 0 && (peak < 0 || vals[i] > vals[peak])) peak = i;
+  const paths = (arr) => {
+    let line = '', area = '', run = [];
+    const flush = () => {
+      if (!run.length) return;
+      const seg = run.map((i, k) => (k ? 'L' : 'M') + X(i) + ',' + Y(arr[i])).join('');
+      line += seg;
+      area += seg + `L${X(run[run.length - 1])},100L${X(run[0])},100Z`;
+      run = [];
+    };
+    for (let i = 0; i < D; i++){ if (arr[i] >= 0) run.push(i); else flush(); }
+    flush();
+    return { line, area };
+  };
+  const p = paths(vals), g = ghost ? paths(ghost) : null;
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="color:${escapeHtml(colour)}" aria-hidden="true">
-    <path class="hc-area" d="${line} L100,100 L0,100 Z"/><path class="hc-line" d="${line}"/>
+    ${g ? `<path class="hc-ghost" d="${g.line}"/>` : ''}
+    <path class="hc-area" d="${p.area}"/><path class="hc-line" d="${p.line}"/>
     ${at >= 0 ? `<line class="hc-now" x1="${X(at)}" x2="${X(at)}" y1="0" y2="100"/>` : ''}
-    <circle class="hc-peak" cx="${X(peak)}" cy="${Y(vals[peak])}" r="1.6"/></svg>`;
+    ${peak >= 0 ? `<circle class="hc-peak" cx="${X(peak)}" cy="${Y(vals[peak])}" r="1.6"/>` : ''}</svg>`;
 }
 
 function histLedgerRender(){
@@ -10045,10 +10088,10 @@ function histLedgerRender(){
   // The day in four figures, with the week's change once the days are read.
   const figs = document.getElementById('hlFigs');
   if (figs){
-    const delta = (arr) => { if (!S || di < 0 || wk < 0) return ''; const d = arr[di] - arr[wk]; return d ? ` <em class="${d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${fmt(d)}</em>` : ''; };
+    const delta = (arr) => { if (!S || di < 0 || wk < 0 || arr[di] < 0 || arr[wk] < 0) return ''; const d = arr[di] - arr[wk]; return d ? ` <em class="${d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${fmt(d)}</em>` : ''; };
     figs.innerHTML = `<div><b>${fmt(f.stats.towns)}</b><span>towns${delta(S ? S.totals.towns : null)}</span></div>
       <div><b>${fmt(f.stats.nations)}</b><span>nations${delta(S ? S.totals.nations : null)}</span></div>
-      <div><b>${fmt(f.stats.residents)}</b><span>people${delta(S ? S.totals.people : null)}</span></div>
+      <div><b>${fmt(histPeople(f.stats, f))}</b><span>${f.stats.known ? 'residents' : HIST_WITH_INACTIVE}${f.stats.known ? delta(S ? S.totals.people : null) : ''}</span></div>
       <div><b>${fmt(f.stats.chunks)}</b><span>claimed chunks</span></div>`;
   }
 
@@ -10056,7 +10099,8 @@ function histLedgerRender(){
   const sort = histLedger.sort;
   let all = f.nations.filter(n => n.towns > 0).map(n => {
     const e = S ? S.by.get(n.name) : null;
-    return { n, name: n.name, towns: n.towns, people: n.residents, land: n.cells * 16, chunks: n.chunks,
+    return { n, name: n.name, towns: n.towns, people: histPeople(n, f), inactive: f.stats.known ? n.residents - n.active : null,
+      land: n.cells * 16, chunks: n.chunks,
       ser: e, peakAt: -1, peakV: 0,
       dw: e && di >= 0 && wk >= 0 ? e.towns[di] - e.towns[wk] : null };
   });
@@ -10069,7 +10113,11 @@ function histLedgerRender(){
       if (here.has(name)) return;
       all.push({ n: null, name, towns: 0, people: 0, land: 0, chunks: 0, ser: e, gone: true, dw: null });
     });
-    all.forEach(e => { if (e.ser){ e.peakAt = e.ser.peak[sort]; e.peakV = e.ser[sort][e.peakAt]; } else { e.peakAt = -1; e.peakV = e[sort]; } });
+    all.forEach(e => {
+      if (e.ser){ e.peakAt = e.ser.peak[sort]; e.peakV = e.ser[sort][e.peakAt]; } else { e.peakAt = -1; e.peakV = e[sort]; }
+      // A nation seen only on days without an active count has no best day for residents.
+      if (e.peakV < 0){ e.peakV = 0; e.peakAt = -1; }
+    });
   }
   const key = best ? 'peakV' : ({ chunks: 'chunks', towns: 'towns', people: 'people', land: 'land' }[sort] || 'chunks');
   all.sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name));
@@ -10082,6 +10130,15 @@ function histLedgerRender(){
   if (!open && act && !shown.some(e => e.name === act)){ const e = all.find(x => x.name === act); if (e) shown = shown.concat([e]); }
   const maxV = Math.max(1, ...all.map(e => e[key]));
   host.replaceChildren();
+  /* Ranked by residents on a day recorded before inactive players were
+     counted apart: say so, since the figures are far bigger than /n list's. */
+  if (sort === 'people' && (best ? S && !S.peopleKnown : !f.stats.known)){
+    const note = document.createElement('p');
+    note.className = 'hl-note';
+    note.textContent = best ? 'No day has inactive players counted apart yet, so these include them.'
+      : 'This day was recorded before inactive players were counted apart, so these include them.';
+    host.appendChild(note);
+  }
   const rows = document.createElement('div');
   rows.className = 'nl-rows' + (open && matched.length > 14 ? ' scroll' : '');
   if (!shown.length) rows.innerHTML = `<p class="nl-none">No nation that day matches “${escapeHtml(histLedger.query)}”.</p>`;
@@ -10092,10 +10149,10 @@ function histLedgerRender(){
     const colour = e.n ? histRgb(e.n) : nationColors(e.name).fill;
     const big = e[key];
     const small = best ? (e.peakAt >= 0 ? histDateText(S.dates[e.peakAt]) : '') + (e.gone ? ' · gone' : '')
-      : sort === 'people' ? fmt(e.towns) + ' towns'
-      : sort === 'chunks' ? fmt(e.towns) + ' towns · ' + fmt(e.people) + ' people'
+      : sort === 'people' ? (e.inactive ? '+' + fmt(e.inactive) + ' inactive' : fmt(e.towns) + ' towns')
+      : sort === 'chunks' ? fmt(e.towns) + ' towns · ' + fmt(e.people) + ' residents'
       : sort === 'land' ? fmt(e.chunks) + ' claimed'
-      : fmt(e.people) + ' people';
+      : fmt(e.people) + ' residents';
     const dw = !best && sort === 'towns' && e.dw ? `<em class="hl-delta${e.dw < 0 ? ' down' : ''}">${e.dw > 0 ? '+' : ''}${fmt(e.dw)}</em>` : '';
     row.innerHTML = `<span class="nl-rank">${e.rank}</span>
       <div><div class="nl-name"><i class="nl-sw" style="background:${escapeHtml(colour)}"></i><span>${escapeHtml(histNice(e.name))}</span>${dw}</div>
@@ -10130,7 +10187,8 @@ function histLedgerRender(){
       const metric = histLedger.metric;
       const vals = ser ? ser[metric] : null;
       const peakI = vals ? ser.peak[metric] : -1;
-      const first = vals ? vals.findIndex(v => v > 0) : -1;
+      const first = ser ? ser.towns.findIndex(v => v > 0) : -1;
+      const ghost = vals && metric === 'people' && S.peopleKnown ? ser.all : null;
       const colour = n ? histRgb(n) : nationColors(name).fill;
       card.innerHTML = `<div class="ncard-head">
           <span class="ncard-sw" style="background:${escapeHtml(colour)}"></span>
@@ -10143,14 +10201,16 @@ function histLedgerRender(){
         <div class="ncard-figs">
           <div class="lead"><b>${fmt(n ? n.chunks : 0)}</b><span>claimed chunks</span></div>
           <div><b>${fmt(n ? n.towns : 0)}</b><span>towns</span></div>
-          <div><b>${fmt(n ? n.residents : 0)}</b><span>residents</span></div>
+          <div><b>${fmt(n ? histPeople(n, f) : 0)}</b><span>${f.stats.known ? 'residents' : HIST_WITH_INACTIVE}</span></div>
           <div class="side"><b>${fmt(n ? n.cells * 16 : 0)}</b><span>land around it</span></div>
+          ${n && f.stats.known ? `<div class="side"><b>${fmt(n.residents - n.active)}</b><span>inactive</span></div>` : ''}
         </div>
         ${vals ? `<div class="hl-seg" role="group" aria-label="Chart">
             ${['chunks', 'towns', 'people', 'land'].map(m => `<button type="button" data-hlm="${m}" aria-pressed="${m === metric}">${{ chunks: 'Chunks', towns: 'Towns', people: 'People', land: 'Land' }[m]}</button>`).join('')}</div>
-          <div class="hl-chart">${histChartSvg(vals, di, colour)}
-          <div class="hl-chart-k"><span>Best day <b>${fmt(vals[peakI])}</b> on <button type="button" class="hl-go" data-hlday="${peakI}">${escapeHtml(histDateText(S.dates[peakI]))}</button></span>
-            ${first > 0 ? `<span>first seen ${escapeHtml(histDateText(S.dates[first]))}</span>` : ''}</div></div>`
+          <div class="hl-chart">${histChartSvg(vals, di, colour, ghost)}
+          <div class="hl-chart-k">${vals[peakI] > 0 ? `<span>Best day <b>${fmt(vals[peakI])}</b> on <button type="button" class="hl-go" data-hlday="${peakI}">${escapeHtml(histDateText(S.dates[peakI]))}</button></span>` : ''}
+            ${first > 0 ? `<span>first seen ${escapeHtml(histDateText(S.dates[first]))}</span>` : ''}</div>
+          ${ghost ? '<div class="hl-chart-k"><span>Dashed line: inactive players included</span></div>' : ''}</div>`
           : `<p class="hint" style="margin-top:.5rem">Its whole history and its biggest day show once every day has been read.</p>`}`;
       card.hidden = false;
       card.querySelector('[data-hl="alone"]').onclick = () => setNationFocus(name, { alone: !nationFocus.alone });
@@ -10524,12 +10584,15 @@ function histBarUpdate(soft){
   if (figs){
     const f = hist.frame && hist.frame.date === d.date ? hist.frame.stats : null;
     const fmt = CoordUtils.fmt;
-    const towns = f ? f.towns : d.towns, nations = f ? f.nations : d.nations, people = f ? f.residents : d.residents;
+    const towns = f ? f.towns : d.towns, nations = f ? f.nations : d.nations;
+    // Residents only once the day itself is read: the list of days counts
+    // inactive players too, and would flash a far bigger number first.
+    const people = f ? (f.known ? f.active : f.residents) : null;
     const prev = days[Math.max(0, i - 7)];
     const delta = i >= 7 && typeof d.towns === 'number' && typeof prev.towns === 'number' ? d.towns - prev.towns : null;
     figs.innerHTML = `<div><b>${fmt(towns)}</b><span>towns${delta === null ? '' : ` <em class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} in a week</em>`}</span></div>
       <div><b>${fmt(nations)}</b><span>nations</span></div>
-      <div><b>${fmt(people)}</b><span>people</span></div>`;
+      <div><b>${people === null ? '…' : fmt(people)}</b><span>${f && !f.known ? HIST_WITH_INACTIVE : 'residents'}</span></div>`;
   }
   const note = document.getElementById('histSource');
   if (note) note.textContent = d.source === 'wayback' ? 'from the Wayback Machine' : d.source === 'live' ? 'recorded that morning' : '';
@@ -10804,7 +10867,7 @@ function histRecCard(ctx, w, h, day, stats, t){
   ctx.shadowBlur = 0;
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   let fx = x;
-  for (const [v, k] of [[stats.towns, 'towns'], [stats.nations, 'nations'], [stats.residents, 'people']]){
+  for (const [v, k] of [[stats.towns, 'towns'], [stats.nations, 'nations'], stats.known ? [stats.active, 'residents'] : [stats.residents, HIST_WITH_INACTIVE]]){
     ctx.font = `800 ${24 * s}px ${F.body}`; ctx.fillStyle = '#ffffff';
     const tv = fmt(v); ctx.fillText(tv, fx, y);
     const vw = ctx.measureText(tv).width;

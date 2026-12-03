@@ -5,6 +5,12 @@
  * compact copy of who held what: every town's claimed chunks, nation, capital
  * flag, mayor and resident count, with each nation's colours.
  *
+ * The map file counts everyone who belongs to a town, including players who
+ * have not logged in for 42 days. The in-game /n list does not. So for each
+ * town the recorder also asks EarthMC's public town API how many of those
+ * residents are still active (one small request per town, a few at a time),
+ * and the timelapse ranks nations by that.
+ *
  * The day is stored in Cloudflare, by the site's Worker (REGIONS_KV), not in
  * this repo. The Worker can't read a file this size itself (the free plan
  * allows it 10 ms of CPU), so the reading happens here and only the finished,
@@ -12,6 +18,7 @@
  * day can be read again if this reading ever needs fixing.
  *
  *   node tools/map-history.mjs                 record today
+ *   add --no-active to skip the active-residents count (faster, no split)
  *   node tools/map-history.mjs --wayback       fill in past days from the
  *                                              Wayback Machine, where it has
  *                                              saved copies (Terra Nostra only)
@@ -33,6 +40,7 @@ const KEY = process.env.HISTORY_KEY || '';
    Anything saved before that is the old Aurora world: a different map. */
 const NOSTRA_FROM = '2026-04-17';
 const UA = 'earthmc-ethiopia-map history recorder (GitHub Actions; github.com/slipperysalmon14/earthmc-ethiopia-map)';
+const TOWN_API = 'https://api.earthmc.net/map/v1/town/';
 
 const args = process.argv.slice(2);
 const arg = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
@@ -126,7 +134,47 @@ function townOf(m){
   };
 }
 
-function snapshot(data, date, taken, source){
+/* How many of each town's residents are active, from EarthMC's public town
+   API (it lists "residents" and "inactiveResidents" apart). Four requests at
+   a time, retried gently, and never longer than ACTIVE_BUDGET_MS in all.
+   Returns a Map of town name -> active count, or null when too many towns
+   went unanswered to trust the day's figures. */
+const ACTIVE_BUDGET_MS = 45 * 60 * 1000;
+async function activeCounts(names){
+  const out = new Map();
+  const started = Date.now();
+  let next = 0, failed = 0, done = 0;
+  const one = async (name) => {
+    for (let attempt = 1; attempt <= 4; attempt++){
+      if (Date.now() - started > ACTIVE_BUDGET_MS) return;
+      try {
+        const res = await fetch(TOWN_API + encodeURIComponent(name), { headers: { 'User-Agent': UA, 'Accept': 'application/json' } });
+        if (res.ok){
+          const t = await res.json();
+          if (t && Array.isArray(t.residents)) out.set(name, t.residents.length);
+          return;
+        }
+        if (res.status === 404) return;                          // gone since the map file was written
+        await sleep((res.status === 429 ? 15000 : 3000) * attempt);
+      } catch (_e){ await sleep(3000 * attempt); }
+    }
+  };
+  const run = async () => {
+    while (next < names.length){
+      const name = names[next++];
+      await one(name);
+      if (!out.has(name)) failed++;
+      if (++done % 1000 === 0) console.log(`Active residents: ${done} of ${names.length} towns read`);
+    }
+  };
+  await Promise.all([run(), run(), run(), run()]);
+  console.log(`Active residents: ${out.size} of ${names.length} towns answered (${failed} did not) in ${Math.round((Date.now() - started) / 1000)}s`);
+  // A few missing towns are filled in below; more than 2% and the day is
+  // saved without the split rather than with figures that are partly made up.
+  return failed <= Math.max(5, names.length * 0.02) ? out : null;
+}
+
+function snapshot(data, date, taken, source, active){
   const layers = Array.isArray(data) ? data : (data && Array.isArray(data.layers) ? data.layers : []);
   const towny = layers.find(l => l && /towny/i.test(String(l.id || l.name || ''))) ||
     layers.find(l => l && Array.isArray(l.markers) && l.markers.some(mk => mk && /polygon/i.test(mk.type || '')));
@@ -141,6 +189,15 @@ function snapshot(data, date, taken, source){
     byName.set(t.name, t);
   });
   const towns = [...byName.values()];
+  /* Active residents per town. A town the API did not answer for gets the
+     day's overall share of active residents, so one missed town cannot make
+     its nation jump; there are at most a handful of these (see activeCounts). */
+  if (active){
+    let a = 0, all = 0;
+    towns.forEach(t => { if (active.has(t.name)){ a += Math.min(active.get(t.name), t.residents); all += t.residents; } });
+    const share = all ? a / all : 1;
+    towns.forEach(t => { t.active = active.has(t.name) ? Math.min(active.get(t.name), t.residents) : Math.round(t.residents * share); });
+  }
   const nations = [], nIndex = new Map();
   towns.forEach(t => {
     if (!t.nation || nIndex.has(t.nation)) return;
@@ -151,21 +208,25 @@ function snapshot(data, date, taken, source){
   const rows = towns.map(t => {
     let n = 0; for (let i = 2; i < t.runs.length; i += 3) n += t.runs[i];
     chunks += n;
-    return [t.name, t.nation ? nIndex.get(t.nation) : -1, t.capital ? 1 : 0, t.residents, t.mayor, t.runs];
+    const row = [t.name, t.nation ? nIndex.get(t.nation) : -1, t.capital ? 1 : 0, t.residents, t.mayor, t.runs];
+    if (active) row.push(t.active);
+    return row;
   });
+  const fields = ['name', 'nation', 'capital', 'residents (inactive included)', 'mayor', 'runs (cz, cx, length)'];
+  if (active) fields.push('active residents');
   return {
-    file: { v: 1, date, taken, source, fields: ['name', 'nation', 'capital', 'residents', 'mayor', 'runs (cz, cx, length)'],
-      nations, towns: rows },
+    file: { v: 1, date, taken, source, fields, active: !!active, nations, towns: rows },
     summary: { date, source, takenAt: taken, towns: towns.length, nations: nations.length, chunks,
       residents: towns.reduce((s, t) => s + t.residents, 0),
+      ...(active ? { active: towns.reduce((s, t) => s + t.active, 0) } : {}),
       top: nations.map(([n], i) => [n, rows.filter(r => r[1] === i).length]).sort((a, b) => b[1] - a[1]).slice(0, 12) },
   };
 }
 
 /* Sends a day (and EarthMC's original file) to the Worker, or writes them
    locally with --out. */
-async function store(date, text, data, source, taken){
-  const { file: snap, summary } = snapshot(data, date, taken, source);
+async function store(date, text, data, source, taken, active){
+  const { file: snap, summary } = snapshot(data, date, taken, source, active || null);
   /* A sanity floor, to catch a file that has changed shape (that reads as
      next to no towns). Lower for old copies: Terra Nostra's first days really
      did have only a few hundred towns. */
@@ -176,7 +237,8 @@ async function store(date, text, data, source, taken){
   }
   const day = gzipSync(Buffer.from(JSON.stringify(snap)), { level: 9 });
   const raw = gzipSync(Buffer.from(text), { level: 9 });
-  const line = `${date} (${source}): ${summary.towns} towns, ${summary.nations} nations, ${summary.chunks} chunks · ${(day.length / 1024).toFixed(0)} KB`;
+  const line = `${date} (${source}): ${summary.towns} towns, ${summary.nations} nations, ${summary.chunks} chunks, ` +
+    `${summary.residents} residents${summary.active !== undefined ? ` (${summary.active} active)` : ' (no active split)'} · ${(day.length / 1024).toFixed(0)} KB`;
   const out = arg('--out');
   if (out){
     await mkdir(out, { recursive: true });
@@ -212,7 +274,12 @@ async function recordToday(){
   const res = await fetch(SOURCE, { headers: { 'User-Agent': UA } });
   if (!res.ok) throw new Error('map file: HTTP ' + res.status);
   const text = await res.text();
-  await store(now.toISOString().slice(0, 10), text, JSON.parse(text), 'live', now.toISOString());
+  const data = JSON.parse(text);
+  /* The town names, read the same way the day is, so the counts line up. */
+  let names = [];
+  try { names = snapshot(data, 'x', null, 'live', null).file.towns.map(r => r[0]); } catch (_e){ /* store() reports it */ }
+  const active = has('--no-active') || !names.length ? null : await activeCounts(names);
+  await store(now.toISOString().slice(0, 10), text, data, 'live', now.toISOString(), active);
 }
 
 async function recordFile(){

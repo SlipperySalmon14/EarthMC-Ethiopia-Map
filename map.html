@@ -249,6 +249,8 @@ a{ color: var(--brass-hi); }
   align-items:center; gap:.5rem;
 }
 .split-banner.active{ display:flex; }
+/* the drawing banner sits where the save pill is; hide the pill until drawing ends */
+body:has(.split-banner.active) #savePill{ visibility:hidden; }
 .split-banner button{
   background: rgba(0,0,0,.25); border: none; color:#fff; font-weight:700;
   border-radius: 999px; width:1.15rem; height:1.15rem; line-height:1;
@@ -2758,13 +2760,26 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
         <p class="hint" id="townTableHint">—</p>
       </section>
 
+      <section class="panel view-admin" id="panel-region-draw">
+        <div class="panel-head">
+          <span class="eyebrow">Regions</span>
+          <h2>Draw a region</h2>
+        </div>
+        <div class="hw-route-controls">
+          <input type="text" id="regionDrawName" placeholder="Region name" autocomplete="off" maxlength="40" style="flex:1 1 auto">
+          <button type="button" class="btn btn-primary btn-small" id="regionDrawBtn">Draw</button>
+        </div>
+        <p class="hint">Name the region, then click its corners on the map. Double-click the last corner to finish.
+          Towns inside it are counted automatically.</p>
+      </section>
+
       <section class="panel view-admin" id="panel-inspector">
         <div class="panel-head">
           <span class="eyebrow">Regions</span>
           <h2>Edit a region</h2>
         </div>
         <div class="region-list" id="regionList">
-          <p class="empty-hint">No regions drawn yet. Use the drawing tools in the map's top-left corner to draw your first regional boundary.</p>
+          <p class="empty-hint">No regions yet. Draw one above.</p>
         </div>
         <div id="inspectorEmpty" class="empty-hint">Select a region above to inspect it.</div>
         <div class="inspector-detail" id="inspectorDetail" hidden>
@@ -3123,6 +3138,9 @@ const irlState = {
 try { const saved = JSON.parse(localStorage.getItem('irl-calib-nostra') || 'null'); if (saved) irlState.calib = Object.assign({}, IRL_DEFAULT, saved); }
 catch (_e) { /* no local copy */ }
 
+// "Draw a region" panel: armed while the admin is placing a new region's corners.
+const regionDrawState = { armed: false, pendingName: '' };
+
 const countyState = {
   counties: new Map(),     // id -> { id, name, region, fillColor, geometry, stats }
   nextId: 1,
@@ -3183,7 +3201,7 @@ function drawModeArmed(){
   try{
     return !!(nationClaimState.drawArmed || nationClaimState.editing || nationClaimState.proposal ||
               highwayState.drawTarget || highwayState.stationTarget || highwayState.editing ||
-              countyState.drawArmed || countyState.editing ||
+              countyState.drawArmed || countyState.editing || regionDrawState.armed ||
               state.splitArmed || expActive());
   } catch(_notReadyYet){
     return false;   // called before those exist — nothing can be armed yet
@@ -11044,6 +11062,8 @@ const dom = {
   countyRegion: document.getElementById('countyRegion'),
   countyName: document.getElementById('countyName'),
   countyDraw: document.getElementById('countyDraw'),
+  regionDrawName: document.getElementById('regionDrawName'),
+  regionDrawBtn: document.getElementById('regionDrawBtn'),
   countyAdminList: document.getElementById('countyAdminList'),
   ethRegionTownList: document.getElementById('ethRegionTownList'),
   regionGovernorInput: document.getElementById('regionGovernorInput'),
@@ -13071,7 +13091,7 @@ function renderRegionList(){
   if (!regions.length){
     const p = document.createElement('p');
     p.className = 'empty-hint';
-    p.textContent = "No regions drawn yet. Use the drawing tools in the map's top-left corner to draw your first regional boundary.";
+    p.textContent = "No regions yet. Draw one above.";
     dom.regionList.appendChild(p);
     return;
   }
@@ -14717,11 +14737,15 @@ function hwUpdateBanner(){
   if (!dom.hwBanner) return;
   const drawing = !!highwayState.drawTarget;
   const editing = !!highwayState.editing;
-  const ncDrawing = !!nationClaimState.drawArmed || !!countyState.drawArmed;
+  const ncDrawing = !!nationClaimState.drawArmed || !!countyState.drawArmed || !!regionDrawState.armed;
   const ncEditing = !!nationClaimState.editing || !!countyState.editing;
   dom.hwBanner.classList.toggle('active', drawing || editing || ncDrawing || ncEditing);
   if (dom.hwBannerUndo) dom.hwBannerUndo.style.display = (drawing || ncDrawing) ? '' : 'none';
   if (!dom.hwBannerText) return;
+  if (regionDrawState.armed){
+    dom.hwBannerText.textContent = `Drawing the region "${regionDrawState.pendingName}" — click the corners, double-click to finish`;
+    return;
+  }
   if (countyState.drawArmed){
     dom.hwBannerText.textContent = `Drawing the county "${countyState.pendingName}" in ${countyState.pendingRegion} — click the corners`;
     return;
@@ -16558,6 +16582,8 @@ function ncArmDraw(){
   }
   hwDisarm();
   hwCancelEdit();
+  regionDrawDisarm();
+  ensureFlatForDrawing();
   nationClaimState.pendingNation = nation;
   nationClaimState.drawArmed = true;
   mapController.map.pm.enableDraw('Polygon', { finishOn: 'dblclick' });
@@ -17981,12 +18007,62 @@ function clipToRegion(geometry, regionName){
   }
 }
 
+// Drawing only works on the flat map: the globe is its own canvas and Geoman
+// can't place points on it. Every draw tool calls this first.
+function ensureFlatForDrawing(){
+  if (typeof mapProjection !== 'undefined' && mapProjection === 'globe'){
+    setMapProjection('flat');
+    auditLog.log('Switched to the flat map to draw', 'info');
+  }
+}
+
+function regionDrawArm(){
+  const name = (dom.regionDrawName ? dom.regionDrawName.value : '').trim().replace(/\s+/g, ' ');
+  if (!name){
+    auditLog.log('Give the region a name first', 'warn');
+    if (dom.regionDrawName) dom.regionDrawName.focus();
+    return;
+  }
+  const taken = [...regionManager.regions.values()].some(r => r.name.toLowerCase() === name.toLowerCase());
+  if (taken){ auditLog.log(`There is already a region called "${name}"`, 'warn'); return; }
+  hwDisarm(); hwCancelEdit(); ncDisarm(); countyDisarm(); countyCancelEdit();
+  if (state.splitArmed) disarmSplit();
+  ensureFlatForDrawing();
+  regionDrawState.armed = true;
+  regionDrawState.pendingName = name;
+  mapController.map.pm.enableDraw('Polygon', { finishOn: 'dblclick' });
+  renderRegionDrawAdmin(); refreshInteractivity(); hwUpdateBanner();
+}
+
+function regionDrawDisarm(){
+  if (!regionDrawState.armed) return;
+  regionDrawState.armed = false;
+  mapController.map.pm.disableDraw('Polygon');
+  renderRegionDrawAdmin(); refreshInteractivity(); hwUpdateBanner();
+}
+
+function regionDrawFinish(layer){
+  const name = regionDrawState.pendingName;
+  regionDrawState.armed = false;
+  mapController.map.pm.disableDraw('Polygon');
+  const region = regionManager.createFromDraw(layer, name);
+  if (region && dom.regionDrawName) dom.regionDrawName.value = '';
+  renderRegionDrawAdmin(); refreshInteractivity(); hwUpdateBanner();
+}
+
+function renderRegionDrawAdmin(){
+  if (!dom.regionDrawBtn) return;
+  dom.regionDrawBtn.classList.toggle('armed', regionDrawState.armed);
+  dom.regionDrawBtn.textContent = regionDrawState.armed ? 'Cancel' : 'Draw';
+}
+
 function countyArmDraw(){
   const region = dom.countyRegion ? dom.countyRegion.value : '';
   const name = (dom.countyName ? dom.countyName.value : '').trim();
   if (!region){ auditLog.log('Pick the region the county is in first', 'warn'); return; }
   if (!name){ auditLog.log('Give the county a name first', 'warn'); return; }
-  hwDisarm(); hwCancelEdit(); ncDisarm(); countyCancelEdit();
+  hwDisarm(); hwCancelEdit(); ncDisarm(); countyCancelEdit(); regionDrawDisarm();
+  ensureFlatForDrawing();
   countyState.pendingRegion = region;
   countyState.pendingName = name;
   countyState.drawArmed = true;
@@ -18530,6 +18606,8 @@ dom.postNewsBtn.addEventListener('click', () => {
 dom.btnMerge.addEventListener('click', () => regionManager.mergeSelected());
 
 function armSplit(){
+  regionDrawDisarm();
+  ensureFlatForDrawing();
   state.splitArmed = true;
   mapController.map.pm.enableDraw('Line', {
     finishOn: 'dblclick',
@@ -18561,6 +18639,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && (highwayState.drawTarget || highwayState.stationTarget)) hwDisarm();
   if (e.key === 'Escape' && nationClaimState.drawArmed) ncDisarm();
   if (e.key === 'Escape' && countyState.drawArmed) countyDisarm();
+  if (e.key === 'Escape' && regionDrawState.armed) regionDrawDisarm();
   if (e.key === 'Escape' && countyState.editing) countyCancelEdit();
   if (e.key === 'Escape' && highwayState.editing) hwCancelEdit();
   if (e.key === 'Escape' && nationClaimState.editing) ncCancelEdit();
@@ -18665,6 +18744,10 @@ mapController.map.on('pm:create', (e) => {
     mapController.map.removeLayer(e.layer);
     regionManager.splitActiveWithLine(e.layer);
     disarmSplit();
+    return;
+  }
+  if ((e.shape === 'Polygon' || e.shape === 'Rectangle') && regionDrawState.armed){
+    regionDrawFinish(e.layer);
     return;
   }
   if ((e.shape === 'Polygon' || e.shape === 'Rectangle') && countyState.drawArmed){
@@ -18838,7 +18921,7 @@ mapController.map.on('pm:remove', (e) => {
 /* ---- Draw / edit banner buttons ---- */
 if (dom.hwBannerUndo){
   dom.hwBannerUndo.addEventListener('click', () => {
-    if (nationClaimState.drawArmed || countyState.drawArmed){
+    if (nationClaimState.drawArmed || countyState.drawArmed || regionDrawState.armed){
       // Geoman owns the claim polygon, so its own vertex removal is used.
       const pm = mapController.map.pm;
       const handler = pm && pm.Draw && pm.Draw.Polygon;
@@ -18853,7 +18936,7 @@ if (dom.hwBannerDone){
     if (highwayState.editing){ hwCommitEdit(); return; }
     if (nationClaimState.editing){ ncCommitEdit(); return; }
     if (countyState.editing){ countyCommitEdit(); return; }
-    if (nationClaimState.drawArmed || countyState.drawArmed){
+    if (nationClaimState.drawArmed || countyState.drawArmed || regionDrawState.armed){
       const pm = mapController.map.pm;
       const handler = pm && pm.Draw && pm.Draw.Polygon;
       if (handler && typeof handler._finishShape === 'function') handler._finishShape();
@@ -18869,9 +18952,18 @@ if (dom.hwBannerCancel){
     if (countyState.editing){ countyCancelEdit(); return; }
     if (nationClaimState.drawArmed){ ncDisarm(); return; }
     if (countyState.drawArmed){ countyDisarm(); return; }
+    if (regionDrawState.armed){ regionDrawDisarm(); return; }
     hwDisarm();
   });
 }
+
+/* ---- Region draw controls ---- */
+if (dom.regionDrawBtn) dom.regionDrawBtn.addEventListener('click', () => {
+  if (regionDrawState.armed) regionDrawDisarm(); else regionDrawArm();
+});
+if (dom.regionDrawName) dom.regionDrawName.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter'){ e.preventDefault(); if (!regionDrawState.armed) regionDrawArm(); }
+});
 
 /* ---- County controls ---- */
 if (dom.countyDraw) dom.countyDraw.addEventListener('click', () => {
@@ -20171,6 +20263,7 @@ function setAdminMode(enabled){
     dom.btnAdminToggle.textContent = 'Edit';
     dom.btnAdminToggle.title = 'Edit the map';
     auditLog.log('Admin mode locked', 'info');
+    try { regionDrawDisarm(); } catch (_e) {}
     // Locking while viewing Admin would leave an empty sidebar.
     if (activeView === 'admin') setSidebarView('ethiopia');
   }

@@ -720,6 +720,13 @@ body.gui-hidden .map-pane{
 .t-flag.falling{ background: var(--terracotta); color: var(--parchment); }
 
 /* Region capital star on the map */
+.leaflet-marker-icon.region-name{ pointer-events:none; }
+.region-name span{
+  position:absolute; transform:translate(-50%, -50%); white-space:nowrap;
+  font-family: var(--font-body, sans-serif); font-weight:700; letter-spacing:.06em;
+  color: rgba(250,247,240,.96);
+  text-shadow: 0 0 2px rgba(10,10,12,.9), 0 0 4px rgba(10,10,12,.7), 0 1px 2px rgba(10,10,12,.8);
+}
 .region-capital-star{
   color: var(--brass-hi);
   font-size: 15px;
@@ -3014,6 +3021,7 @@ ${r}`;It.lastIndex=0,bt=bt.replace(It,ii=>{let ri=o(this,ke,ft).call(this,ii.sli
 if (typeof module === "object" && typeof module.exports === "object") Object.assign(module.exports, WebMMuxer)</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
+<script src="https://unpkg.com/earcut@2.2.4/dist/earcut.min.js"></script>
 <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.19.0/dist/leaflet-geoman.min.js"></script>
 
 <script>
@@ -3121,6 +3129,7 @@ let showDim = false;    // translucent mask over terrain, off by default so the 
 // Recolours towns by how long since their most recent resident login, rather
 // than by nation. Thresholds are in ACTIVITY_COLORS below.
 let colorByActivity = false;
+let showRegionNames = true;  // region names, on the flat map and the globe
 let showRegions = false;     // region polygons layer (Ethiopia view only)
 let showHighways = false;    // ice highway lines + stations
 let showNationClaims = false; // admin-drawn nation border areas
@@ -5874,6 +5883,7 @@ class RegionManager{
   resolveOverlaps(){ this.recount(); }
 
   recount(){
+    try { renderRegionNames(); } catch (_e){}
     const shapes = [];
     this.regions.forEach(r => {
       let sh = null;
@@ -6775,6 +6785,7 @@ function globeFrame(){
   gl.drawElements(gl.TRIANGLES, globe.count, gl.UNSIGNED_SHORT, 0);
 
   if (globe.terrain) globeDrawTiles(gl, V);
+  globeGpuDraw(gl);
 
   // The atmosphere: a soft halo sized to the ball, behind it.
   const r = globeRadiusPx();
@@ -7041,6 +7052,90 @@ function globeDrawIrl(ctx, V, areas){
   });
 }
 
+/* --- where a name goes ------------------------------------------------------
+   The point inside a shape furthest from its edges (the "pole of
+   inaccessibility"), so a name sits in the body of an L-shaped or long region
+   rather than at the middle of its box, which can be outside it. Rings are
+   [x, z] blocks; returns { x, z, r } with r the room around it in blocks. */
+function labelSpot(rings, precision){
+  const outer = rings[0];
+  if (!outer || outer.length < 3) return null;
+  let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+  outer.forEach(([x, z]) => { if (x < minX) minX = x; if (z < minZ) minZ = z; if (x > maxX) maxX = x; if (z > maxZ) maxZ = z; });
+  const w = maxX - minX, h = maxZ - minZ, size = Math.min(w, h);
+  if (!(size > 0)) return { x: minX, z: minZ, r: 0 };
+  const prec = precision || Math.max(4, size / 200);
+  const dist = (x, z) => {             // signed: + inside, - outside
+    let inside = false, d2 = Infinity;
+    rings.forEach(r => {
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++){
+        const a = r[i], b = r[j];
+        if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+        let px = a[0], pz = a[1], dx = b[0] - px, dz = b[1] - pz;
+        if (dx || dz){
+          const t = Math.max(0, Math.min(1, ((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz)));
+          px += dx * t; pz += dz * t;
+        }
+        const e = (x - px) * (x - px) + (z - pz) * (z - pz);
+        if (e < d2) d2 = e;
+      }
+    });
+    return (inside ? 1 : -1) * Math.sqrt(d2);
+  };
+  const cell = (x, z, hh) => { const d = dist(x, z); return { x, z, h: hh, d, max: d + hh * Math.SQRT2 }; };
+  const queue = [];
+  const step = size;
+  for (let x = minX; x < maxX; x += step) for (let z = minZ; z < maxZ; z += step) queue.push(cell(x + step / 2, z + step / 2, step / 2));
+  // Start from the shape's centroid, which is usually close.
+  let A = 0, cx = 0, cz = 0;
+  for (let i = 0, j = outer.length - 1; i < outer.length; j = i++){
+    const a = outer[i], b = outer[j], f = a[0] * b[1] - b[0] * a[1];
+    cx += (a[0] + b[0]) * f; cz += (a[1] + b[1]) * f; A += f * 3;
+  }
+  let best = A ? cell(cx / A, cz / A, 0) : cell(minX + w / 2, minZ + h / 2, 0);
+  const box = cell(minX + w / 2, minZ + h / 2, 0);
+  if (box.d > best.d) best = box;
+  let guard = 0;
+  while (queue.length && guard++ < 4000){
+    let bi = 0;
+    for (let i = 1; i < queue.length; i++) if (queue[i].max > queue[bi].max) bi = i;
+    const c = queue.splice(bi, 1)[0];
+    if (c.d > best.d) best = c;
+    if (c.max - best.d <= prec) continue;
+    const hh = c.h / 2;
+    queue.push(cell(c.x - hh, c.z - hh, hh), cell(c.x + hh, c.z - hh, hh), cell(c.x - hh, c.z + hh, hh), cell(c.x + hh, c.z + hh, hh));
+  }
+  return { x: best.x, z: best.z, r: Math.max(0, best.d) };
+}
+/* A region's spot, worked out again only when its shape changes. */
+const regionSpotMemo = new Map();
+function regionLabelSpot(region){
+  if (!region.layer) return null;
+  const rings = globeLatLngRings(region.layer.getLatLngs()).map(r => r.map(ll => [ll.lng, -ll.lat]));
+  if (!rings.length) return null;
+  let sig = rings.length + ':';
+  rings.forEach(r => { sig += r.length + ','; let sx = 0; r.forEach(q => { sx += q[0] * 3 + q[1]; }); sig += Math.round(sx) + ';'; });
+  const had = regionSpotMemo.get(region);
+  if (had && had.sig === sig) return had.spot;
+  // The biggest piece carries the name; holes inside it are kept.
+  let bigI = 0, bigA = -1;
+  rings.forEach((r, i) => { const a = Math.abs(gpuRingArea(r)); if (a > bigA){ bigA = a; bigI = i; } });
+  const main = rings[bigI];
+  const holes = rings.filter((r, i) => i !== bigI && globeInRing(main, r[0][0], r[0][1]));
+  const spot = labelSpot([main].concat(holes));
+  regionSpotMemo.set(region, { sig, spot });
+  return spot;
+}
+/* Name text that reads on any ground: light letters, a soft dark edge. */
+function drawMapName(ctx, text, x, y, px, weight, tracking){
+  ctx.font = `${weight} ${px}px ${globe.font || 'sans-serif'}`;
+  try { ctx.letterSpacing = tracking || '0px'; } catch (_e){}
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(2.5, px * 0.28); ctx.strokeStyle = 'rgba(10,10,12,.72)'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = 'rgba(250,247,240,.96)'; ctx.fillText(text, x, y);
+  try { ctx.letterSpacing = '0px'; } catch (_e){}
+}
+
 function globeDrawRegions(ctx, V, areas, zoomK){
   const labels = [];
   regionManager.regions.forEach((region, id) => {
@@ -7053,19 +7148,31 @@ function globeDrawRegions(ctx, V, areas, zoomK){
     }, { kind: 'region', label: region.name || 'Region', region });
     got.forEach(a => { areas.push(a); labels.push(a); });
   });
-  // Region names, once they are big enough on screen to carry one.
-  if (V.bpp < 60){
+  // Region names, in the middle of each region's land, as big as fits.
+  if (showRegionNames && V.bpp < 80){
     ctx.save();
-    ctx.font = `700 ${Math.round(10 + zoomK)}px ${globe.font || 'sans-serif'}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    labels.forEach(a => {
-      const w = a.box[2] - a.box[0], h = a.box[3] - a.box[1];
-      if (w < 70 || h < 26) return;
-      const x = (a.box[0] + a.box[2]) / 2, y = (a.box[1] + a.box[3]) / 2;
-      const text = String(a.label).toUpperCase();
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,8,10,.7)'; ctx.strokeText(text, x, y);
-      ctx.fillStyle = 'rgba(245,241,232,.92)'; ctx.fillText(text, x, y);
-    });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const M = V.M, taken = [];
+    labels.map(a => ({ a, spot: regionLabelSpot(a.region) })).filter(o => o.spot)
+      .sort((p, q) => q.spot.r - p.spot.r)          // the roomiest first
+      .forEach(({ a, spot }) => {
+        const p = globeProject(M, globeVec(...globeLonLat(spot.x, spot.z)));
+        const e = globeProject(M, globeVec(...globeLonLat(spot.x + spot.r, spot.z)));
+        if (!p || !e) return;
+        const room = Math.hypot(e[0] - p[0], e[1] - p[1]);    // pixels from the spot to the nearest edge
+        const text = String(a.label).toUpperCase();
+        let px = Math.round(Math.min(10 + zoomK * 2.2, 18));
+        ctx.font = `700 ${px}px ${globe.font || 'sans-serif'}`;
+        let tw = ctx.measureText(text).width * 1.08;
+        while (px > 9 && (tw / 2 > room * 1.35 || px / 2 > room)){
+          px--; ctx.font = `700 ${px}px ${globe.font || 'sans-serif'}`; tw = ctx.measureText(text).width * 1.08;
+        }
+        if (tw / 2 > room * 1.35 || px / 2 > room) return;     // no room: leave it unnamed
+        const b = [p[0] - tw / 2 - 3, p[1] - px / 2 - 2, p[0] + tw / 2 + 3, p[1] + px / 2 + 2];
+        if (taken.some(t => !(b[2] < t[0] || b[0] > t[2] || b[3] < t[1] || b[1] > t[3]))) return;
+        taken.push(b);
+        drawMapName(ctx, text, p[0], p[1], px, 700, '0.06em');
+      });
     ctx.restore();
   }
 }
@@ -7275,13 +7382,421 @@ function globeNationGroups(towns){
   const byNation = new Map();
   towns.forEach(t => {
     if (!t.nationName || typeof t.homeX !== 'number' || t.isMoon) return;
-    const e = byNation.get(t.nationName) || { n: 0, cap: null, any: t };
+    const e = byNation.get(t.nationName) || { n: 0, cap: null, any: t, sx: 0, sz: 0, c: 0, list: [] };
     e.n++; if (t.isCapital) e.cap = t;
+    (t.claimChunks || []).forEach(ch => { e.sx += ch[0]; e.sz += ch[1]; e.c++; });
+    e.list.push(t);
     byNation.set(t.nationName, e);
+  });
+  /* The name goes on the nation's own land nearest its middle: the average
+     of all its chunks, moved to the closest chunk it actually holds, so a
+     nation spread over islands is not named out at sea. */
+  byNation.forEach(e => {
+    if (!e.c) return;
+    const mx = e.sx / e.c, mz = e.sz / e.c;
+    let bd = Infinity, bx = 0, bz = 0;
+    e.list.forEach(t => (t.claimChunks || []).forEach(ch => {
+      const d = (ch[0] - mx) * (ch[0] - mx) + (ch[1] - mz) * (ch[1] - mz);
+      if (d < bd){ bd = d; bx = ch[0]; bz = ch[1]; }
+    }));
+    e.spot = [bx * 16 + 8, bz * 16 + 8];
+    delete e.list;
   });
   globe.groups = [...byNation.entries()].sort((a, b) => b[1].n - a[1].n);
   globe.groupSig = sig;
   return globe.groups;
+}
+
+/* --- town claims, drawn by the graphics card --------------------------------
+   Every town's land is cut into triangles once, when the towns or their
+   colours change, and handed to WebGL. After that a frame costs the same
+   whether 50 towns are showing or 6,000: nothing is re-projected or re-traced
+   while the ball turns. Hovering looks the town up by chunk instead of
+   testing outlines on screen. */
+const globeGpu = { prog: null, loc: null, failed: false, key: '', ready: false,
+  buf: null, triCount: 0, lineCount: 0, chunkTown: new Map(), shown: new Set() };
+let gpuColorCtx = null;
+const gpuColorMemo = new Map();
+function gpuRgb(css){
+  let c = gpuColorMemo.get(css);
+  if (c) return c;
+  if (!gpuColorCtx) gpuColorCtx = document.createElement('canvas').getContext('2d');
+  gpuColorCtx.fillStyle = '#000';
+  gpuColorCtx.fillStyle = css || '#000';
+  const v = gpuColorCtx.fillStyle;
+  if (v[0] === '#') c = [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)];
+  else { const m = v.match(/[\d.]+/g) || [0, 0, 0]; c = [+m[0], +m[1], +m[2]]; }
+  gpuColorMemo.set(css, c);
+  return c;
+}
+function globeGpuInit(gl){
+  if (globeGpu.prog) return true;
+  if (globeGpu.failed) return false;
+  try {
+    if (typeof earcut !== 'function' || !gl.getExtension('OES_element_index_uint')) throw new Error('unsupported');
+    const sh = (type, src) => {
+      const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
+      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
+      return o;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
+      attribute vec3 aPos; attribute vec4 aCol; attribute float aSize;
+      uniform mat4 uProj; uniform mat3 uRot; uniform float uDist;
+      uniform float uPoint; uniform float uF; uniform float uDpr; uniform vec2 uNudge;
+      varying vec4 vCol; varying float vZ;
+      void main(){
+        vec3 p = uRot * aPos;
+        vZ = p.z; vCol = aCol;
+        gl_Position = uProj * vec4(p.x, p.y, p.z - uDist, 1.0);
+        gl_Position.xy += uNudge * gl_Position.w;   // borders are drawn a few times, a pixel apart
+        gl_PointSize = 1.0;
+        if (uPoint > 0.5){
+          /* A town too small to see as land shows as a dot instead,
+             the way the overlay did it. */
+          float px = aSize * uF / max(1e-6, uDist - p.z);
+          gl_PointSize = px < 2.2 ? 3.2 * uDpr : 0.0;
+        }
+      }`));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
+      precision highp float;
+      uniform float uAlpha; uniform float uHorizon; uniform float uPoint;
+      varying vec4 vCol; varying float vZ;
+      void main(){
+        if (vZ < uHorizon) discard;          // round the back of the ball
+        if (uPoint > 0.5 && length(gl_PointCoord - 0.5) > 0.5) discard;
+        gl_FragColor = vec4(vCol.rgb, uAlpha);
+      }`));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    globeGpu.prog = prog;
+    globeGpu.loc = {
+      aPos: gl.getAttribLocation(prog, 'aPos'), aCol: gl.getAttribLocation(prog, 'aCol'),
+      aSize: gl.getAttribLocation(prog, 'aSize'), uPoint: gl.getUniformLocation(prog, 'uPoint'),
+      uF: gl.getUniformLocation(prog, 'uF'), uDpr: gl.getUniformLocation(prog, 'uDpr'),
+      uNudge: gl.getUniformLocation(prog, 'uNudge'),
+      uProj: gl.getUniformLocation(prog, 'uProj'), uRot: gl.getUniformLocation(prog, 'uRot'),
+      uDist: gl.getUniformLocation(prog, 'uDist'), uAlpha: gl.getUniformLocation(prog, 'uAlpha'),
+      uHorizon: gl.getUniformLocation(prog, 'uHorizon'),
+    };
+    return true;
+  } catch (_e){
+    globeGpu.failed = true;          // the old overlay keeps drawing them
+    globeGpu.error = String(_e && _e.message || _e);
+    return false;
+  }
+}
+function gpuRingArea(r){
+  let a = 0;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]);
+  return a;
+}
+function globeGpuBuild(gl, towns){
+  const pos = [], fill = [], line = [], tri = [], lin = [];
+  const dPos = [], dCol = [], dSize = [];
+  const R = globeBlocksPerRad();
+  const chunkTown = new Map(), shown = new Set();
+  for (const t of towns){
+    if (!!t.isMoon !== (mapWorld === 'moon')) continue;
+    const rings0 = tracedOutlinesFor(t);
+    if (!rings0 || !rings0.length) continue;
+    const rings = [];
+    rings0.forEach(r => {
+      const a = r.slice();
+      if (a.length > 1 && a[0][0] === a[a.length - 1][0] && a[0][1] === a[a.length - 1][1]) a.pop();
+      if (a.length >= 3) rings.push(a);
+    });
+    if (!rings.length) continue;
+    shown.add(t);
+    (t.claimChunks || []).forEach(c => chunkTown.set(c[0] + ',' + c[1], t));
+    const tc = townColors(t);
+    const f = gpuRgb(t.isRuined ? COLORS.danger : tc.fill), o = gpuRgb(tc.outline);
+    const ax = typeof t.homeX === 'number' ? t.homeX : t.mcX, az = typeof t.homeX === 'number' ? t.homeZ : t.mcZ;
+    if (typeof ax === 'number'){
+      const v = globeVec(...globeLonLat(ax, az));
+      dPos.push(v[0], v[1], v[2]); dCol.push(f[0], f[1], f[2], 255);
+      dSize.push(Math.sqrt(t.townBlocks || (t.claimChunks ? t.claimChunks.length : 0) || 1) * 16 / R);
+    }
+    // Outer rings run one way round, holes the other.
+    const A = rings.map(gpuRingArea);
+    let big = 0;
+    A.forEach((a, i) => { if (Math.abs(a) > Math.abs(A[big])) big = i; });
+    const sg = Math.sign(A[big]);
+    const polys = [];
+    rings.forEach((r, i) => { if (Math.sign(A[i]) === sg) polys.push([r]); });
+    rings.forEach((r, i) => {
+      if (Math.sign(A[i]) === sg) return;
+      const mx = (r[0][0] + r[1][0]) / 2, mz = (r[0][1] + r[1][1]) / 2;
+      const home = polys.find(p => globeInRing(p[0], mx, mz));
+      if (home) home.push(r); else polys.push([r]);
+    });
+    polys.forEach(poly => {
+      const base = pos.length / 3;
+      const flat = [], holes = [];
+      poly.forEach((r, ri) => {
+        if (ri) holes.push(flat.length / 2);
+        const start = pos.length / 3;
+        r.forEach(([x, z]) => {
+          flat.push(x, z);
+          const [lon, lat] = globeLonLat(x, z);
+          const v = globeVec(lon, lat);
+          pos.push(v[0], v[1], v[2]);
+          fill.push(f[0], f[1], f[2], 255);
+          line.push(o[0], o[1], o[2], 255);
+        });
+        const n = r.length;
+        for (let i = 0; i < n; i++) lin.push(start + i, start + (i + 1) % n);
+      });
+      const ix = earcut(flat, holes.length ? holes : null, 2);
+      for (let i = 0; i < ix.length; i++) tri.push(base + ix[i]);
+    });
+  }
+  const mk = (target, data, old) => {
+    const b = old || gl.createBuffer();
+    gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW);
+    return b;
+  };
+  const B = globeGpu.buf || {};
+  globeGpu.buf = {
+    pos: mk(gl.ARRAY_BUFFER, new Float32Array(pos), B.pos),
+    fill: mk(gl.ARRAY_BUFFER, new Uint8Array(fill), B.fill),
+    line: mk(gl.ARRAY_BUFFER, new Uint8Array(line), B.line),
+    tri: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(tri), B.tri),
+    lin: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(lin), B.lin),
+    dPos: mk(gl.ARRAY_BUFFER, new Float32Array(dPos), B.dPos),
+    dCol: mk(gl.ARRAY_BUFFER, new Uint8Array(dCol), B.dCol),
+    dSize: mk(gl.ARRAY_BUFFER, new Float32Array(dSize), B.dSize),
+  };
+  globeGpu.dotCount = dSize.length;
+  globeGpu.triCount = tri.length;
+  globeGpu.lineCount = lin.length;
+  globeGpu.chunkTown = chunkTown;
+  globeGpu.shown = shown;
+}
+/* What the drawn claims depend on. Cheap enough to check every frame. */
+function globeGpuKey(towns){
+  let chunks = 0, cols = '';
+  for (let i = 0; i < towns.length; i++){
+    const t = towns[i];
+    chunks += (t.claimChunks ? t.claimChunks.length : 0);
+    if (i % 97 === 0){ const c = townColors(t); cols += c.fill + c.outline; }
+  }
+  return towns.length + '|' + chunks + '|' + mapWorld + '|' + globeCalibVer + '|' + cols + '|' + (expansionState.mode || '');
+}
+function globeGpuDraw(gl){
+  globeGpu.ready = false;
+  globeMarks.ready = false;
+  if (hist.on || !(showClaims || showTowns) || globe.recording) return;
+  if (!globeGpuInit(gl)) return;
+  const towns = focusFilter(townsForActiveView(state.towns || []));
+  const key = globeGpuKey(towns);
+  if (key !== globeGpu.key){ globeGpu.key = key; globeGpuBuild(gl, towns); globeMarksBuild(gl, towns); }
+  const L = globeGpu.loc, B = globeGpu.buf;
+  gl.useProgram(globeGpu.prog);
+  const f = 1 / Math.tan(GLOBE_FOV / 2), s = globeHalf();
+  const n = Math.max(1e-6, (globe.dist - 1) * 0.3), fa = globe.dist + 1.2;
+  const fx = f * s / (globe.w / 2), fy = f * s / (globe.h / 2);
+  gl.uniformMatrix4fv(L.uProj, false, new Float32Array([
+    fx, 0, 0, 0,  0, fy, 0, 0,  -2 * (globe.offX || 0) / globe.w, 2 * (globe.offY || 0) / globe.h, (fa + n) / (n - fa), -1,  0, 0, 2 * fa * n / (n - fa), 0]));
+  const M = globeMatrix();
+  gl.uniformMatrix3fv(L.uRot, false, new Float32Array([M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]]));
+  gl.uniform1f(L.uDist, globe.dist);
+  gl.uniform1f(L.uHorizon, 1 / globe.dist);
+  const projArr = new Float32Array([
+    fx, 0, 0, 0,  0, fy, 0, 0,  -2 * (globe.offX || 0) / globe.w, 2 * (globe.offY || 0) / globe.h, (fa + n) / (n - fa), -1,  0, 0, 2 * fa * n / (n - fa), 0]);
+  const rotArr = new Float32Array([M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]]);
+  gl.uniform1f(L.uPoint, 0);
+  gl.uniform1f(L.uF, f * s);
+  gl.uniform1f(L.uDpr, globe.dpr || 1);
+  gl.uniform2f(L.uNudge, 0, 0);
+  gl.disableVertexAttribArray(L.aSize);
+  gl.vertexAttrib1f(L.aSize, 1);
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  // The canvas itself must stay opaque, or the page behind darkens the land.
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  if (showClaims){
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.pos);
+  gl.enableVertexAttribArray(L.aPos);
+  gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(L.aCol);
+  // Land: the town's fill, see-through like the flat map.
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.fill);
+  gl.vertexAttribPointer(L.aCol, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+  gl.uniform1f(L.uAlpha, showDim ? 0.22 : 0.32);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.tri);
+  gl.drawElements(gl.TRIANGLES, globeGpu.triCount, gl.UNSIGNED_INT, 0);
+  // Borders.
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.line);
+  gl.vertexAttribPointer(L.aCol, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+  gl.uniform1f(L.uAlpha, 0.95);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.lin);
+  /* WebGL draws lines one pixel wide, so a border as thick as the overlay's
+     (wider as you come closer) is the same lines drawn a pixel apart. */
+  const dpr = globe.dpr || 1, cw = globe.glCanvas.width, ch = globe.glCanvas.height;
+  const zoomK = Math.max(1, Math.min(2.6, globeRadiusPx() / 320));
+  const thick = Math.max(1, Math.min(3, Math.round(Math.max(0.8, Math.min(2.2, zoomK * 0.8)) * dpr)));
+  for (let dy = 0; dy < thick; dy++) for (let dx = 0; dx < thick; dx++){
+    if (thick > 2 && dx !== dy && dx + dy !== thick - 1 && dx !== 1 && dy !== 1) continue;
+    gl.uniform2f(L.uNudge, 2 * dx / cw, 2 * dy / ch);
+    gl.drawElements(gl.LINES, globeGpu.lineCount, gl.UNSIGNED_INT, 0);
+  }
+  gl.uniform2f(L.uNudge, 0, 0);
+  // Towns too small to see, as dots, unless the town markers stand in.
+  if (!showTowns && globeGpu.dotCount){
+    gl.uniform1f(L.uPoint, 1);
+    gl.uniform1f(L.uAlpha, 1);
+    gl.bindBuffer(gl.ARRAY_BUFFER, B.dPos);
+    gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, B.dCol);
+    gl.vertexAttribPointer(L.aCol, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, B.dSize);
+    gl.enableVertexAttribArray(L.aSize);
+    gl.vertexAttribPointer(L.aSize, 1, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.POINTS, 0, globeGpu.dotCount);
+    gl.disableVertexAttribArray(L.aSize);
+  }
+  gl.disableVertexAttribArray(L.aCol);
+  }
+  globeMarksDraw(gl, projArr, rotArr);
+  gl.disable(gl.BLEND);
+  gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(globe.prog);
+  globeGpu.ready = showClaims;
+}
+/* The town under a point of the ground, by chunk. */
+function globeGpuTownAt(g){
+  if (!globeGpu.ready || !g) return null;
+  const t = globeGpu.chunkTown.get(Math.floor(g.x / 16) + ',' + Math.floor(g.z / 16));
+  return t && globeGpu.shown.has(t) ? t : null;
+}
+
+/* --- town markers, drawn by the graphics card --------------------------------
+   A dot per town in its colour, sized by population, and a star for each
+   capital. Built with the claims; a frame only turns them. */
+const globeMarks = { prog: null, loc: null, failed: false, buf: null, count: 0, towns: [] };
+function globeMarksInit(gl){
+  if (globeMarks.prog) return true;
+  if (globeMarks.failed) return false;
+  try {
+    const sh = (type, src) => {
+      const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
+      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
+      return o;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
+      attribute vec3 aPos; attribute vec4 aCol; attribute vec2 aInfo;
+      uniform mat4 uProj; uniform mat3 uRot; uniform float uDist; uniform float uZoomK; uniform float uDpr;
+      varying vec4 vCol; varying float vZ; varying float vCap; varying float vRad; varying float vSize;
+      void main(){
+        vec3 p = uRot * aPos;
+        vZ = p.z; vCol = aCol; vCap = aInfo.y;
+        float rad = (aInfo.y > 0.5 ? 4.2 : aInfo.x) * uZoomK * uDpr;
+        vRad = rad;
+        vSize = 2.0 * rad + 3.0 * uDpr;
+        gl_PointSize = vSize;
+        gl_Position = uProj * vec4(p.x, p.y, p.z - uDist, 1.0);
+      }`));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
+      precision highp float;
+      uniform float uHorizon; uniform float uRim; uniform float uDpr;
+      varying vec4 vCol; varying float vZ; varying float vCap; varying float vRad; varying float vSize;
+      float star(vec2 p, float r, float rf){
+        const vec2 k1 = vec2(0.809016994375, -0.587785252292);
+        const vec2 k2 = vec2(-0.809016994375, -0.587785252292);
+        p.x = abs(p.x);
+        p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+        p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+        p.x = abs(p.x);
+        p.y -= r;
+        vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+        float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+        return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+      }
+      void main(){
+        if (vZ < uHorizon) discard;
+        vec2 q = (gl_PointCoord - 0.5) * vSize;
+        q.y = -q.y;
+        if (vCap > 0.5){
+          float d = star(q, vRad, 0.45);
+          if (d > uDpr) discard;
+          float edge = smoothstep(-uDpr, 0.0, d);
+          gl_FragColor = vec4(mix(vec3(1.0, 0.878, 0.4), vec3(0.0), edge * 0.7), 1.0 - smoothstep(0.0, uDpr, d));
+          return;
+        }
+        float r = length(q);
+        if (r > vRad + 0.5) discard;
+        float a = 1.0 - smoothstep(vRad - 0.5, vRad + 0.5, r);
+        vec3 c = vCol.rgb;
+        if (uRim > 0.5) c = mix(c, vec3(0.0), 0.55 * smoothstep(vRad - 0.8 * uDpr - 0.5, vRad - 0.8 * uDpr + 0.5, r));
+        gl_FragColor = vec4(c, a);
+      }`));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    globeMarks.prog = prog;
+    const u = n => gl.getUniformLocation(prog, n), a = n => gl.getAttribLocation(prog, n);
+    globeMarks.loc = { aPos: a('aPos'), aCol: a('aCol'), aInfo: a('aInfo'), uProj: u('uProj'), uRot: u('uRot'),
+      uDist: u('uDist'), uZoomK: u('uZoomK'), uDpr: u('uDpr'), uHorizon: u('uHorizon'), uRim: u('uRim') };
+    return true;
+  } catch (e){
+    globeMarks.failed = true;
+    globeMarks.error = String(e && e.message || e);
+    return false;
+  }
+}
+function globeMarksBuild(gl, towns){
+  const pos = [], col = [], info = [], list = [];
+  // Capitals last, so their stars sit on top.
+  const order = towns.filter(t => !t.isCapital).concat(towns.filter(t => t.isCapital));
+  for (const t of order){
+    if (typeof t.homeX !== 'number' || !!t.isMoon !== (mapWorld === 'moon')) continue;
+    const v = globeVec(...globeLonLat(t.homeX, t.homeZ));
+    const tc = townColors(t);
+    const c = gpuRgb(t.isRuined ? COLORS.danger : tc.fill);
+    pos.push(v[0], v[1], v[2]); col.push(c[0], c[1], c[2], 255);
+    info.push(Math.max(1.4, Math.min(4.5, Math.sqrt(Math.max(1, t.population || 1)) * 0.55)) * 0.8, t.isCapital ? 1 : 0);
+    list.push({ t, v, cap: !!t.isCapital, rad: info[info.length - 2] });
+  }
+  const mk = (data, old) => { const b = old || gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+  const B = globeMarks.buf || {};
+  globeMarks.buf = { pos: mk(new Float32Array(pos), B.pos), col: mk(new Uint8Array(col), B.col), info: mk(new Float32Array(info), B.info) };
+  globeMarks.count = list.length;
+  globeMarks.towns = list;
+}
+function globeMarksDraw(gl, projArr, rotArr){
+  globeMarks.ready = false;
+  if (hist.on || !showTowns || !globeMarksInit(gl) || !globeMarks.count) return;
+  const L = globeMarks.loc, B = globeMarks.buf;
+  const zoomK = Math.max(1, Math.min(2.6, globeRadiusPx() / 320));
+  gl.useProgram(globeMarks.prog);
+  gl.uniformMatrix4fv(L.uProj, false, projArr);
+  gl.uniformMatrix3fv(L.uRot, false, rotArr);
+  gl.uniform1f(L.uDist, globe.dist);
+  gl.uniform1f(L.uHorizon, 1 / globe.dist + (1 - 1 / globe.dist) * 0.02);
+  gl.uniform1f(L.uZoomK, zoomK * 0.8 / 0.8);
+  gl.uniform1f(L.uDpr, globe.dpr || 1);
+  gl.uniform1f(L.uRim, zoomK > 1.6 ? 1 : 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.pos); gl.enableVertexAttribArray(L.aPos); gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.col); gl.enableVertexAttribArray(L.aCol); gl.vertexAttribPointer(L.aCol, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.info); gl.enableVertexAttribArray(L.aInfo); gl.vertexAttribPointer(L.aInfo, 2, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.POINTS, 0, globeMarks.count);
+  gl.disableVertexAttribArray(L.aCol); gl.disableVertexAttribArray(L.aInfo);
+  globeMarks.ready = true;
+}
+/* The town marker under a screen point, worked out only when asked. */
+function globeMarkAt(x, y){
+  if (!globeMarks.ready) return null;
+  const M = globeMatrix(), zoomK = Math.max(1, Math.min(2.6, globeRadiusPx() / 320));
+  let best = null, bd = Infinity;
+  for (const m of globeMarks.towns){
+    const p = globeProject(M, m.v);
+    if (!p) continue;
+    const d = Math.hypot(p[0] - x, p[1] - y);
+    const r = m.cap ? 4.2 * zoomK + 2 : Math.max(m.rad * zoomK, 4);
+    if (d <= r + 3 && d <= bd){ best = { x: p[0], y: p[1], r, kind: 'town', t: m.t }; bd = d; }
+  }
+  return best;
 }
 
 function globeDrawOverlay(M, rPx, V){
@@ -7306,7 +7821,7 @@ function globeDrawOverlay(M, rPx, V){
   // History replaces the live towns while it is open.
   const live = !hist.on;
   const towns = live && (showClaims || showTowns) ? focusFilter(townsForActiveView(state.towns || [])) : [];
-  if (live && showClaims) globeDrawTownClaims(ctx, V, towns, areas, hits, zoomK);
+  if (live && showClaims && !globeGpu.ready) globeDrawTownClaims(ctx, V, towns, areas, hits, zoomK);
   if (showChunkGrid && V.bpp <= 16 / CHUNK_MIN_PX) globeDrawChunkGrid(ctx, V);
   globeDrawPlanning(ctx, V, zoomK);
   if (showHighways && scope !== 'global' && viewerIsCitizen() && mapWorld !== 'moon') globeDrawHighways(ctx, V, hits, zoomK);
@@ -7316,7 +7831,7 @@ function globeDrawOverlay(M, rPx, V){
 
   /* Town markers: a dot each in its nation's colour, sized by population;
      capitals as stars. */
-  if (live && showTowns){
+  if (live && showTowns && !globeMarks.ready){
     const capitals = [];
     const byFill = new Map();
     towns.forEach(t => {
@@ -7351,20 +7866,23 @@ function globeDrawOverlay(M, rPx, V){
      skipped rather than stacked. */
   if (live && showNationNames && (showClaims || showTowns) && rPx > 520){
     const boxes = [];
-    ctx.font = `600 ${Math.round(11 + zoomK * 1.5)}px ${globe.font}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     let drawnN = 0;
     for (const [name, e] of globeNationGroups(towns)){
       if (drawnN >= 80 || e.n < 3) break;
       const t = e.cap || e.any;
-      const p = globeProject(M, globeVecOfBlock(t.homeX, t.homeZ));
+      const at = e.spot || [t.homeX, t.homeZ];
+      const p = globeProject(M, globeVecOfBlock(at[0], at[1]));
       if (!p || p[0] < 0 || p[0] > V.w || p[1] < 0 || p[1] > V.h) continue;
-      const w = ctx.measureText(name).width, h = 16, x = p[0], y = p[1] - 8 * zoomK;
-      const box = [x - w / 2 - 4, y - h, x + w / 2 + 4, y + 2];
+      // Bigger nations get bigger names.
+      const px = Math.round(Math.min(20, (10 + zoomK * 1.4) * (0.85 + Math.min(0.45, Math.log10(Math.max(1, e.c || e.n * 20)) * 0.11))));
+      const text = name.replace(/_/g, ' ');
+      ctx.font = `700 ${px}px ${globe.font}`;
+      const w = ctx.measureText(text).width, x = p[0], y = p[1];
+      const box = [x - w / 2 - 4, y - px / 2 - 2, x + w / 2 + 4, y + px / 2 + 2];
       if (boxes.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) continue;
       boxes.push(box); drawnN++;
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,8,10,.75)'; ctx.strokeText(name, x, y);
-      ctx.fillStyle = '#f5f1e8'; ctx.fillText(name, x, y);
+      drawMapName(ctx, text, x, y, px, 700, '0.02em');
     }
   }
 
@@ -7373,8 +7891,10 @@ function globeDrawOverlay(M, rPx, V){
   /* Players, as their heads, like EarthMC's own globe. */
   if (live && showPlayers && mapWorld !== 'moon'){
     const size = Math.round(14 * Math.min(1.5, zoomK));
+    const nowP = performance.now();
     onlinePlayers.forEach(pl => {
-      const p = globeProject(M, globeVecOfBlock(pl.x, pl.z));
+      const [gx, gz] = playerPos(pl, nowP);
+      const p = globeProject(M, globeVec(...globeLonLat(gx, gz)));
       if (!p) return;
       const name = pl.name || pl.display_name || 'Player';
       const img = globeHead(name);
@@ -7408,6 +7928,12 @@ function globeAreaAt(x, y){
   }
   const areas = globe.areas || [];
   let g = null, best = null, bestRank = Infinity;
+  if (globeGpu.ready){
+    g = globePick(x, y);
+    if (!g) return null;
+    const t = globeGpuTownAt(g);
+    if (t) return { kind: 'town', t, rings: [], ground: g, label: t.name + (t.nationName ? ' · ' + t.nationName : '') };
+  }
   for (let i = areas.length - 1; i >= 0; i--){
     const a = areas[i];
     const rank = a.range ? 4 : (GLOBE_AREA_RANK[a.kind] ?? 6);
@@ -7677,6 +8203,8 @@ function globeUpdateReadout(){
 /* --- hand and wheel ----------------------------------------------------- */
 function globeHitAt(x, y){
   let best = null, bd = Infinity;
+  const mk = globeMarkAt(x, y);
+  if (mk){ best = mk; bd = Math.hypot(mk.x - x, mk.y - y); }
   for (let i = globe.hits.length - 1; i >= 0; i--){
     const h = globe.hits[i];
     const d = Math.hypot(h.x - x, h.y - y);
@@ -10765,6 +11293,9 @@ class MapController{
       { group: 'ethiopia', label: 'Regions', globe: true,
         get: () => showRegions, set: (v) => { showRegions = v; applyRegionVisibility(); globeRequestDraw(); },
         when: () => (!viewerIsPerk() && currentScope() !== 'global') || perkSeesEthiopia() },
+      { group: 'ethiopia', label: 'Region names', globe: true, needs: () => showRegions,
+        get: () => showRegionNames, set: (v) => { showRegionNames = v; renderRegionNames(); globeRequestDraw(); },
+        when: () => (!viewerIsPerk() && currentScope() !== 'global') || perkSeesEthiopia() },
       { group: 'ethiopia', label: 'Counties', globe: true,
         get: () => showCounties, set: (v) => { setShowCounties(v); globeRequestDraw(); },
         when: () => (!viewerIsPerk() && currentScope() !== 'global') || perkSeesEthiopia() },
@@ -12900,9 +13431,34 @@ function renderTownMarkers(allTowns){
    absence, not an error, and isn't reported as one.
    ========================================================================= */
 const PLAYERS_URL = 'https://map.earthmc.net/tiles/players.json';
-// squaremap rewrites players.json roughly every second. Three seconds is a
-// reasonable compromise between looking live and hammering the endpoint.
-const PLAYER_POLL_MS = 3000;
+// squaremap rewrites players.json about once a second, so it is read that
+// often (only while the tab is open and the layer is on), and each player
+// glides from where they were to where they are now in between.
+const PLAYER_POLL_MS = 1000;
+const PLAYER_GLIDE_MAX_MS = 1500;
+const PLAYER_TELEPORT_BLOCKS = 400;   // further than this in one step is a teleport: jump, don't slide
+let playerGlideAt = 0, playerGlideMs = PLAYER_POLL_MS, playerGlideRaf = 0, playerLastAt = 0;
+const playerMarkers = new Map();      // name -> { marker, key }
+/* Where a player is drawn right now: part way from their last spot to the new one. */
+function playerPos(p, now){
+  if (typeof p._fx !== 'number') return [p.x, p.z];
+  const k = Math.min(1, Math.max(0, (now - playerGlideAt) / playerGlideMs));
+  const e = k * (2 - k);                                  // eases out
+  return [p._fx + (p.x - p._fx) * e, p._fz + (p.z - p._fz) * e];
+}
+function playerGlideTick(){
+  playerGlideRaf = 0;
+  const now = performance.now();
+  if (!showPlayers || hist.on) return;
+  const mc = mapController;
+  playerMarkers.forEach((e, name) => {
+    if (!e.p) return;
+    const [x, z] = playerPos(e.p, now);
+    e.marker.setLatLng(CoordUtils.mcToLatLng(x, z));
+  });
+  if (globe.on) globeRequestDraw();
+  if (now - playerGlideAt < playerGlideMs) playerGlideRaf = requestAnimationFrame(playerGlideTick);
+}
 let playerDirect = true;       // try map.earthmc.net directly before the proxy
 let playerShapeLogged = false; // report the payload's fields once, for diagnosis
 let onlinePlayers = [];
@@ -12910,7 +13466,7 @@ let playerPollTimer = null;
 let playerFetchInFlight = false;
 
 async function fetchOnlinePlayers(){
-  if (playerFetchInFlight) return;
+  if (playerFetchInFlight || document.hidden) return;
   playerFetchInFlight = true;
   try{
     // squaremap serves CORS headers, so this usually works without the Worker
@@ -12919,7 +13475,7 @@ async function fetchOnlinePlayers(){
     let res = null;
     if (playerDirect){
       try{
-        res = await fetch(PLAYERS_URL);
+        res = await fetch(PLAYERS_URL, { cache: 'no-cache' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
       } catch(_direct){
         playerDirect = false;
@@ -12934,11 +13490,21 @@ async function fetchOnlinePlayers(){
     const data = await res.json();
     // squaremap has shipped both a bare array and a { players: [...] } wrapper.
     const list = Array.isArray(data) ? data : (Array.isArray(data.players) ? data.players : []);
+    const now = performance.now();
+    const before = new Map();
+    onlinePlayers.forEach(p => { const [x, z] = playerPos(p, now); before.set(p.name || p.display_name, [x, z]); });
     onlinePlayers = list.filter(p =>
       p && typeof p.x === 'number' && typeof p.z === 'number' &&
       // Overworld only — the nether/end share the coordinate plane and would
       // otherwise land on top of overworld towns.
       (!p.world || String(p.world).includes('overworld')));
+    onlinePlayers.forEach(p => {
+      const was = before.get(p.name || p.display_name);
+      if (was && Math.hypot(p.x - was[0], p.z - was[1]) < PLAYER_TELEPORT_BLOCKS){ p._fx = was[0]; p._fz = was[1]; }
+    });
+    playerGlideMs = Math.min(PLAYER_GLIDE_MAX_MS, Math.max(300, playerLastAt ? now - playerLastAt : PLAYER_POLL_MS));
+    playerLastAt = now;
+    playerGlideAt = now;
     // Logged once so the exact field names are visible — whether yaw is
     // present decides if the direction arrows can point anywhere.
     if (!playerShapeLogged && onlinePlayers.length){
@@ -12947,6 +13513,7 @@ async function fetchOnlinePlayers(){
     }
     renderPlayers();
     globeRequestDraw();
+    if (!playerGlideRaf) playerGlideRaf = requestAnimationFrame(playerGlideTick);
     if (mapController.updateLayerMeta) mapController.updateLayerMeta();
   } catch(err){
     auditLog.log(`Player positions unavailable — ${err.message}`, 'warn');
@@ -12958,8 +13525,9 @@ async function fetchOnlinePlayers(){
 function renderPlayers(){
   const mc = mapController;
   if (!mc || !mc.playersLayerGroup) return;
-  mc.playersLayerGroup.clearLayers();
-  if (!showPlayers || hist.on) return;
+  if (!showPlayers || hist.on){ mc.playersLayerGroup.clearLayers(); playerMarkers.clear(); return; }
+  const keep = new Set();
+  const now = performance.now();
 
   // Only what's on screen. Each of these is a real DOM node, and the server
   // regularly has 400+ people online — rendering the lot is what would put a
@@ -12970,8 +13538,9 @@ function renderPlayers(){
   let shown = 0;
   const compact = mc.map.getZoom() <= -4;
   onlinePlayers.forEach(p => {
-    const ll = CoordUtils.mcToLatLng(p.x, p.z);
-    if (bounds && !bounds.contains(ll)) return;
+    const [gx, gz] = playerPos(p, now);
+    const ll = CoordUtils.mcToLatLng(gx, gz);
+    if (bounds && !bounds.contains(ll) && !bounds.contains(CoordUtils.mcToLatLng(p.x, p.z))) return;
     shown++;
     const name = p.name || p.display_name || p.nickname || 'Player';
     // Minecraft yaw: 0 faces south (+Z), 90 west, 180 north, 270 east. On the
@@ -12980,6 +13549,16 @@ function renderPlayers(){
     const yaw = typeof p.yaw === 'number' ? p.yaw : null;
     const rot = yaw === null ? null : Math.round(yaw + 180);
     const underground = !!p.isUnderground;
+    keep.add(name);
+    const had = playerMarkers.get(name);
+    const look = (rot === null ? 'n' : 'r') + '|' + compact + '|' + underground;
+    if (had && had.key === look){
+      had.p = p; had.marker.setLatLng(ll);
+      const dir = rot !== null && had.marker.getElement() && had.marker.getElement().querySelector('.pl-dir');
+      if (dir) dir.style.transform = `rotate(${rot}deg)`;
+      return;
+    }
+    if (had){ mc.playersLayerGroup.removeLayer(had.marker); playerMarkers.delete(name); }
 
     const pointer = rot === null
       ? '<svg class="pl-dir" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="3.6"/></svg>'
@@ -12999,15 +13578,19 @@ function renderPlayers(){
       keyboard: false,
       zIndexOffset: 500,
     });
-    marker.bindPopup(() => `<div class="mc-popup">
+    marker.bindPopup(() => { const q = (playerMarkers.get(name) || {}).p || p; return `<div class="mc-popup">
       <h4><span class="mc-mayor">${playerHead(name, 20)}${escapeHtml(name)}</span></h4>
       <table>
-        <tr><td>Position</td><td>X ${Math.round(p.x).toLocaleString()}, Z ${Math.round(p.z).toLocaleString()}</td></tr>
-        <tr><td>Chunk</td><td>${Math.floor(p.x / 16)}, ${Math.floor(p.z / 16)}</td></tr>
+        <tr><td>Position</td><td>X ${Math.round(q.x).toLocaleString()}, Z ${Math.round(q.z).toLocaleString()}</td></tr>
+        <tr><td>Chunk</td><td>${Math.floor(q.x / 16)}, ${Math.floor(q.z / 16)}</td></tr>
         ${underground ? '<tr><td>Underground</td><td>yes</td></tr>' : ''}
       </table>
-    </div>`, { maxWidth: 260 });
+    </div>`; }, { maxWidth: 260 });
     marker.addTo(mc.playersLayerGroup);
+    playerMarkers.set(name, { marker, key: look, p });
+  });
+  playerMarkers.forEach((e, name) => {
+    if (!keep.has(name)){ mc.playersLayerGroup.removeLayer(e.marker); playerMarkers.delete(name); }
   });
 
   // Kept for the audit log rather than a UI element — useful when the layer
@@ -15245,7 +15828,38 @@ let fallOpenOnly = false;
 // A star over each region's capital. Drawn as a divIcon rather than a
 // circleMarker so it reads as a distinct symbol against the town dots, and
 // clicking it selects the region just like clicking the polygon does.
+/* Region names on the flat map: one label each in the middle of the
+   region's land, shown once it is big enough on screen to hold it. */
+let regionNamesGroup = null;
+function renderRegionNames(){
+  const mc = mapController;
+  if (!mc || !mc.map) return;
+  if (!regionNamesGroup){
+    regionNamesGroup = L.layerGroup().addTo(mc.map);
+    mc.map.on('zoomend', renderRegionNames);
+  }
+  regionNamesGroup.clearLayers();
+  const on = showRegions && showRegionNames && currentScope() !== 'global' &&
+    ((viewerIsCitizen() && currentScope() !== 'global') || perkSeesEthiopia());
+  if (!on || typeof regionManager === 'undefined') return;
+  const pxPerBlock = Math.pow(2, mc.map.getZoom());
+  regionManager.regions.forEach(region => {
+    const spot = regionLabelSpot(region);
+    if (!spot) return;
+    const room = spot.r * pxPerBlock;
+    const text = String(region.name || 'Region').toUpperCase();
+    const size = Math.max(10, Math.min(16, Math.round(9 + mc.map.getZoom() + 8)));
+    const textW = text.length * size * 0.68;
+    if (textW / 2 > room * 1.35 || size / 2 > room) return;
+    L.marker(CoordUtils.mcToLatLng(spot.x, spot.z), {
+      icon: L.divIcon({ className: 'region-name', html: `<span style="font-size:${size}px">${escapeHtml(text)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      interactive: false, keyboard: false, pmIgnore: true,
+    }).addTo(regionNamesGroup);
+  });
+}
+
 function renderRegionCapitals(){
+  renderRegionNames();
   const group = mapController.regionCapitalsLayerGroup;
   if (!group) return;
   group.clearLayers();

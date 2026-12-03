@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Job board · EMC Services</title>
+<title>Jobs · EMC Services</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="assets/ui-b.css?v=1">
 <link rel="stylesheet" href="assets/legacy.css?v=1">
 <link rel="stylesheet" href="assets/legacy-bridge.css?v=1">
+<link rel="stylesheet" href="assets/jobs-board.css?v=1">
 <style>
 .legacy.legacy .back{display:inline-block; text-decoration:none;}
 .legacy.legacy .topbar{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap;}
@@ -240,29 +241,29 @@
 <div class="page legacy" id="legacy" data-art="jobs" style="--hero-ic:var(--ic-jobs)">
 
   <header class="masthead">
-    <h1 data-slot="title" data-en="Job board" data-am="የሥራ ሰሌዳ">Job board</h1>
-    <p data-slot="subtitle" class="sub">EMC Services</p>
+    <h1 data-slot="title" data-en="Jobs" data-am="ሥራዎች">Jobs</h1>
+    <p data-slot="subtitle" class="sub">EMC Services work for Ethiopian citizens</p>
   </header>
 
   <div id="body">
-    <div class="stats">
-      <div class="stat open"><span class="n" id="sOpen">&mdash;</span><span class="k" data-en="Open jobs" data-am="ክፍት ሥራዎች">Open jobs</span>
-        <span class="d" id="sOpenNote"></span></div>
-      <div class="stat esc"><span class="n" id="sValue">&mdash;</span><span class="k">Up for grabs</span>
-        <span class="d">Workers' pay on open jobs, held in escrow</span></div>
-      <div class="stat twn"><span class="n" id="sMine">&mdash;</span><span class="k" data-en="Yours" data-am="ያንተ">Yours</span>
-        <span class="d" id="sMineNote"></span></div>
-      <div class="stat bank"><span class="n" id="sBank">&mdash;</span><span class="k">Company bank</span>
-        <span class="d" id="sBankNote"></span></div>
+    <div class="kpis">
+      <div class="kpi"><div class="l">Open now</div><div class="n" id="sOpen">&mdash;</div><div class="d" id="sOpenNote"></div></div>
+      <div class="kpi"><div class="l" id="kPaidL">Paid to workers</div><div class="n" id="kPaid">&mdash;</div><div class="d" id="kPaidD"></div></div>
+      <div class="kpi"><div class="l" id="kDoneL">Finished</div><div class="n" id="kDone">&mdash;</div><div class="d" id="kDoneD"></div></div>
+      <div class="kpi bank"><div class="l">Company bank</div><div class="n" id="sBank">&mdash;</div><div class="d" id="sBankNote"></div></div>
+      <span hidden id="sValue"></span><span hidden id="sMine"></span><span hidden id="sMineNote"></span>
     </div>
 
     <div class="tabs2" role="group" aria-label="Which jobs">
-      <button type="button" data-scope="live" aria-pressed="true">On the board<span class="ct" id="ctLive"></span></button>
+      <button type="button" id="kbTab" aria-pressed="true">Board</button>
+      <button type="button" data-scope="live" aria-pressed="false">List<span class="ct" id="ctLive"></span></button>
       <button type="button" data-scope="archive" aria-pressed="false">History<span class="ct" id="ctArchive"></span></button>
       <button type="button" id="tlTab" aria-pressed="false">Timeline</button>
     </div>
     <div id="timeline" hidden></div>
     <div class="depts" id="depts"></div>
+
+    <div id="kbWrap"><div class="kb-cols" id="kanban"></div><aside class="rail" id="rail"></aside></div>
 
     <div class="sortbar">
       <div class="f" id="sortWrap"><label for="sortBy">Order by</label>
@@ -542,7 +543,8 @@ function repChip(rep){
   if (!rep) return '';
   var face = rep.avatar ? '<img src="' + esc(rep.avatar) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '';
   return '<span class="rep" title="Ask them about this order">' + face +
-    '<span class="who">' + esc(rep.name || ('ID ' + rep.discordId)) + '</span></span>';
+    '<span class="who"' + (data && data.canManage ? ' title="Discord ID ' + esc(rep.discordId) + '"' : '') + '>' +
+    esc(rep.name || 'Representative (not signed in yet)') + '</span></span>';
 }
 
 function scoreChip(j){
@@ -1550,6 +1552,7 @@ load().catch(function(err){
   host.innerHTML = '<p class="empty" style="color:var(--red)">Something went wrong: ' + esc(err && err.message || err) + '</p>';
 });
 </script>
+<script src="assets/jobs-board.js?v=1"></script>
 <script src="assets/pagetext.js?v=2"></script>
 <script src="assets/election-banner.js?v=1"></script>
 </body>

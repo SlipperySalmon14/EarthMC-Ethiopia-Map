@@ -2281,6 +2281,15 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
 @keyframes vt-in{ from{ opacity:0; transform:scale(1.012); } }
 @media (prefers-reduced-motion: reduce){ @view-transition { navigation: none; } }
 </style>
+<style>
+/* Alliance chips (town popup, nation popup, nation card) */
+.al-cell{line-height:1.9}
+.al-chip{display:inline-flex;align-items:center;gap:.32rem;margin:0 .35rem .1rem 0;padding:.05rem .5rem .05rem .4rem;border-radius:999px;background:rgba(127,127,127,.14);font-size:.82em;white-space:nowrap}
+.al-chip i{width:.62rem;height:.62rem;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25) inset;flex:none}
+.al-chip em{font-style:normal;opacity:.62}
+.al-chip .al-sub{opacity:.62}
+.ncard-al{margin:.35rem 0 .1rem;display:flex;flex-wrap:wrap}
+</style>
 </head>
 <body class="mv2">
 
@@ -7922,7 +7931,7 @@ function globeTerrDraw(gl){
     gl.uniform2f(L.uNudge, 0, 0);
   };
   lines(B.lin, globeTerr.lin);
-  if (k >= HIST_TOWNS_FROM_K && globeTerr.town) lines(B.town, globeTerr.town);
+  if (showClaims && k >= HIST_TOWNS_FROM_K && globeTerr.town) lines(B.town, globeTerr.town);
   gl.disableVertexAttribArray(L.aCol);
   gl.disable(gl.BLEND);
   gl.enable(gl.DEPTH_TEST);
@@ -8765,7 +8774,7 @@ function histFromHsl(h, s, l){
   return [r, g, b].map(v => Math.round((v + m) * 255));
 }
 const HIST_ALIKE = 70;
-function histSeparated(f){ try { histSeparate(f.nations, f.owner, HIST_W, HIST_H); } catch (_e) { /* keep EarthMC's colours */ } return f; }
+function histSeparated(f){ if (f && f.keepColours) return f; try { histSeparate(f.nations, f.owner, HIST_W, HIST_H); } catch (_e) { /* keep EarthMC's colours */ } return f; }
 const histShift = new Map();     // nation name -> { from: its own colour, to: the colour it is drawn in }
 function histSeparate(nations, owner, W, H){
   const n = nations.length;
@@ -9148,7 +9157,8 @@ function histScratch(){
   if (!hist.scratch){
     const N = HIST_W * HIST_H;
     hist.scratch = { g: new Float32Array(N), sy: new Int32Array(N), q: new Int32Array(N), seen: new Uint8Array(N),
-      dist: new Uint16Array(N), v: new Int32Array(HIST_W), z: new Float64Array(HIST_W + 1), rr: new Float32Array(N) };
+      dist: new Uint16Array(N), v: new Int32Array(HIST_W), z: new Float64Array(HIST_W + 1), rr: new Float32Array(N),
+      ring: new Float32Array(N), d2: new Float32Array(N), site: new Int32Array(N) };
   }
   return hist.scratch;
 }
@@ -9194,12 +9204,13 @@ function histCompute(snap, land, reach, moon){
     if (Array.isArray(runs)) for (let k = 0; k + 2 < runs.length; k += 3){ const len = runs[k + 2]; n += len; sx += (runs[k + 1] + len / 2) * len; sz += (runs[k] + 0.5) * len; }
     return { t, runs, n, x: n ? sx / n : 0, z: n ? sz / n : 0, ni: t[1] >= 0 && t[1] < nations.length ? t[1] : -1, rel: 0 };
   });
-  /* How far round itself a town's nation holds land, as a share of the full
-     reach: its own size, plus a step for each town of the same nation near it
-     (small towns count for less). A lone town keeps a ring about its own
-     width; a dense core of towns fills in up to the full reach. */
+  /* How far each town's nation land may reach out to join its neighbours
+     (in cells), and the ring it always keeps round itself. Both grow with
+     the town's own claimed chunks, so a tiny town barely marks the map;
+     the reach also grows with the same nation's towns around it (big
+     neighbours count for more), so a dense core fills in solid. */
   {
-    const rc = reach / 16, cellC = rc * 1.5, byNat = new Map();
+    const rc = reach / 16, cellC = rc * 1.5, byNat = new Map(), Rc = reach / HIST_CELL;
     for (const p of pre) if (p.ni >= 0 && p.n){ let l = byNat.get(p.ni); if (!l) byNat.set(p.ni, l = []); l.push(p); }
     const key = (a, b) => a * 100003 + b;
     byNat.forEach((list) => {
@@ -9210,16 +9221,17 @@ function histCompute(snap, land, reach, moon){
         let nb = 0;
         for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){
           const l = grid.get(key(gx + a, gz + b));
-          if (l) for (const q of l) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= cellC) nb += Math.min(1, Math.sqrt(q.n / 40));
+          if (l) for (const q of l) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= cellC) nb += Math.min(1, Math.sqrt(q.n / 64));
         }
-        p.rel = Math.max(0.05, Math.min(1, (Math.sqrt(p.n) * 1.4 + nb * 6) / rc));
-        if (p.rel < 0.35) p.rel = 0.001;
+        const own = Math.max(0.3, Math.min(1, Math.sqrt(p.n / 64)));
+        p.rel = Rc * Math.min(1, (Math.sqrt(p.n) * 1.4 + nb * 6) / rc) * own;
+        p.ring = Math.min(p.rel, 0.08 * Math.sqrt(p.n));
       }
     });
   }
-  const rr = S.rr; rr.fill(0);
+  const rr = S.rr, ring = S.ring; rr.fill(0); ring.fill(0);
   for (const p of pre){
-    const t = p.t, runs = p.runs, rel = p.rel;
+    const t = p.t, runs = p.runs, rel = p.rel, rg0 = p.ring || 0;
     const [name, ni, cap, res] = t;
     const act = known && typeof t[6] === 'number' && t[6] >= 0 ? Math.min(t[6], res || 0) : (res || 0);
     const nat = ni >= 0 && ni < nations.length ? nations[ni] : null;
@@ -9240,6 +9252,7 @@ function histCompute(snap, land, reach, moon){
           const a = Math.max(ca, cx0 + c * step), b = Math.min(ca + len, cx0 + (c + 1) * step), here = b - a;
           if (here <= 0) continue;
           if (rel > rr[i]) rr[i] = rel;
+          if (rg0 > ring[i]) ring[i] = rg0;
           if (!claimed[i]){ owner[i] = id; cnt[i] = here; claimed[i] = 1; continue; }
           if (owner[i] === id && !contest.has(i)){ cnt[i] += here; continue; }
           let m = contest.get(i);
@@ -9262,33 +9275,28 @@ function histCompute(snap, land, reach, moon){
     owner[i] = best;
   });
 
-  // 2. Every land cell to its nearest claim in a straight line, if that is
-  //    within the nation's reach: an exact Euclidean distance transform
-  //    (Felzenszwalb and Huttenlocher), carrying the nearest claim along.
-  //    A nation's reach grows with it: one town holds a little ring of land
-  //    round itself (a quarter of the reach), sixteen towns or more the full
-  //    reach. What a small nation is nearest to but does not reach goes, in
-  //    a second pass, to the nearest full-sized nation that does reach it,
-  //    so a one-town enclave sits inside its big neighbour as a small patch
-  //    round its town instead of a bubble hanging off one side of it.
-  const R = reach / HIST_CELL, R2 = R * R, INF = 1e12;
-  const g = S.g, sy = S.sy, v = S.v, z = S.z;
+  // 2. Nation land is a "closing" of its claims: every land cell first goes
+  //    to its nearest claim in a straight line if within that town's reach
+  //    (an exact Euclidean distance transform, Felzenszwalb and Huttenlocher,
+  //    carrying the nearest claim along), then is given back unless it lies
+  //    at least that reach (less the town's own ring) from unclaimed land.
+  //    So towns close together join up and the gaps and coasts between them
+  //    fill in, but nothing bulges out past them as a round blob. The sea and
+  //    neighbouring nations do not wear land away, so coasts stay solid and
+  //    two nations meet along one shared line.
+  const INF = 1e12;
+  const g = S.g, sy = S.sy, v = S.v, z = S.z, d2 = S.d2, nearest = S.site;
   for (let i = 0; i < N; i++) if (owner[i] === HIST_NATIONLESS) free[i] = 1;
   const site = (i) => claimed[i] && !free[i];
-  const reachOf = new Float64Array(nations.length + 2), full = new Uint8Array(nations.length + 2);
-  nations.forEach(n => {
-    const s = Math.max(0.25, Math.min(1, Math.sqrt(n.towns / 16)));
-    reachOf[n.id] = (R * s) * (R * s);
-    full[n.id] = s >= 1 ? 1 : 0;
-  });
+  let maxR = 0;
+  for (let i = 0; i < N; i++) if (rr[i] > maxR) maxR = rr[i];
+  const cut2 = (maxR + 1) * (maxR + 1);
   const near = S.v;
-  const edt = (isSite, take) => {
-    // Down each column to the nearest claim above and below, swept a row at
-    // a time (all columns together) so memory is read in order.
+  const edt = (isSite, want, take) => {
     near.fill(-1);
     for (let y = 0, i = 0; y < H; y++){
       for (let x = 0; x < W; x++, i++){
-        if (isSite[i]) near[x] = y;
+        if (isSite(i)) near[x] = y;
         const l = near[x];
         if (l >= 0){ g[i] = (y - l) * (y - l); sy[i] = l; } else { g[i] = INF; sy[i] = -1; }
       }
@@ -9296,18 +9304,17 @@ function histCompute(snap, land, reach, moon){
     near.fill(-1);
     for (let y = H - 1; y >= 0; y--){
       for (let x = 0, i = y * W; x < W; x++, i++){
-        if (isSite[i]) near[x] = y;
+        if (isSite(i)) near[x] = y;
         const l = near[x];
         if (l >= 0){ const d = (l - y) * (l - y); if (d < g[i]){ g[i] = d; sy[i] = l; } }
       }
     }
-    // Then along each row.
     for (let y = 0; y < H; y++){
       const row = y * W;
       let k = -1;
       for (let q = 0; q < W; q++){
         const fq = g[row + q];
-        if (fq >= INF || fq > R2 + 1) continue;          // too far from anything to matter
+        if (fq >= INF || fq > cut2) continue;
         if (k < 0){ k = 0; v[0] = q; z[0] = -Infinity; z[1] = Infinity; continue; }
         let s;
         for (;;){
@@ -9322,21 +9329,32 @@ function histCompute(snap, land, reach, moon){
       for (let q = 0; q < W; q++){
         while (z[j + 1] < q) j++;
         const i = row + q;
-        if (free[i] ? owner[i] !== HIST_NATIONLESS : (owner[i] || !land[i])) continue;   // taken, or sea
+        if (!want(i)) continue;
         const p = v[j];
-        take(i, (q - p) * (q - p) + g[row + p], owner[sy[row + p] * W + p], sy[row + p] * W + p);
+        take(i, (q - p) * (q - p) + g[row + p], sy[row + p] * W + p);
       }
     }
   };
-  const sites = new Uint8Array(N);
-  let anyStrong = false, anyWeak = false;
-  for (let i = 0; i < N; i++) if (claimed[i] && !free[i]){ sites[i] = 1; if (rr[i] >= 0.5) anyStrong = true; else anyWeak = true; }
-  const within = (d, si) => { const r = R * rr[si]; return d <= r * r; };
-  edt(sites, (i, d, o, si) => { if (within(d, si)) owner[i] = o; });
-  // Ground nearest a small town but past its ring goes to a strong core that reaches it.
-  if (anyStrong && anyWeak){
-    for (let i = 0; i < N; i++) if (sites[i] && rr[i] < 0.5) sites[i] = 0;
-    edt(sites, (i, d, o, si) => { if (within(d, si)) owner[i] = o; });
+  const open = (i) => free[i] ? owner[i] === HIST_NATIONLESS : (!owner[i] && land[i]);
+  nearest.fill(-1);
+  const grow = (d, si) => { const r = rr[si]; return d <= r * r; };
+  let big = 0;
+  edt(site, open, (i, d, si) => { if (grow(d, si)){ owner[i] = owner[si]; nearest[i] = si; } });
+  // Ground nearest a small town but past its reach can still go to a big town that reaches it.
+  for (let i = 0; i < N; i++) if (site(i) && rr[i] >= 0.5 * maxR) big++;
+  if (big) edt((i) => site(i) && rr[i] >= 0.5 * maxR, open, (i, d, si) => { if (grow(d, si)){ owner[i] = owner[si]; nearest[i] = si; } });
+  // Shrink back from unclaimed land.
+  d2.fill(INF);
+  edt((i) => !owner[i] && land[i] && !claimed[i], (i) => nearest[i] >= 0, (i, d) => { d2[i] = d; });
+  for (let i = 0; i < N; i++){
+    const si = nearest[i];
+    if (si < 0) continue;
+    const need = rr[si] - ring[si] - 0.5;
+    if (need > 0 && d2[i] < need * need){
+      const x = i % W, y = (i - x) / W, sx = si % W, syy = (si - sx) / W;
+      const r = ring[si] + 0.5;
+      if ((x - sx) * (x - sx) + (y - syy) * (y - syy) > r * r) owner[i] = free[i] ? HIST_NATIONLESS : 0;
+    }
   }
 
   // 3. Only what joins up with the nation's own towns over its own land.
@@ -9351,7 +9369,34 @@ function histCompute(snap, land, reach, moon){
     if (i >= W && !seen[i - W] && owner[i - W] === o){ seen[i - W] = 1; qa[qn++] = i - W; }
     if (i < N - W && !seen[i + W] && owner[i + W] === o){ seen[i + W] = 1; qa[qn++] = i + W; }
   }
-  for (let i = 0; i < N; i++) if (owner[i] && owner[i] !== HIST_NATIONLESS && !seen[i]) owner[i] = free[i] ? HIST_NATIONLESS : 0;
+  /* Islands: a piece cut off from the nation's towns only by water is still
+     its land (an island off its coast). A piece that touches another
+     nation was reached past it, and goes. */
+  {
+    const cq = S.sy;
+    for (let i0 = 0; i0 < N; i0++){
+      const o = owner[i0];
+      if (!o || o === HIST_NATIONLESS || seen[i0]) continue;
+      let n = 0, head = 0, wet = false, other = false;
+      cq[n++] = i0; seen[i0] = 2;
+      while (head < n){
+        const i = cq[head++], x = i % W;
+        for (let d = 0; d < 4; d++){
+          let j;
+          if (d === 0){ if (x === 0) continue; j = i - 1; }
+          else if (d === 1){ if (x === W - 1) continue; j = i + 1; }
+          else if (d === 2){ if (i < W) continue; j = i - W; }
+          else { if (i >= N - W) continue; j = i + W; }
+          const q = owner[j];
+          if (q === o){ if (!seen[j]){ seen[j] = 2; cq[n++] = j; } }
+          else if (!q){ if (!land[j]) wet = true; }
+          else if (q !== HIST_NATIONLESS) other = true;
+        }
+      }
+      if (wet && !other) for (let k = 0; k < n; k++) seen[cq[k]] = 1;
+    }
+  }
+  for (let i = 0; i < N; i++) if (owner[i] && owner[i] !== HIST_NATIONLESS && seen[i] !== 1) owner[i] = free[i] ? HIST_NATIONLESS : 0;
 
   // 3b. A lake or a pocket of unclaimed land wholly inside one nation, up to
   //     about 900 cells (roughly 1,900 blocks across), is filled with it, as
@@ -9377,6 +9422,41 @@ function histCompute(snap, land, reach, moon){
         }
       }
       if (!open && who && n <= 900) for (let k = 0; k < n; k++) owner[comp[k]] = who;
+    }
+  }
+
+  // 3c. An island held by one nation alone is coloured to its coast when
+  //     the nation already has a fair share of it (about a third), so small
+  //     islands read as theirs instead of a round patch on part of them.
+  {
+    const comp = qa, mark = S.dist;
+    mark.fill(0);
+    for (let i0 = 0; i0 < N; i0++){
+      if (!land[i0] || mark[i0]) continue;
+      let n = 0, head = 0, who = 0, mixed = false, held = 0;
+      comp[n++] = i0; mark[i0] = 1;
+      while (head < n && n < 4000){
+        const i = comp[head++], x = i % W;
+        const o = owner[i];
+        if (o && o !== HIST_NATIONLESS){ held++; if (who && who !== o) mixed = true; else who = o; }
+        else if (o === HIST_NATIONLESS) mixed = true;
+        if (x > 0 && land[i - 1] && !mark[i - 1]){ mark[i - 1] = 1; comp[n++] = i - 1; }
+        if (x < W - 1 && land[i + 1] && !mark[i + 1]){ mark[i + 1] = 1; comp[n++] = i + 1; }
+        if (i >= W && land[i - W] && !mark[i - W]){ mark[i - W] = 1; comp[n++] = i - W; }
+        if (i < N - W && land[i + W] && !mark[i + W]){ mark[i + W] = 1; comp[n++] = i + W; }
+      }
+      if (head < n){                       // too big to be an island: finish marking, leave it
+        while (head < n){
+          const i = comp[head++], x = i % W;
+          if (x > 0 && land[i - 1] && !mark[i - 1]){ mark[i - 1] = 1; comp[n++] = i - 1; }
+          if (x < W - 1 && land[i + 1] && !mark[i + 1]){ mark[i + 1] = 1; comp[n++] = i + 1; }
+          if (i >= W && land[i - W] && !mark[i - W]){ mark[i - W] = 1; comp[n++] = i - W; }
+          if (i < N - W && land[i + W] && !mark[i + W]){ mark[i + W] = 1; comp[n++] = i + W; }
+          if (n >= N - 4) break;
+        }
+        continue;
+      }
+      if (who && !mixed && n <= Math.max(24, held * 3)) for (let k = 0; k < n; k++) if (!owner[comp[k]]) owner[comp[k]] = who;
     }
   }
 
@@ -9435,7 +9515,7 @@ function histCompute(snap, land, reach, moon){
     // (Each town's own claim is still drawn chunk-exact on top, close in.)
     // A small patch (a town or two on its own) keeps its square edges, so it
     // never turns into a round bubble.
-    const small = area < 16;
+    const small = area < 16 && alone;
     add(fine, rg.o, small ? histSmooth(rg, 0, 0) : histSmooth(rg, 0.9, 2));
     if (!alone || area >= 4) add(coarse, rg.o, small ? histSmooth(rg, 0, 0) : histSmooth(rg, 1.6, 2));
   }
@@ -9657,7 +9737,7 @@ function histRender2D(ctx, f, view, opts){
     if (fp) list.push([histStyleOf(f, id), fp, lp, size]);
   });
   let groups = null, looks = null;
-  if (k >= HIST_TOWNS_FROM_K || (!terr && showClaims)){
+  if (showClaims && (k >= HIST_TOWNS_FROM_K || !terr)){
     groups = new Map();
     looks = o.towns !== false && showClaims ? new Map() : null;
     for (const s of f.shapes){
@@ -9847,7 +9927,133 @@ function histEnsurePane(map){
 const LIVE_BORDER_DRAW = { towns: false, capitals: false };
 const liveBorders = { frame: null, layer: null, busy: false, again: false, sig: '', source: '' };
 let showLiveBorders = false;
-function liveBordersShown(){ return showLiveBorders && !hist.on && mapWorld !== 'moon' && !!liveBorders.frame; }
+function liveBordersShown(){ return (showLiveBorders || !!allianceMode) && !hist.on && mapWorld !== 'moon' && !!liveBorders.frame; }
+
+/* ---- alliances -------------------------------------------------------------
+   Pacts, organisations and meganations from the EarthMC Toolkit's alliance
+   registry, through our Worker (GET /api/alliances), which checks every field
+   and caches it. Sub-alliances count toward the alliance at the top of their
+   chain, so a meganation's puppets are coloured with it. */
+let allianceMode = '';                 // '', 'mega' or 'pact'
+const alliances = { list: null, byId: new Map(), byNation: new Map(), ver: 0, at: '', stale: false, error: '', loading: null, triedAt: 0 };
+const ALLIANCE_KIND = { mega: 'Meganation', org: 'Organisation', pact: 'Pact' };
+function allianceKey(n){ return String(n || '').trim().toLowerCase().replace(/[\s_]+/g, '_'); }
+function allianceRoot(a){
+  let cur = a, seen = 0;
+  while (cur && cur.parent && seen++ < 12){
+    const up = alliances.byId.get(allianceKey(cur.parent));
+    if (!up || up === cur) break;
+    cur = up;
+  }
+  return cur || a;
+}
+function alliancesIndex(body){
+  const list = (body.alliances || []).filter(a => a && typeof a.id === 'string' && Array.isArray(a.nations));
+  alliances.byId = new Map(list.map(a => [allianceKey(a.id), a]));
+  alliances.byNation = new Map();
+  for (const a of list){
+    a.root = null;
+    for (const n of a.nations){
+      const k = allianceKey(n);
+      let l = alliances.byNation.get(k); if (!l) alliances.byNation.set(k, l = []);
+      if (!l.includes(a)) l.push(a);
+    }
+  }
+  for (const a of list) a.root = allianceRoot(a);
+  // Every member of an alliance, its sub-alliances' nations included.
+  for (const a of list) a.all = new Set(a.nations.map(allianceKey));
+  for (const a of list) if (a.root && a.root !== a) a.nations.forEach(n => a.root.all.add(allianceKey(n)));
+  alliances.list = list;
+  alliances.at = body.at || '';
+  alliances.stale = !!body.stale;
+  alliances.error = '';
+  alliances.ver++;
+}
+function alliancesLoad(){
+  if (alliances.list) return Promise.resolve(true);
+  if (alliances.loading) return alliances.loading;
+  if (alliances.error && Date.now() - alliances.triedAt < 60000) return Promise.resolve(false);
+  alliances.triedAt = Date.now();
+  alliances.loading = (async () => {
+    try {
+      const r = await fetch(CONFIG.CORS_PROXY.replace(/\/+$/, '') + '/api/alliances');
+      const body = await r.json().catch(() => null);
+      if (!r.ok || !body || !Array.isArray(body.alliances)) throw new Error((body && body.error) || 'HTTP ' + r.status);
+      alliancesIndex(body);
+      return true;
+    } catch (err){
+      alliances.error = String(err && err.message || err);
+      auditLog.log('Alliances could not be loaded: ' + alliances.error, 'warn');
+      return false;
+    } finally {
+      alliances.loading = null;
+      if (mapController && mapController.updateLayerMeta) mapController.updateLayerMeta();
+    }
+  })();
+  return alliances.loading;
+}
+/* The alliances a nation belongs to: meganations first, then pacts. */
+function nationAlliances(nation){
+  if (!nation || !alliances.list) return [];
+  const l = alliances.byNation.get(allianceKey(nation)) || [];
+  const rank = (a) => ((a.root || a).type === 'mega' ? 0 : 2) + (a.root === a ? 0 : 1);
+  return l.slice().sort((a, b) => rank(a) - rank(b) || b.all.size - a.all.size);
+}
+/* Which territory a nation is drawn in for a mode: its meganation, or its
+   biggest pact (a nation in several pacts shows in the largest). */
+function allianceGroupFor(nation, mode){
+  let best = null;
+  for (const a of nationAlliances(nation)){
+    const top = a.root || a;
+    const want = mode === 'mega' ? top.type === 'mega' : top.type !== 'mega';
+    if (!want) continue;
+    if (!best || top.all.size > best.all.size) best = top;
+  }
+  return best;
+}
+function allianceColour(a){
+  const gen = stableColorFor(a.id, CONFIG.NATION_PALETTE);   // when the registry gives none
+  return { fill: a.fill || a.outline || gen, outline: a.outline || a.fill || gen };
+}
+/* A day's record (or the live one) regrouped: each alliance becomes one
+   "nation", so its land is worked out exactly like a nation's. Towns whose
+   nation is in none keep their own claims only. */
+function allianceSnap(snap, mode){
+  const groups = [], at = new Map();
+  const remap = (snap.nations || []).map(([name]) => {
+    const a = allianceGroupFor(name, mode);
+    if (!a) return -1;
+    if (!at.has(a)){ const c = allianceColour(a); at.set(a, groups.length); groups.push([a.name, c.fill, c.outline]); }
+    return at.get(a);
+  });
+  const towns = (snap.towns || []).map(t => { const c = t.slice(); c[1] = t[1] >= 0 && t[1] < remap.length ? remap[t[1]] : -1; return c; });
+  return Object.assign({}, snap, { nations: groups, towns, keepColours: true });
+}
+function setAllianceMode(mode){
+  allianceMode = mode || '';
+  if (allianceMode && !alliances.list){
+    alliancesLoad().then(() => { liveBordersUpdate(); if (mapController) mapController.syncLayerToggles(); });
+  }
+  liveBordersUpdate();
+}
+function allianceMeta(mode){
+  if (allianceMode !== mode) return '';
+  if (alliances.loading) return 'loading…';
+  if (!alliances.list) return alliances.error ? 'unavailable' : '';
+  if (liveBorders.busy && !liveBorders.frame) return 'working…';
+  const n = new Set(alliances.list.filter(a => a.root === a && (mode === 'mega' ? a.type === 'mega' : a.type !== 'mega') && a.all.size)).size;
+  return n ? CoordUtils.fmt(n) + (alliances.stale ? ' · older copy' : '') : 'none';
+}
+/* "Meganation · Name" chips for popups and the nation card. */
+function allianceChipsHtml(nation){
+  const l = nationAlliances(nation);
+  if (!l.length) return '';
+  return l.map(a => {
+    const c = allianceColour(a.root || a);
+    const top = a.root && a.root !== a ? ` <span class="al-sub">in ${escapeHtml(a.root.name)}</span>` : '';
+    return `<span class="al-chip"><i style="background:${escapeHtml(c.fill)}"></i><span>${escapeHtml(a.name)}</span><em>${ALLIANCE_KIND[a.type] || 'Pact'}</em>${top}</span>`;
+  }).join('');
+}
 /* Every loaded earth town as a day's record, the recorder's format. */
 function liveBordersSnap(){
   if (!worldCache.enabled || !worldCache.towns || worldCache.towns.length < 300) return null;
@@ -9878,14 +10084,18 @@ function liveBordersSnap(){
   return towns.length ? { v: 1, date: new Date().toISOString().slice(0, 10), nations, towns } : null;
 }
 async function liveBordersUpdate(){
-  if (!showLiveBorders || mapWorld === 'moon') return liveBordersPlace();
+  if ((!showLiveBorders && !allianceMode) || mapWorld === 'moon') return liveBordersPlace();
+  const amode = allianceMode && alliances.list ? allianceMode : '';
+  if (allianceMode && !amode){ liveBordersPlace(); return; }
   if (liveBorders.busy){ liveBorders.again = true; return; }
   liveBorders.busy = true;
   try {
-    const snap = liveBordersSnap();
+    const live = liveBordersSnap();
+    const snap = live && amode ? allianceSnap(live, amode) : live;
+    const atag = amode ? '|a' + amode + alliances.ver : '';
     let sig, make, source;
     if (snap){
-      sig = 'live|' + worldCache.fetchedAt + '|' + snap.towns.length + '|' + hist.reachI;
+      sig = 'live|' + worldCache.fetchedAt + '|' + snap.towns.length + '|' + hist.reachI + atag;
       source = 'live';
       make = async () => {
         const reach = HIST_REACHES[hist.reachI][0];
@@ -9893,15 +10103,26 @@ async function liveBordersUpdate(){
           try { return await histPoolRun({ snap, date: snap.date, reach, moon: null }); }
           catch (err){ if (!histPool.failed) throw err; }
         }
-        return histSeparated(histCompute(snap, await histLand(), reach, null));
+        const f = histCompute(snap, await histLand(), reach, null);
+        return amode ? f : histSeparated(f);
       };
     } else {
       const index = await histLoadIndex();
       if (!index.length) throw new Error('no days recorded yet');
       const i = index.length - 1;
-      sig = 'day|' + index[i].date + '|' + hist.reachI;
+      sig = 'day|' + index[i].date + '|' + hist.reachI + atag;
       source = index[i].date;
-      make = () => histFrameFor(i, hist.reachI);
+      make = !amode ? () => histFrameFor(i, hist.reachI) : async () => {
+        const reach = HIST_REACHES[hist.reachI][0];
+        const moon = await moonBox().catch(() => null);
+        const day = allianceSnap(await histDay(index[i].date), amode);
+        day.date = day.date || index[i].date;
+        if (await histPoolInit()){
+          try { return await histPoolRun({ snap: day, date: day.date, reach, moon }); }
+          catch (err){ if (!histPool.failed) throw err; }
+        }
+        return histCompute(day, await histLand(), reach, moon);
+      };
     }
     if (sig !== liveBorders.sig || !liveBorders.frame){
       liveBorders.frame = await make();
@@ -10019,7 +10240,7 @@ function globeDrawHistory(ctx, V, part, frame, opts){
     if (fp) list.push([histStyleOf(f, id), fp, lp, size]);
   });
   let groups = null, looks = null;
-  if (k >= HIST_TOWNS_FROM_K || (!terr && showClaims)){
+  if (showClaims && (k >= HIST_TOWNS_FROM_K || !terr)){
     groups = new Map();
     looks = o.towns !== false && showClaims ? new Map() : null;
     for (const s of f.shapes){
@@ -10535,6 +10756,7 @@ onmessage = async (e) => {
     }
     snap.date = snap.date || m.date;
     const f = histCompute(snap, LAND, m.reach, m.moon);
+    if (snap.keepColours) f.keepColours = true;
     postMessage({ id: m.id, f }, [f.owner.buffer, f.free.buffer]);
   } catch (err){ postMessage({ id: m.id, error: String(err && err.message || err) }); }
 };`;
@@ -11417,6 +11639,7 @@ class MapController{
     this._setupCoordReadout();
     this._setupLayerToggles();
     this._setupGeoman();
+    setTimeout(() => { alliancesLoad(); }, 2500);
   }
 
   _setupCoordReadout(){
@@ -11470,6 +11693,14 @@ class MapController{
         meta: () => (hist.on ? (hist.territory !== false ? 'that day' : '') : !showLiveBorders ? '' : liveBorders.busy && !liveBorders.frame ? 'working…'
           : liveBorders.source === 'live' ? 'live' : liveBorders.source ? histDateText(liveBorders.source, true) : ''),
         when: () => mapWorld !== 'moon' },
+      /* Alliances from the EarthMC Toolkit: one at a time, as each nation is
+         drawn in one territory. They replace the nation borders while on. */
+      { group: 'server', label: 'Meganations', globe: true, needs: () => !hist.on,
+        get: () => allianceMode === 'mega', set: (v) => setAllianceMode(v ? 'mega' : ''),
+        meta: () => (hist.on ? 'live only' : allianceMeta('mega')), when: () => mapWorld !== 'moon' },
+      { group: 'server', label: 'Pacts', globe: true, needs: () => !hist.on,
+        get: () => allianceMode === 'pact', set: (v) => setAllianceMode(v ? 'pact' : ''),
+        meta: () => (hist.on ? 'live only' : allianceMeta('pact')), when: () => mapWorld !== 'moon' },
       { group: 'server', label: 'Nation names', globe: true,
         get: () => showNationNames, set: (v) => { showNationNames = v; globeRequestDraw(); if (hist.on) histPaint(); } },
       { group: 'server', label: 'Players', globe: true, needs: () => !hist.on,
@@ -12005,6 +12236,7 @@ function buildTownPopupHtml(t){
     <h4>${escapeHtml(t.name)} ${tags}</h4>
     <table>
       <tr><td>Nation</td><td>${escapeHtml(t.nationName || '—')}</td></tr>
+      ${t.nationName && nationAlliances(t.nationName).length ? `<tr><td>Alliances</td><td class="al-cell">${allianceChipsHtml(t.nationName)}</td></tr>` : ''}
       <tr><td>Mayor</td><td>${mayor}</td></tr>
       <tr><td>Population</td><td>${CoordUtils.fmt(t.population)}</td></tr>
       <tr><td>Claimed chunks</td><td>${CoordUtils.fmt(t.townBlocks)}</td></tr>
@@ -16597,6 +16829,7 @@ function renderNationCard(){
       ${fig(s.treasury === null ? '—' : fmt(s.treasury) + 'g', 'nation bank')}
       ${fig(fmt(s.gdp) + 'g', 'total GDP')}
     </div>
+    ${nationAlliances(nation).length ? `<p class="ncard-al">${allianceChipsHtml(nation)}</p>` : ''}
     ${officers.length ? `<p class="ncard-off">${officers.map(([rank, names]) =>
         `<span><i>${escapeHtml(rank)}</i> ${names.map(n => escapeHtml(ncDisplayName(n))).join(', ')}</span>`).join('')}</p>` : ''}
     ${reachHtml}
@@ -16946,6 +17179,7 @@ function ncPopupHtml(nation){
     <table>
       <tr><td>Leader</td><td>${king ? `<span class="mc-mayor">${playerHead(king, 20)}${escapeHtml(king)}</span>` : '—'}</td></tr>
       <tr><td>Officers</td><td>${officerLine}</td></tr>
+      ${nationAlliances(nation).length ? `<tr><td>Alliances</td><td class="al-cell">${allianceChipsHtml(nation)}</td></tr>` : ''}
       <tr><td>Towns</td><td>${CoordUtils.fmt(s.townCount)}</td></tr>
       <tr><td>Residents</td><td>${CoordUtils.fmt(s.residents)}</td></tr>
       <tr><td>Claimed chunks</td><td>${CoordUtils.fmt(s.chunks)}</td></tr>

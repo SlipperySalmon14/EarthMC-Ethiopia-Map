@@ -249,6 +249,7 @@ a{ color: var(--brass-hi); }
   align-items:center; gap:.5rem;
 }
 .split-banner.active{ display:flex; }
+.split-banner{ z-index:1100 !important; }
 /* the drawing banner sits where the save pill is; hide the pill until drawing ends */
 body:has(.split-banner.active) #savePill{ visibility:hidden; }
 .split-banner button{
@@ -2770,7 +2771,14 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
           <button type="button" class="btn btn-primary btn-small" id="regionDrawBtn">Draw</button>
         </div>
         <p class="hint">Name the region, then click its corners on the map. Double-click the last corner to finish.
-          Towns inside it are counted automatically.</p>
+          Made a mistake? Press undo, Ctrl+Z or Backspace.</p>
+        <div class="setting-row">
+          <div class="setting-text">
+            <strong>Show other nations' towns</strong>
+            <span>Every town on the server, so borders can be drawn around neighbours.</span>
+          </div>
+          <button type="button" class="toggle-switch" id="btnEditAllTowns" role="switch" aria-checked="true"><span></span></button>
+        </div>
       </section>
 
       <section class="panel view-admin" id="panel-inspector">
@@ -2786,6 +2794,7 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
           <label class="field"><span>Region name</span>
             <input type="text" id="regionNameInput">
           </label>
+          <button type="button" class="btn btn-primary btn-small" id="regionEditShapeBtn">Edit shape</button>
           <dl class="stat-grid">
             <div><dt>Population</dt><dd id="regionPopulation">0</dd></div>
             <div><dt>Towns</dt><dd id="regionTownCount">0</dd></div>
@@ -3140,6 +3149,11 @@ catch (_e) { /* no local copy */ }
 
 // "Draw a region" panel: armed while the admin is placing a new region's corners.
 const regionDrawState = { armed: false, pendingName: '' };
+// "Edit shape": the region being reshaped, and its outline before, for cancel.
+const regionEditState = { id: null, before: null };
+// Edit tab: show every nation's towns, not only ours. Remembered per browser.
+let editShowAllTowns = true;
+try { editShowAllTowns = localStorage.getItem('edit-all-towns') !== '0'; } catch (_e) {}
 
 const countyState = {
   counties: new Map(),     // id -> { id, name, region, fillColor, geometry, stats }
@@ -3201,7 +3215,7 @@ function drawModeArmed(){
   try{
     return !!(nationClaimState.drawArmed || nationClaimState.editing || nationClaimState.proposal ||
               highwayState.drawTarget || highwayState.stationTarget || highwayState.editing ||
-              countyState.drawArmed || countyState.editing || regionDrawState.armed ||
+              countyState.drawArmed || countyState.editing || regionDrawState.armed || !!regionEditState.id ||
               state.splitArmed || expActive());
   } catch(_notReadyYet){
     return false;   // called before those exist — nothing can be armed yet
@@ -11064,6 +11078,8 @@ const dom = {
   countyDraw: document.getElementById('countyDraw'),
   regionDrawName: document.getElementById('regionDrawName'),
   regionDrawBtn: document.getElementById('regionDrawBtn'),
+  regionEditShapeBtn: document.getElementById('regionEditShapeBtn'),
+  btnEditAllTowns: document.getElementById('btnEditAllTowns'),
   countyAdminList: document.getElementById('countyAdminList'),
   ethRegionTownList: document.getElementById('ethRegionTownList'),
   regionGovernorInput: document.getElementById('regionGovernorInput'),
@@ -11528,7 +11544,7 @@ function townsForActiveView(towns){
 
   /* The Planning tab shows every town it has, from every nation — a plan is
      about the land around our towns, whoever holds it. */
-  if (activeView === 'planning'){
+  if (activeView === 'planning' || (activeView === 'admin' && editShowAllTowns)){
     const extra = (worldCache.towns || []).concat(watchState.towns || []);
     const seen = new Set(list.map(t => t.name));
     extra.forEach(t => {
@@ -14738,10 +14754,15 @@ function hwUpdateBanner(){
   const drawing = !!highwayState.drawTarget;
   const editing = !!highwayState.editing;
   const ncDrawing = !!nationClaimState.drawArmed || !!countyState.drawArmed || !!regionDrawState.armed;
-  const ncEditing = !!nationClaimState.editing || !!countyState.editing;
+  const ncEditing = !!nationClaimState.editing || !!countyState.editing || !!regionEditState.id;
   dom.hwBanner.classList.toggle('active', drawing || editing || ncDrawing || ncEditing);
   if (dom.hwBannerUndo) dom.hwBannerUndo.style.display = (drawing || ncDrawing) ? '' : 'none';
   if (!dom.hwBannerText) return;
+  if (regionEditState.id){
+    const r = regionManager.regions.get(regionEditState.id);
+    dom.hwBannerText.textContent = `Editing "${r ? r.name : 'region'}" — drag a corner, click a midpoint to add one, right-click a corner to remove it`;
+    return;
+  }
   if (regionDrawState.armed){
     dom.hwBannerText.textContent = `Drawing the region "${regionDrawState.pendingName}" — click the corners, double-click to finish`;
     return;
@@ -15121,6 +15142,9 @@ function setSidebarView(view){
     admin: dom.viewTabAdmin, planning: dom.viewTabPlanning };
   /* Planning draws every nation's towns, so the land a plan would take can be
      seen and painted over. The world scan is the one way every town loads. */
+  if (view === 'admin' && editShowAllTowns && (!worldCache.enabled || !worldCache.towns.length) && !worldCache.inFlight){
+    setWorldMode('all');
+  }
   if (view === 'planning' && (!worldCache.enabled || !worldCache.towns.length) && !worldCache.inFlight){
     auditLog.log('Loading every town so neighbouring nations can be planned against — about a minute', 'info');
     setWorldMode('all');
@@ -16582,7 +16606,7 @@ function ncArmDraw(){
   }
   hwDisarm();
   hwCancelEdit();
-  regionDrawDisarm();
+  regionDrawDisarm(); regionEditDone();
   ensureFlatForDrawing();
   nationClaimState.pendingNation = nation;
   nationClaimState.drawArmed = true;
@@ -18016,6 +18040,64 @@ function ensureFlatForDrawing(){
   }
 }
 
+// Removes the last corner placed by whichever polygon tool is drawing.
+function polyDrawUndo(){
+  const pm = mapController.map.pm;
+  const handler = pm && pm.Draw && pm.Draw.Polygon;
+  if (handler && typeof handler._removeLastVertex === 'function') handler._removeLastVertex();
+}
+function polyDrawArmed(){
+  return !!(regionDrawState.armed || countyState.drawArmed || nationClaimState.drawArmed);
+}
+
+function regionEditStart(){
+  const region = regionManager.getActive();
+  if (!region){ auditLog.log('Pick a region in the list first', 'warn'); return; }
+  if (regionEditState.id){ regionEditDone(); return; }
+  hwDisarm(); hwCancelEdit(); ncDisarm(); countyDisarm(); countyCancelEdit(); regionDrawDisarm();
+  if (state.splitArmed) disarmSplit();
+  ensureFlatForDrawing();
+  regionEditState.id = region.id;
+  regionEditState.before = cloneLatLngs(region.layer.getLatLngs());
+  try { region.layer.pm.enable({ allowSelfIntersection: false }); } catch (_e) {}
+  try { mapController.map.fitBounds(region.layer.getBounds().pad(0.15)); } catch (_e) {}
+  renderRegionDrawAdmin(); refreshInteractivity(); hwUpdateBanner();
+}
+
+function regionEditStop(){
+  const region = regionManager.regions.get(regionEditState.id);
+  try { if (region && region.layer.pm) region.layer.pm.disable(); } catch (_e) {}
+  regionEditState.id = null; regionEditState.before = null;
+  renderRegionDrawAdmin(); refreshInteractivity(); hwUpdateBanner();
+  return region;
+}
+
+function regionEditDone(){
+  if (!regionEditState.id) return;
+  const region = regionEditStop();
+  if (region) auditLog.log(`Saved the new shape of "${region.name}"`, 'success');
+}
+
+function regionEditCancel(){
+  if (!regionEditState.id) return;
+  const region = regionManager.regions.get(regionEditState.id);
+  const before = regionEditState.before;
+  regionEditStop();
+  if (region && before){
+    region.layer.setLatLngs(before);
+    regionManager._handleEdit(region);
+    auditLog.log(`Put "${region.name}" back the way it was`, 'info');
+  }
+}
+
+function setEditShowAllTowns(on){
+  editShowAllTowns = !!on;
+  try { localStorage.setItem('edit-all-towns', on ? '1' : '0'); } catch (_e) {}
+  if (dom.btnEditAllTowns) dom.btnEditAllTowns.setAttribute('aria-checked', String(editShowAllTowns));
+  if (on && activeView === 'admin' && (!worldCache.enabled || !worldCache.towns.length) && !worldCache.inFlight) setWorldMode('all');
+  else refreshMapLayers();
+}
+
 function regionDrawArm(){
   const name = (dom.regionDrawName ? dom.regionDrawName.value : '').trim().replace(/\s+/g, ' ');
   if (!name){
@@ -18025,6 +18107,7 @@ function regionDrawArm(){
   }
   const taken = [...regionManager.regions.values()].some(r => r.name.toLowerCase() === name.toLowerCase());
   if (taken){ auditLog.log(`There is already a region called "${name}"`, 'warn'); return; }
+  regionEditDone();
   hwDisarm(); hwCancelEdit(); ncDisarm(); countyDisarm(); countyCancelEdit();
   if (state.splitArmed) disarmSplit();
   ensureFlatForDrawing();
@@ -18051,6 +18134,10 @@ function regionDrawFinish(layer){
 }
 
 function renderRegionDrawAdmin(){
+  if (dom.regionEditShapeBtn){
+    dom.regionEditShapeBtn.classList.toggle('armed', !!regionEditState.id);
+    dom.regionEditShapeBtn.textContent = regionEditState.id ? 'Done editing shape' : 'Edit shape';
+  }
   if (!dom.regionDrawBtn) return;
   dom.regionDrawBtn.classList.toggle('armed', regionDrawState.armed);
   dom.regionDrawBtn.textContent = regionDrawState.armed ? 'Cancel' : 'Draw';
@@ -18061,7 +18148,7 @@ function countyArmDraw(){
   const name = (dom.countyName ? dom.countyName.value : '').trim();
   if (!region){ auditLog.log('Pick the region the county is in first', 'warn'); return; }
   if (!name){ auditLog.log('Give the county a name first', 'warn'); return; }
-  hwDisarm(); hwCancelEdit(); ncDisarm(); countyCancelEdit(); regionDrawDisarm();
+  hwDisarm(); hwCancelEdit(); ncDisarm(); countyCancelEdit(); regionDrawDisarm(); regionEditDone();
   ensureFlatForDrawing();
   countyState.pendingRegion = region;
   countyState.pendingName = name;
@@ -18640,6 +18727,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && nationClaimState.drawArmed) ncDisarm();
   if (e.key === 'Escape' && countyState.drawArmed) countyDisarm();
   if (e.key === 'Escape' && regionDrawState.armed) regionDrawDisarm();
+  if (e.key === 'Escape' && regionEditState.id) regionEditCancel();
   if (e.key === 'Escape' && countyState.editing) countyCancelEdit();
   if (e.key === 'Escape' && highwayState.editing) hwCancelEdit();
   if (e.key === 'Escape' && nationClaimState.editing) ncCancelEdit();
@@ -18921,13 +19009,7 @@ mapController.map.on('pm:remove', (e) => {
 /* ---- Draw / edit banner buttons ---- */
 if (dom.hwBannerUndo){
   dom.hwBannerUndo.addEventListener('click', () => {
-    if (nationClaimState.drawArmed || countyState.drawArmed || regionDrawState.armed){
-      // Geoman owns the claim polygon, so its own vertex removal is used.
-      const pm = mapController.map.pm;
-      const handler = pm && pm.Draw && pm.Draw.Polygon;
-      if (handler && typeof handler._removeLastVertex === 'function') handler._removeLastVertex();
-      return;
-    }
+    if (polyDrawArmed()){ polyDrawUndo(); return; }
     hwUndoPoint();
   });
 }
@@ -18936,6 +19018,7 @@ if (dom.hwBannerDone){
     if (highwayState.editing){ hwCommitEdit(); return; }
     if (nationClaimState.editing){ ncCommitEdit(); return; }
     if (countyState.editing){ countyCommitEdit(); return; }
+    if (regionEditState.id){ regionEditDone(); return; }
     if (nationClaimState.drawArmed || countyState.drawArmed || regionDrawState.armed){
       const pm = mapController.map.pm;
       const handler = pm && pm.Draw && pm.Draw.Polygon;
@@ -18950,6 +19033,7 @@ if (dom.hwBannerCancel){
     if (highwayState.editing){ hwCancelEdit(); return; }
     if (nationClaimState.editing){ ncCancelEdit(); return; }
     if (countyState.editing){ countyCancelEdit(); return; }
+    if (regionEditState.id){ regionEditCancel(); return; }
     if (nationClaimState.drawArmed){ ncDisarm(); return; }
     if (countyState.drawArmed){ countyDisarm(); return; }
     if (regionDrawState.armed){ regionDrawDisarm(); return; }
@@ -18958,6 +19042,11 @@ if (dom.hwBannerCancel){
 }
 
 /* ---- Region draw controls ---- */
+if (dom.regionEditShapeBtn) dom.regionEditShapeBtn.addEventListener('click', regionEditStart);
+if (dom.btnEditAllTowns){
+  dom.btnEditAllTowns.setAttribute('aria-checked', String(editShowAllTowns));
+  dom.btnEditAllTowns.addEventListener('click', () => setEditShowAllTowns(!editShowAllTowns));
+}
 if (dom.regionDrawBtn) dom.regionDrawBtn.addEventListener('click', () => {
   if (regionDrawState.armed) regionDrawDisarm(); else regionDrawArm();
 });
@@ -20263,7 +20352,7 @@ function setAdminMode(enabled){
     dom.btnAdminToggle.textContent = 'Edit';
     dom.btnAdminToggle.title = 'Edit the map';
     auditLog.log('Admin mode locked', 'info');
-    try { regionDrawDisarm(); } catch (_e) {}
+    try { regionDrawDisarm(); regionEditDone(); } catch (_e) {}
     // Locking while viewing Admin would leave an empty sidebar.
     if (activeView === 'admin') setSidebarView('ethiopia');
   }

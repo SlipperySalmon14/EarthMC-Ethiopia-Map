@@ -1,28 +1,9 @@
 /* ===========================================================================
-   ELECTION BANNER  (v1)
-   ---------------------------------------------------------------------------
-   One bar across the top of every page while an election is running, and
-   nothing at all the rest of the time.
-
-   WHY A BANNER RATHER THAN A POPUP
-
-   A modal would be the obvious reading of "pop up", and it is the wrong
-   shape. It interrupts whatever someone opened the site to do, it has to be
-   dismissed before the page is usable, and the reflex it teaches is to close
-   it without reading. A bar is unmissable without being in the way, and it
-   can stay up for the whole voting window without becoming an irritation.
-
-   WHAT IT WILL NOT DO
-
-   - It never shows to someone with nothing left to do. Once you have cast a
-     ballot, or applied during nominations, it goes quiet. A banner that keeps
-     shouting after you have acted is how people learn to ignore banners.
-   - It stays dismissed for the phase you dismissed it in, not forever. Close
-     it during nominations and it comes back when voting opens, because that
-     is a different thing being asked of you.
-   - It costs one small request. /api/elections/live reads a single row and
-     returns four fields; every page paying the full elections page's cost for
-     a banner check would be a tax on the whole site.
+   ELECTION NOTICE  (v2)
+   While an election needs something from you: a dot on the sidebar's
+   Elections link, and once per phase a small card in the corner that you can
+   close. Nothing over the map, nothing once you have voted or applied, and
+   nothing on the elections page itself.
    =========================================================================== */
 (function () {
   'use strict';
@@ -57,103 +38,82 @@
     return 'in ' + Math.round(hrs / 24) + ' days';
   }
 
-  /* The page is blurred rather than dimmed. A dim layer reads as "loading";
-     a blur reads as "something is in front of this", which is what is true. */
-  function blur(on) {
-    var app = document.querySelector('.shell') || document.querySelector('.app');
-    if (!app) return;
-    app.style.transition = 'filter .18s ease';
-    app.style.filter = on ? 'blur(5px)' : '';
-    app.style.pointerEvents = on ? 'none' : '';
+  function accentOf(live) { return live.status === 'voting' ? '#2bbd68' : '#f2c94c'; }
+  function titleOf(live) { return live.status === 'voting' ? 'Voting is open' : 'Nominations are open'; }
+
+  /* A small dot on the Elections link in the sidebar. It stays while the
+     election needs something from you, so closing the card loses nothing. */
+  function badge(live) {
+    var tries = 0;
+    (function put() {
+      var a = document.querySelector('#nav a.item[href="elections.html"]');
+      if (!a) { if (tries++ < 40) setTimeout(put, 250); return; }
+      if (a.querySelector('.eb-dot')) return;
+      a.style.position = 'relative';
+      a.title = titleOf(live);
+      var d = document.createElement('span');
+      d.className = 'eb-dot';
+      d.setAttribute('aria-label', titleOf(live));
+      var ic = a.querySelector('i');
+      var x = ic ? ic.offsetLeft + ic.offsetWidth - 5 : 24, y = ic ? ic.offsetTop - 3 : 6;
+      d.style.cssText = 'position:absolute;top:' + y + 'px;left:' + x + 'px;width:8px;height:8px;' +
+        'border-radius:50%;background:' + accentOf(live) + ';box-shadow:0 0 0 2px var(--bg,#0d0f0e);' +
+        'pointer-events:none;display:block !important';
+      a.appendChild(d);
+    })();
   }
 
-  function bar(live) {
-    if (document.getElementById('electionBar')) return;
+  /* A small card in the corner, once per phase. Close it and it is gone until
+     the next phase; the sidebar dot still points the way. */
+  function card(live) {
+    if (document.getElementById('ethElectionNote')) return;
     var voting = live.status === 'voting';
     var left = remaining(voting ? live.closes_at : live.opens_at);
+    var accent = accentOf(live);
+    var f = 'font-family:var(--font,system-ui,sans-serif);';
 
     var el = document.createElement('div');
-    el.id = 'electionBar';
-    el.style.cssText =
-      'position:sticky;top:0;z-index:9000;display:flex;align-items:center;gap:.8rem;' +
-      'flex-wrap:wrap;padding:.55rem 1rem;font-family:var(--font,system-ui,sans-serif);' +
-      'font-size:.86rem;color:#0b0e0d;background:' + (voting ? '#2bbd68' : '#f2c94c') + ';' +
-      'box-shadow:0 2px 10px rgba(0,0,0,.35)';
+    el.id = 'ethElectionNote';
+    el.setAttribute('role', 'status');
+    el.style.cssText = f +
+      'position:fixed;z-index:9000;width:min(320px,calc(100vw - 32px));' +
+      'background:var(--surface-2,#1a1f1d);color:var(--text,#eef1ef);border:1px solid var(--line,#26302b);' +
+      'border-radius:14px;padding:14px 40px 14px 16px;box-shadow:0 12px 36px rgba(0,0,0,.45);' +
+      'opacity:0;transform:translateY(12px);transition:opacity .25s ease,transform .25s ease';
     el.innerHTML =
-      '<b>' + (voting ? 'Voting is open' : 'Nominations are open') + '</b>' +
-      '<span style="opacity:.85">' + esc(live.name) +
-        (left ? ' \u00b7 ' + (voting ? 'closes ' : 'voting opens ') + left : '') + '</span>' +
-      '<a href="elections.html" style="margin-left:auto;background:#12100c;color:#f4efe4;' +
-        'text-decoration:none;padding:.32rem .85rem;border-radius:6px;font-weight:700">' +
+      '<button type="button" aria-label="Close" style="position:absolute;top:8px;right:8px;width:26px;height:26px;' +
+        'border:0;border-radius:50%;background:transparent;color:var(--text-3,#8a938e);font-size:18px;line-height:1;cursor:pointer">&times;</button>' +
+      '<div style="display:flex;align-items:center;gap:7px;font-size:.72rem;font-weight:700;' +
+        'letter-spacing:.06em;text-transform:uppercase;color:' + accent + '">' +
+        '<span style="width:7px;height:7px;border-radius:50%;background:' + accent + '"></span>' +
+        titleOf(live) + '</div>' +
+      '<div style="font-size:.95rem;font-weight:700;margin:.3rem 0 .15rem">' + esc(live.name) + '</div>' +
+      (left ? '<div style="font-size:.82rem;color:var(--text-2,#a7b0ab)">' +
+        (voting ? 'Closes ' : 'Voting opens ') + left + '</div>' : '') +
+      '<a href="elections.html" style="display:inline-block;margin-top:.7rem;background:' + accent + ';color:#0b0e0d;' +
+        'text-decoration:none;font-size:.82rem;font-weight:700;padding:.4rem .95rem;border-radius:999px">' +
         (voting ? 'Cast your ballot' : 'See candidates') + '</a>';
-    /* In the site shell it sits at the top of the content area, above the
-       page's own top bar; on older pages, at the top of the page. */
-    var main = document.querySelector('.main');
-    if (main) { el.style.position = 'relative'; main.insertBefore(el, main.firstChild); }
-    else document.body.insertBefore(el, document.body.firstChild);
-  }
+    if (!document.getElementById('ethElectionNoteCss')) {
+      /* Bottom left of the page, clear of the sidebar, the manager "Edit text"
+         button on the right, and the phone tab bar. */
+      var css = document.createElement('style');
+      css.id = 'ethElectionNoteCss';
+      css.textContent = '#ethElectionNote{left:calc(var(--nav-w,248px) + 24px);bottom:20px}' +
+        '@media (max-width:860px){#ethElectionNote{left:12px;bottom:84px}}';
+      document.head.appendChild(css);
+    }
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.style.opacity = '1'; el.style.transform = 'none'; });
 
-  function modal(live) {
-    if (document.getElementById('electionModal')) return;
-    var voting = live.status === 'voting';
-    var left = remaining(voting ? live.closes_at : live.opens_at);
-    var accent = voting ? '#2bbd68' : '#f2c94c';
-
-    var wrap = document.createElement('div');
-    wrap.id = 'electionModal';
-    wrap.style.cssText =
-      'position:fixed;inset:0;z-index:9800;display:flex;align-items:center;' +
-      'justify-content:center;padding:1.2rem;background:rgba(0,0,0,.6)';
-
-    wrap.innerHTML =
-      '<div role="dialog" aria-modal="true" aria-label="Election notice" style="' +
-        'max-width:26rem;width:100%;background:#141a17;border:1px solid #26302b;' +
-        'border-top:3px solid ' + accent + ';border-radius:12px;padding:1.6rem 1.5rem;' +
-        'box-shadow:0 20px 60px rgba(0,0,0,.7);text-align:center;position:relative">' +
-        '<button type="button" id="electionModalX" aria-label="Close" style="' +
-          'position:absolute;top:.6rem;right:.7rem;background:none;border:0;' +
-          'color:#717b76;font-size:1.3rem;line-height:1;cursor:pointer">&times;</button>' +
-        '<div style="font-family:var(--font,system-ui,sans-serif);font-size:.74rem;font-weight:700;' +
-          'letter-spacing:.08em;text-transform:uppercase;color:' + accent + '">' +
-          (voting ? 'Voting is open' : 'Nominations are open') + '</div>' +
-        '<div style="font-family:var(--font,system-ui,sans-serif);font-size:1.5rem;font-weight:700;letter-spacing:-.02em;' +
-          'color:#eef1ef;margin:.5rem 0 .3rem">' + esc(live.name) + '</div>' +
-        '<p style="font-family:var(--font,system-ui,sans-serif);font-size:.9rem;line-height:1.5;color:#a7b0ab;margin:0 0 1.2rem">' +
-          (voting
-            ? (left ? 'Voting closes ' + left + '.' : 'Voting is open now.')
-            : 'You can stand for an office or a House seat. ' +
-              (left ? 'Voting opens ' + left + '.' : '')) +
-        '</p>' +
-        '<a href="elections.html" style="display:inline-block;background:' + accent + ';' +
-          'color:#0b0e0d;text-decoration:none;font-family:var(--font,system-ui,sans-serif);' +
-          'font-size:.9rem;font-weight:700;padding:.6rem 1.4rem;border-radius:6px">' +
-          (voting ? 'Cast your ballot' : 'View the candidates') + '</a>' +
-        '<div style="margin-top:.9rem"><button type="button" id="electionModalLater" style="' +
-          'background:none;border:0;color:#717b76;font-family:var(--font,system-ui,sans-serif);' +
-          'font-size:.82rem;cursor:pointer;text-decoration:underline">Not now</button></div>' +
-      '</div>';
-
-    document.body.appendChild(wrap);
-    blur(true);
-
-    var dismiss = function () {
+    var close = function () {
       dismissFor(live.id, live.status);
-      blur(false);
-      wrap.remove();
-      bar(live);            // acknowledged, but still one tap away
+      el.style.opacity = '0'; el.style.transform = 'translateY(12px)';
+      setTimeout(function () { el.remove(); }, 260);
     };
-    document.getElementById('electionModalX').addEventListener('click', dismiss);
-    document.getElementById('electionModalLater').addEventListener('click', dismiss);
-    wrap.addEventListener('click', function (e) { if (e.target === wrap) dismiss(); });
+    el.querySelector('button').addEventListener('click', close);
+    el.querySelector('a').addEventListener('click', function () { dismissFor(live.id, live.status); });
     document.addEventListener('keydown', function onEsc(e) {
-      if (e.key === 'Escape' && document.getElementById('electionModal')) {
-        dismiss(); document.removeEventListener('keydown', onEsc);
-      }
-    });
-    /* Going to vote counts as having seen it, or it reappears the moment the
-       elections page sends you anywhere else. */
-    wrap.querySelector('a').addEventListener('click', function () {
-      dismissFor(live.id, live.status); blur(false);
+      if (e.key === 'Escape' && document.getElementById('ethElectionNote')) { close(); document.removeEventListener('keydown', onEsc); }
     });
   }
 
@@ -163,13 +123,12 @@
       if (!res.ok) return;
       var data = await res.json();
       var live = data && data.live;
-      if (!live) return;
-      /* Nothing left for this person to do, or they have already closed it for
-         this phase. Both are deliberate silence rather than a missing banner. */
-      if (live.acted) return;                        // nothing left to ask
-      if (dismissedFor(live.id, live.status)) bar(live);
-      else modal(live);
-    } catch (e) { /* signed out, offline, or the Worker is down — say nothing */ }
+      if (!live || live.acted) return;               // nothing left to ask
+      badge(live);
+      /* Never over the map: it is full screen and the dot is enough there. */
+      if (/map\.html$/i.test(location.pathname)) return;
+      if (!dismissedFor(live.id, live.status)) card(live);
+    } catch (e) { /* signed out, offline, or the Worker is down: say nothing */ }
   }
 
   /* Not on the elections page itself: pointing someone at the page they are
@@ -182,12 +141,6 @@
     }
     /* Re-checked every few minutes so a phase change reaches someone who left
        a tab open, which during a vote is most people. */
-    /* Only the BAR may appear on the interval. A modal that materialises over
-       someone mid-sentence is an ambush, so a phase change found this way is
-       announced quietly and the modal waits for the next page load. */
-    setInterval(function () {
-      if (document.getElementById('electionModal')) return;
-      check();
-    }, 5 * 60 * 1000);
+    setInterval(check, 5 * 60 * 1000);
   }
 })();

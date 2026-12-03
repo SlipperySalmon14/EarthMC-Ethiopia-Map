@@ -6787,6 +6787,7 @@ function globeFrame(){
   gl.drawElements(gl.TRIANGLES, globe.count, gl.UNSIGNED_SHORT, 0);
 
   if (globe.terrain) globeDrawTiles(gl, V);
+  globeTerrDraw(gl);
   globeGpuDraw(gl);
 
   // The atmosphere: a soft halo sized to the ball, behind it.
@@ -7801,6 +7802,134 @@ function globeMarkAt(x, y){
   return best;
 }
 
+/* --- nation borders on the globe, by the graphics card --------------------- */
+const globeTerr = { key: '', ready: false, buf: null, tri: 0, lin: 0, town: 0 };
+function globeTerrBuild(gl, f){
+  const pos = [], fill = [], line = [], tri = [], lin = [], townLin = [];
+  const only = focusOnlyId(f);
+  const STEP = 512;                                      // long straight runs bend with the ball
+  const push = (x, z, fc, lc) => {
+    const v = globeVec(...globeLonLat(x, z));
+    pos.push(v[0], v[1], v[2]); fill.push(fc[0], fc[1], fc[2], 255); line.push(lc[0], lc[1], lc[2], 255);
+    return pos.length / 3 - 1;
+  };
+  const dense = (p) => {                                 // [[x, z], ...] with no edge longer than STEP
+    const out = [], n = p.length / 2;
+    for (let i = 0; i < n; i++){
+      const x0 = p[i * 2], z0 = p[i * 2 + 1], j = (i + 1) % n, x1 = p[j * 2], z1 = p[j * 2 + 1];
+      out.push([x0, z0]);
+      const m = Math.floor(Math.hypot(x1 - x0, z1 - z0) / STEP);
+      for (let k = 1; k <= m; k++){ const t = k / (m + 1); out.push([x0 + (x1 - x0) * t, z0 + (z1 - z0) * t]); }
+    }
+    return out;
+  };
+  const edge = [14, 16, 15];
+  f.rings.fine.forEach((rings, id) => {
+    if (only !== null && id !== only) return;
+    const fc = gpuRgb(histStyleOf(f, id).fill);
+    const rs = rings.map(r => dense(r.p)).filter(r => r.length >= 3);
+    if (!rs.length) return;
+    const A = rs.map(gpuRingArea);
+    let big = 0; A.forEach((a, i) => { if (Math.abs(a) > Math.abs(A[big])) big = i; });
+    const sg = Math.sign(A[big]);
+    const polys = [];
+    rs.forEach((r, i) => { if (Math.sign(A[i]) === sg) polys.push([r]); });
+    rs.forEach((r, i) => {
+      if (Math.sign(A[i]) === sg) return;
+      const home = polys.find(q => globeInRing(q[0], r[0][0], r[0][1]));
+      if (home) home.push(r); else polys.push([r]);
+    });
+    polys.forEach(poly => {
+      const flat = [], holes = [], idx = [];
+      poly.forEach((r, ri) => {
+        if (ri) holes.push(flat.length / 2);
+        const start = pos.length / 3;
+        r.forEach(([x, z]) => { flat.push(x, z); idx.push(push(x, z, fc, edge)); });
+        for (let i = 0; i < r.length; i++) lin.push(start + i, start + (i + 1) % r.length);
+      });
+      const ix = earcut(flat, holes.length ? holes : null, 2);
+      for (let i = 0; i < ix.length; i++) tri.push(idx[ix[i]]);
+    });
+  });
+  // Each town's own claim, outlined all the way round, for close in.
+  for (const sh of f.shapes || []){
+    if (only !== null && sh.id !== only) continue;
+    for (const r of histTownRings(sh)){
+      const pts = r.p, n = pts.length / 2;
+      if (n < 3) continue;
+      const start = pos.length / 3;
+      for (let i = 0; i < n; i++) push(pts[i * 2], pts[i * 2 + 1], edge, edge);
+      for (let i = 0; i < n; i++) townLin.push(start + i, start + (i + 1) % n);
+    }
+  }
+  const mk = (target, data, old) => { const b = old || gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
+  const B = globeTerr.buf || {};
+  globeTerr.buf = {
+    pos: mk(gl.ARRAY_BUFFER, new Float32Array(pos), B.pos),
+    fill: mk(gl.ARRAY_BUFFER, new Uint8Array(fill), B.fill),
+    line: mk(gl.ARRAY_BUFFER, new Uint8Array(line), B.line),
+    tri: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(tri), B.tri),
+    lin: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(lin), B.lin),
+    town: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(townLin), B.town),
+  };
+  globeTerr.tri = tri.length; globeTerr.lin = lin.length; globeTerr.town = townLin.length;
+}
+let globeTerrFrameIds = new WeakMap(), globeTerrFrameN = 0;
+function globeTerrDraw(gl){
+  globeTerr.ready = false;
+  if (hist.on || !liveBordersShown() || globe.recording || mapWorld === 'moon') return;
+  const f = liveBorders.frame;
+  if (!f || !f.rings || !globeGpuInit(gl)) return;
+  let fid = globeTerrFrameIds.get(f); if (!fid){ fid = ++globeTerrFrameN; globeTerrFrameIds.set(f, fid); }
+  const key = fid + '|' + globeCalibVer + '|' + focusOnlyId(f);
+  if (key !== globeTerr.key){ globeTerr.key = key; globeTerrBuild(gl, f); }
+  const L = globeGpu.loc, B = globeTerr.buf;
+  gl.useProgram(globeGpu.prog);
+  const fv = 1 / Math.tan(GLOBE_FOV / 2), s = globeHalf();
+  const n = Math.max(1e-6, (globe.dist - 1) * 0.3), fa = globe.dist + 1.2;
+  const fx = fv * s / (globe.w / 2), fy = fv * s / (globe.h / 2);
+  gl.uniformMatrix4fv(L.uProj, false, new Float32Array([
+    fx, 0, 0, 0,  0, fy, 0, 0,  -2 * (globe.offX || 0) / globe.w, 2 * (globe.offY || 0) / globe.h, (fa + n) / (n - fa), -1,  0, 0, 2 * fa * n / (n - fa), 0]));
+  const M = globeMatrix();
+  gl.uniformMatrix3fv(L.uRot, false, new Float32Array([M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]]));
+  gl.uniform1f(L.uDist, globe.dist);
+  gl.uniform1f(L.uHorizon, 1 / globe.dist);
+  gl.uniform1f(L.uPoint, 0);
+  gl.uniform2f(L.uNudge, 0, 0);
+  gl.disableVertexAttribArray(L.aSize);
+  gl.vertexAttrib1f(L.aSize, 1);
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.pos); gl.enableVertexAttribArray(L.aPos); gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(L.aCol);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.fill); gl.vertexAttribPointer(L.aCol, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+  gl.uniform1f(L.uAlpha, HIST_FILL_ALPHA);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.tri);
+  gl.drawElements(gl.TRIANGLES, globeTerr.tri, gl.UNSIGNED_INT, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.line); gl.vertexAttribPointer(L.aCol, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+  gl.uniform1f(L.uAlpha, HIST_LINE_ALPHA);
+  const k = 1 / (globeBlocksPerRad() * (globe.dist - 1) / (fv * s));
+  const cw = globe.glCanvas.width, ch = globe.glCanvas.height, dpr = globe.dpr || 1;
+  const thick = Math.max(1, Math.min(3, Math.round(histLineWidths(k).edge * dpr)));
+  const lines = (buf, count) => {
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf);
+    for (let dy = 0; dy < thick; dy++) for (let dx = 0; dx < thick; dx++){
+      if (thick > 2 && dx !== 1 && dy !== 1) continue;
+      gl.uniform2f(L.uNudge, 2 * dx / cw, 2 * dy / ch);
+      gl.drawElements(gl.LINES, count, gl.UNSIGNED_INT, 0);
+    }
+    gl.uniform2f(L.uNudge, 0, 0);
+  };
+  lines(B.lin, globeTerr.lin);
+  if (k >= HIST_TOWNS_FROM_K && globeTerr.town) lines(B.town, globeTerr.town);
+  gl.disableVertexAttribArray(L.aCol);
+  gl.disable(gl.BLEND);
+  gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(globe.prog);
+  globeTerr.ready = true;
+}
+
 function globeDrawOverlay(M, rPx, V){
   const ctx = globe.ctx, dpr = globe.dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -7815,7 +7944,7 @@ function globeDrawOverlay(M, rPx, V){
   // Bottom to top, the same order as the flat map.
   if (irlState.on && irlState.raw && mapWorld !== 'moon') globeDrawIrl(ctx, V, areas);
   if (hist.on) globeDrawHistory(ctx, V, 'land');
-  else if (liveBordersShown()) globeDrawHistory(ctx, V, 'land', liveBorders.frame, LIVE_BORDER_DRAW);
+  else if (liveBordersShown() && !globeTerr.ready) globeDrawHistory(ctx, V, 'land', liveBorders.frame, LIVE_BORDER_DRAW);
   if (showRegions && ethiopiaShown) globeDrawRegions(ctx, V, areas, zoomK);
   if (showCounties && ethiopiaShown) globeDrawCounties(ctx, V, areas);
   if (showNationClaims && viewerIsCitizen() && mapWorld !== 'moon') globeDrawNationClaims(ctx, V, areas);
@@ -8936,7 +9065,7 @@ function histSmooth(rg, tol, times){
     const s = histDP(q, tol);
     s.length -= 2;
     const fill = s.length >= 6 ? histChaikinClosed(s, times) : histChaikinClosed(q.slice(0, -2), times);
-    return { fill, lines: Lf[0] ? [{ p: fill, closed: true }] : [] };
+    return { fill, lines: [{ p: fill, closed: true }] };
   }
   const out = [], lines = [];
   let a = first, prevLine = false;
@@ -8951,7 +9080,7 @@ function histSmooth(rg, tol, times){
     let s = histChaikin(histDP(rev ? histReverse(run) : run, tol), times);
     if (rev) s = histReverse(s);
     for (let i = out.length ? 2 : 0; i < s.length; i++) out.push(s[i]);
-    const isLine = Lf[a] !== 0;
+    const isLine = true;               // every side has its line, the coast too
     if (isLine){
       if (prevLine){ const l = lines[lines.length - 1].p; for (let i = 2; i < s.length; i++) l.push(s[i]); }
       else lines.push({ p: s.slice(), closed: false });
@@ -8961,10 +9090,10 @@ function histSmooth(rg, tol, times){
   } while (a !== first);
   out.length -= 2;                       // the last point is the first
   // A line running through the starting node joins up with the first one.
-  if (lines.length > 1 && prevLine && Lf[first] !== 0){
+  if (lines.length > 1 && prevLine){
     const last = lines.pop(), head = lines[0];
     head.p = last.p.concat(head.p.slice(2));
-  } else if (lines.length === 1 && prevLine && Lf[first] !== 0 && lines[0].p.length >= out.length) lines[0].closed = true;
+  } else if (lines.length === 1 && prevLine && lines[0].p.length >= out.length) lines[0].closed = true;
   return { fill: out, lines };
 }
 
@@ -9084,6 +9213,7 @@ function histCompute(snap, land, reach, moon){
           if (l) for (const q of l) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= cellC) nb += Math.min(1, Math.sqrt(q.n / 40));
         }
         p.rel = Math.max(0.05, Math.min(1, (Math.sqrt(p.n) * 1.4 + nb * 6) / rc));
+        if (p.rel < 0.35) p.rel = 0.001;
       }
     });
   }
@@ -9301,8 +9431,13 @@ function histCompute(snap, land, reach, moon){
     // anything sharing a border stays, or its neighbour would show a gap.
     const alone = rg.left.every(o => o === 0 || o === HIST_WILD);
     const area = histArea(rg.pts);
-    add(fine, rg.o, histSmooth(rg, 0.75, 2));
-    if (!alone || area >= 4) add(coarse, rg.o, histSmooth(rg, 1.9, 2));
+    // Nation land reads like a political map: gently rounded, never blocky.
+    // (Each town's own claim is still drawn chunk-exact on top, close in.)
+    // A small patch (a town or two on its own) keeps its square edges, so it
+    // never turns into a round bubble.
+    const small = area < 16;
+    add(fine, rg.o, small ? histSmooth(rg, 0, 0) : histSmooth(rg, 0.9, 2));
+    if (!alone || area >= 4) add(coarse, rg.o, small ? histSmooth(rg, 0, 0) : histSmooth(rg, 1.6, 2));
   }
 
   return {
@@ -9321,8 +9456,8 @@ function histCompute(snap, land, reach, moon){
    borders are one line, not two. Towns appear only close in. */
 function histLineWidths(k){
   return {
-    band: k < 1 / 700 ? 0 : Math.min(9, Math.max(1.6, k * 200)),
-    edge: Math.min(1.6, Math.max(0.7, k * 40)),
+    band: 0,
+    edge: Math.min(2, Math.max(1, k * 40)),
   };
 }
 function histLayer(ctx, alpha, draw, shadow){
@@ -9334,7 +9469,7 @@ function histLayer(ctx, alpha, draw, shadow){
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, Lc.width, Lc.height);
   c.setTransform(ctx.getTransform());
-  c.lineJoin = 'round'; c.lineCap = 'round';
+  c.lineJoin = 'miter'; c.miterLimit = 2; c.lineCap = 'butt';
   draw(c);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -9368,7 +9503,8 @@ function histPaintLand(ctx, list, k, towns, quick){
       c.globalCompositeOperation = 'destination-out';
       towns.forEach((p) => c.fill(p, 'evenodd'));
       c.globalCompositeOperation = 'source-over';
-      if (!quick) histTownEdges(c, list, towns, edge);
+      c.lineWidth = Math.max(1, edge * 0.85);
+      towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE) c.stroke(p); });
     }
   });
 }

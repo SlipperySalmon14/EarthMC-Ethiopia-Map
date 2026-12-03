@@ -92,14 +92,70 @@
   /* Picked out of the fragment the Worker redirected to, then removed from the
      address bar at once — replaceState rather than assigning location.hash, so
      it leaves no history entry to go "back" into. */
+  /* SECURITY FIX (2026-11-28): a token in the address bar is kept ONLY if it
+     comes back with a nonce this browser made when it started the sign-in.
+
+     Before, any #session=... was stored, on any page. Anyone could send a
+     link carrying their own session and the visitor would be silently signed
+     in as them, so whatever the visitor then did (a donation note, a request,
+     a linked Minecraft name, a plan) landed on the sender's account. The
+     nonce lives in this browser's storage, which no link can set, so a
+     token that someone else obtained can never match it. */
+  var NONCE_KEY = 'ethiopia-login-nonce';
+  var NONCE_MINUTES = 15;
+
+  function makeNonce() {
+    var b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    var n = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    try { localStorage.setItem(NONCE_KEY, JSON.stringify({ n: n, at: Date.now() })); } catch (e) {}
+    return n;
+  }
+  function takeNonce() {
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem(NONCE_KEY) || 'null'); } catch (e) {}
+    try { localStorage.removeItem(NONCE_KEY); } catch (e) {}
+    if (!v || typeof v.n !== 'string' || Date.now() - v.at > NONCE_MINUTES * 60000) return '';
+    return v.n;
+  }
+  /* Adds a fresh nonce to a /api/auth/login URL. */
+  function withNonce(href) {
+    try {
+      var u = new URL(href, location.href);
+      u.searchParams.set('nonce', makeNonce());
+      return u.toString();
+    } catch (e) { return href; }
+  }
+  function isLoginUrl(href) {
+    return typeof href === 'string' && href.indexOf(API + '/api/auth/login') === 0;
+  }
+
   (function capture() {
-    var m = /[#&]session=([^&]+)/.exec(location.hash || '');
+    var hash = location.hash || '';
+    var m = /[#&]session=([^&]+)/.exec(hash);
     if (!m) return;
-    try { store(decodeURIComponent(m[1])); } catch (e) { store(m[1]); }
+    var got = /[#&]nonce=([a-f0-9]{32})/.exec(hash);
+    var want = takeNonce();
+    if (got && want && got[1] === want) {
+      try { store(decodeURIComponent(m[1])); } catch (e) { store(m[1]); }
+    } else {
+      console.warn('[session] ignored a sign-in link this browser did not start');
+    }
     var clean = location.pathname + location.search;
     try { history.replaceState(null, '', clean); }
     catch (e) { location.hash = ''; }
   })();
+
+  /* Every "Sign in with Discord" link on every page goes through here at the
+     moment it is clicked, so no page needs to know about the nonce. */
+  function stampLoginLink(e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (a && isLoginUrl(a.href)) a.href = withNonce(a.href);
+  }
+  // click: normal taps; auxclick: middle-click into a new tab, which shares
+  // this browser's storage and so still finds the nonce.
+  window.addEventListener('click', stampLoginLink, true);
+  window.addEventListener('auxclick', stampLoginLink, true);
 
   var realFetch = window.fetch.bind(window);
 
@@ -154,5 +210,7 @@
     forget();
   }, true);
 
-  window.ethiopiaSession = { token: token, forget: forget };
+  /* loginUrl(href): for a page that starts sign-in from code rather than a
+     link, e.g. location.href = ethiopiaSession.loginUrl(url). */
+  window.ethiopiaSession = { token: token, forget: forget, loginUrl: withNonce };
 })();

@@ -2282,6 +2282,66 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
 @media (prefers-reduced-motion: reduce){ @view-transition { navigation: none; } }
 </style>
 <style>
+/* Town / nation / alliance card */
+.tc{ --tc:#888; min-width:250px; max-width:300px; font-family:var(--font-body); color:var(--text,#eef1ef); }
+.leaflet-popup-content .tc{ margin:-.6rem -.7rem; }
+.gc-pop .tc{ margin:-.2rem 0 0; }
+.tc-top{ position:relative; padding:.85rem .9rem .7rem; border-radius:10px 10px 0 0;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--tc) 46%, transparent), color-mix(in srgb, var(--tc) 8%, transparent) 70%);
+  box-shadow:inset 0 3px 0 var(--tc); }
+.tc-eyebrow{ font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:var(--text-2,#a7b0ab); font-weight:700; }
+.tc .tc-name{ margin:.12rem 0 0; font:700 1.32rem/1.1 var(--font-hud, var(--font-body)); letter-spacing:.01em; color:#fff; }
+.tc-tags{ display:flex; gap:.3rem; margin-top:.45rem; flex-wrap:wrap; }
+.tc-tag{ font-size:.66rem; font-weight:700; padding:.12rem .5rem; border-radius:999px; background:rgba(255,255,255,.1); }
+.tc-cap{ background:rgba(252,221,9,.16); color:#fcdd09; }
+.tc-open{ background:rgba(31,160,85,.2); color:#4ade80; }
+.tc-ruin{ background:rgba(229,72,77,.18); color:#f87171; }
+.tc-lead{ display:flex; align-items:center; gap:.6rem; padding:.6rem .9rem 0; }
+.tc-lead img{ border-radius:6px; image-rendering:pixelated; box-shadow:0 0 0 2px color-mix(in srgb, var(--tc) 60%, transparent); }
+.tc-lead span{ display:block; font-size:.66rem; color:var(--text-3,#717b76); text-transform:uppercase; letter-spacing:.06em; }
+.tc-lead b{ font-size:.9rem; }
+.tc-figs{ display:grid; grid-template-columns:repeat(3,1fr); gap:.35rem; padding:.65rem .9rem 0; }
+.tc-figs div{ background:rgba(255,255,255,.045); border-radius:9px; padding:.45rem .5rem .4rem; }
+.tc-figs b{ display:block; font:700 1.02rem/1.1 var(--font-hud, var(--font-body)); font-variant-numeric:tabular-nums; }
+.tc-figs span{ font-size:.64rem; color:var(--text-3,#717b76); }
+.tc-claim{ padding:.6rem .9rem 0; font-size:.7rem; color:var(--text-2,#a7b0ab); }
+.tc-claim-bar{ height:6px; border-radius:99px; background:rgba(255,255,255,.08); overflow:hidden; margin-bottom:.3rem; }
+.tc-claim-bar i{ display:block; height:100%; border-radius:inherit; background:var(--tc); }
+.tc-claim.is-over{ color:#f87171; }
+.tc-claim.is-over .tc-claim-bar i{ background:#e5484d; }
+.tc-rows{ padding:.55rem .9rem 0; display:grid; gap:.2rem; }
+.tc-rows div{ display:flex; justify-content:space-between; font-size:.76rem; }
+.tc-rows span{ color:var(--text-3,#717b76); }
+.tc-rows b{ font-variant-numeric:tabular-nums; }
+.tc-al{ padding:.55rem .9rem 0; display:flex; flex-wrap:wrap; }
+.tc-off{ padding:.5rem .9rem 0; font-size:.72rem; display:grid; gap:.15rem; }
+.tc-off span{ color:var(--text-3,#717b76); margin-right:.35rem; }
+.tc-people{ margin:.6rem .9rem 0; border-radius:9px; background:rgba(255,255,255,.035); }
+.tc-people summary{ list-style:none; cursor:pointer; display:flex; align-items:center; gap:.5rem; padding:.4rem .5rem; }
+.tc-people summary::-webkit-details-marker{ display:none; }
+.tc-stack{ display:flex; }
+.tc-stack span{ margin-right:-6px; }
+.tc-stack img{ border-radius:5px; image-rendering:pixelated; box-shadow:0 0 0 2px var(--surface,#0f1311); }
+.tc-people-n{ margin-left:auto; font-size:.72rem; color:var(--text-2,#a7b0ab); }
+.tc-people[open] .tc-people-n::after{ content:' ▴'; }
+.tc-list{ display:flex; flex-wrap:wrap; gap:.25rem; padding:0 .5rem .5rem; max-height:150px; overflow:auto; }
+.tc-list span{ display:inline-flex; align-items:center; gap:.3rem; font-size:.7rem; padding:.12rem .4rem; border-radius:6px; background:rgba(255,255,255,.05); }
+.tc-list span.is-c{ box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tc) 70%, transparent); }
+.tc-list img{ border-radius:3px; image-rendering:pixelated; }
+.tc-list em{ font-size:.7rem; color:var(--text-3,#717b76); }
+.tc-share{ padding:.6rem .9rem 0; display:grid; gap:.3rem; font-size:.72rem; }
+.tc-share div{ display:grid; grid-template-columns:6.5rem 1fr 2.2rem; align-items:center; gap:.4rem; }
+.tc-share span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tc-share i{ height:6px; border-radius:99px; background:rgba(255,255,255,.07); overflow:hidden; }
+.tc-share i b{ display:block; height:100%; background:var(--tc); border-radius:inherit; }
+.tc-share em{ font-style:normal; text-align:right; color:var(--text-2,#a7b0ab); font-variant-numeric:tabular-nums; }
+.tc-share p{ margin:0; color:var(--text-3,#717b76); }
+.tc-where{ padding:.55rem .9rem 0; font:500 .68rem var(--font-mono); color:var(--text-3,#717b76); }
+.tc-acts{ display:flex; flex-wrap:wrap; gap:.35rem; padding:.65rem .9rem .85rem; }
+.tc-acts .planner-only{ display:contents; }
+.tc-btn{ font:600 .74rem var(--font-body); color:#fff; background:rgba(255,255,255,.08); border:0; border-radius:999px; padding:.36rem .8rem; cursor:pointer; }
+.tc-btn:hover{ background:color-mix(in srgb, var(--tc) 35%, rgba(255,255,255,.08)); }
+.tc > :last-child:not(.tc-acts){ margin-bottom:.85rem; }
 /* Alliance card member list */
 .al-members{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem}
 .al-member{display:inline-flex;gap:.4rem;align-items:center;border:0;cursor:pointer;font:inherit;font-size:.8rem;color:inherit;background:rgba(127,127,127,.14);border-radius:999px;padding:.18rem .6rem}
@@ -8096,6 +8156,14 @@ function globeAreaAt(x, y){
     }
     if (inside){ best = a; bestRank = rank; if (rank === 0) break; }
   }
+  if (!best && liveBordersShown()){
+    if (!g) g = globePick(x, y);
+    const n = g ? liveBordersAt(g.x, g.z) : null;
+    if (n){
+      const a = allianceMode && alliances.list ? allianceByName(n.name) : null;
+      return { kind: 'terr', n, a, ground: g, label: histNice(n.name) + (a ? ' · ' + (ALLIANCE_KIND[a.type] || 'Pact') : '') };
+    }
+  }
   return best ? Object.assign({ ground: g }, best) : null;
 }
 
@@ -8396,9 +8464,13 @@ function globeShowCard(hit){
     body = `<div class="gc-head"><div><b>${escapeHtml(hit.label)}</b></div></div>`;
   } else if (hit.kind === 'histNation'){
     body = histNationHtml(hit.n);
+  } else if (hit.kind === 'terr'){
+    selectTerritory(hit.n);
+    body = hit.a ? `<div class="gc-pop">${allianceCardHtml(hit.a)}</div>` : `<div class="gc-pop">${ncPopupHtml(hit.n.name)}</div>`;
   } else {
     const t = hit.t;
-    body = `<div class="gc-head">${t.mayor ? playerHead(t.mayor, 28) : ''}<div><b>${escapeHtml(t.name)}</b>
+    body = `<div class="gc-pop">${buildTownPopupHtml(latestTown.get(t.name) || t, { actions: false })}</div>`;
+    if (false) body = `<div class="gc-head">${t.mayor ? playerHead(t.mayor, 28) : ''}<div><b>${escapeHtml(t.name)}</b>
         <span>${escapeHtml(t.nationName || 'No nation')}${t.isCapital ? ' · capital' : ''}</span></div></div>
       <div class="gc-figs"><div><b>${CoordUtils.fmt(t.population)}</b><span>residents</span></div>
         <div><b>${CoordUtils.fmt(t.townBlocks)}</b><span>chunks</span></div>
@@ -8406,10 +8478,13 @@ function globeShowCard(hit){
       ${t.mayor ? `<p class="gc-line">Mayor ${escapeHtml(t.mayor)}</p>` : ''}`;
   }
   const town = hit.kind === 'town' && hit.t ? hit.t : null;
-  const nationOf = town ? town.nationName : hit.kind === 'nation' ? hit.nation
+  const nationOf = town ? town.nationName : hit.kind === 'nation' ? hit.nation : hit.kind === 'terr' && !hit.a ? hit.n.name
     : hit.kind === 'histNation' && hit.n && hit.n.name ? hit.n.name : null;
   const canPlan = town && !town.isMoon && planningAccess.planner;
+  const townAl = town && allianceMode ? allianceOfTown(town) : null;
   const acts = (nationOf ? `<button type="button" class="gc-act" data-gc="focus">${nationFocus.name === nationOf ? 'Highlighted' : 'Highlight ' + escapeHtml(nationOf)}</button>` : '') +
+    (townAl ? `<button type="button" class="gc-act" data-gc="al">${nationFocus.alliance === townAl ? 'Highlighted' : 'Highlight ' + escapeHtml(townAl.name)}</button>` : '') +
+    (hit.kind === 'terr' ? `<button type="button" class="gc-act${nationFocus.alone ? ' on' : ''}" data-gc="alone">${nationFocus.alone ? 'Show everyone' : 'Show alone'}</button>` : '') +
     (canPlan ? '<button type="button" class="gc-act" data-gc="plan">Plan expansion</button>' : '');
   card.innerHTML = `<button type="button" class="gc-x" aria-label="Close">×</button>${body}
     ${acts ? `<div class="gc-acts">${acts}</div>` : ''}
@@ -8418,6 +8493,10 @@ function globeShowCard(hit){
   card.querySelector('.gc-x').onclick = () => globeShowCard(null);
   const fb = card.querySelector('[data-gc="focus"]');
   if (fb) fb.onclick = () => { setNationFocus(nationOf); globeShowCard(hit); };
+  const ab = card.querySelector('[data-gc="al"]');
+  if (ab) ab.onclick = () => { setNationFocus(townAl.name, { alliance: townAl }); globeShowCard(hit); };
+  const lb = card.querySelector('[data-gc="alone"]');
+  if (lb) lb.onclick = () => { setNationFocus(nationFocus.name, { alone: !nationFocus.alone }); globeShowCard(hit); };
   const pb = card.querySelector('[data-gc="plan"]');
   if (pb) pb.onclick = () => { globeShowCard(null); window.planFromPopup(town.name); };
   card.querySelector('.gc-go').onclick = () => {
@@ -8684,7 +8763,8 @@ const HIST_TOWNS_FROM_K = 1 / 6;                                        // scree
 const HIST_DOTS_FROM_K = 1 / 72;                                        // ... and town markers
 const HIST_FILL_ALPHA = 0.74;                                           // how strongly the land is tinted, all of it alike
 const HIST_LINE_ALPHA = 0.92;                                           // ... and the borders
-const HIST_FINE_FROM_K = 1 / 56;                                        // ... and the finer outlines
+const HIST_FINE_FROM_K = 1 / 56;
+const HIST_CLOSE_FROM_K = 1 / 10;                                       // ... and from here, chunk-true borders (flat map)                                        // ... and the finer outlines
 
 const hist = {
   on: false,
@@ -9219,11 +9299,17 @@ function histCompute(snap, land, reach, moon){
      neighbours count for more), so a dense core fills in solid. */
   {
     const rc = reach / 16, cellC = rc * 1.5, byNat = new Map(), Rc = reach / HIST_CELL;
-    for (const p of pre) if (p.ni >= 0 && p.n){ let l = byNat.get(p.ni); if (!l) byNat.set(p.ni, l = []); l.push(p); }
+    /* Grouped by nation, or by alliance when the land is being regrouped. */
+    const rg = snap.regroup && Array.isArray(snap.regroup.map) ? snap.regroup.map : null;
+    const gkey = (ni) => rg && rg[ni] >= 0 ? -1 - rg[ni] : ni;
+    for (const p of pre) if (p.ni >= 0 && p.n){ const gk = gkey(p.ni); let l = byNat.get(gk); if (!l) byNat.set(gk, l = []); l.push(p); }
     const key = (a, b) => a * 100003 + b;
     byNat.forEach((list) => {
       const grid = new Map();
       for (const p of list){ const k = key(Math.floor(p.x / cellC), Math.floor(p.z / cellC)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(p); }
+      /* Bigger nations (and alliances) leave a bigger mark: x1 at 6 towns,
+         about x2 at 100, at most x2.4. */
+      const boost = Math.min(2.4, 1 + 0.25 * Math.log2(Math.max(1, list.length / 6)));
       for (const p of list){
         const gx = Math.floor(p.x / cellC), gz = Math.floor(p.z / cellC);
         let nb = 0;
@@ -9232,11 +9318,11 @@ function histCompute(snap, land, reach, moon){
           if (l) for (const q of l) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= cellC) nb += Math.min(1, Math.sqrt(q.n / 64));
         }
         const own = Math.max(0.4, Math.min(1, Math.sqrt(p.n / 64)));
-        p.rel = Rc * Math.min(1, (Math.sqrt(p.n) * 1.6 + nb * 8) / rc) * own;
+        p.rel = Rc * Math.min(1, (Math.sqrt(p.n) * 1.6 + nb * 8) / rc) * own * boost;
         // Under about a cell and a half the grown disc would be a plus sign
         // of cells: a tiny lone town keeps just its own claim instead.
         if (p.rel < 1.5) p.rel = 0;
-        p.ring = Math.min(p.rel, 0.1 * Math.sqrt(p.n));
+        p.ring = Math.min(p.rel, 0.1 * Math.sqrt(p.n) * boost + 0.75 * (boost - 1));
       }
     });
   }
@@ -9757,6 +9843,86 @@ function histStyleOf(f, id){ return id === HIST_NATIONLESS ? HIST_GREY_STYLE : (
 /* Whether a day's territory is drawn: always for the live borders, and in the
    timelapse unless its Nation borders switch is off. */
 function histShowsTerritory(f){ return f === liveBorders.frame || hist.territory !== false; }
+/* Chunk-true borders for one view (see HIST_CLOSE_FROM_K). The smooth
+   land drawn further out is laid onto the chunks in view (each chunk goes
+   to whichever nation's land holds its centre); every claimed chunk then
+   goes to its own nation, and unclaimed chunks right beside a claim join
+   it. Traced and lightly rounded, the line runs through chunk centres and
+   never strays more than a chunk or so from the shape seen further out.
+   Cached per frame and view. */
+const histCloseMemo = new WeakMap();
+function histCloseRings(f, x0b, z0b, x1b, z1b){
+  const C = 16, PAD = 8;
+  const cx0 = Math.floor(x0b / C / 32) * 32 - PAD, cz0 = Math.floor(z0b / C / 32) * 32 - PAD;
+  const cx1 = Math.ceil(x1b / C / 32) * 32 + PAD, cz1 = Math.ceil(z1b / C / 32) * 32 + PAD;
+  const W = cx1 - cx0, H = cz1 - cz0;
+  if (W <= 0 || H <= 0 || W * H > 3e6) return null;
+  const key = [cx0, cz0, cx1, cz1].join('|');
+  const memo = histCloseMemo.get(f);
+  if (memo && memo.key === key) return memo.rings;
+  const grid = new Uint16Array(W * H);
+  const bx0 = cx0 * C, bz0 = cz0 * C, bx1 = cx1 * C, bz1 = cz1 * C;
+  // 1. The smooth land, by chunk centre (even-odd, so holes stay holes).
+  const rows = [];
+  f.rings.fine.forEach((rings, id) => {
+    let any = false;
+    for (let y = 0; y < H; y++) rows[y] = null;
+    for (const r of rings){
+      if (r.x1 < bx0 || r.x0 > bx1 || r.z1 < bz0 || r.z0 > bz1) continue;
+      const p = r.p, n = p.length / 2;
+      for (let i = 0; i < n; i++){
+        const ax = p[i * 2], az = p[i * 2 + 1], j = (i + 1) % n, bx = p[j * 2], bz = p[j * 2 + 1];
+        if (az === bz) continue;
+        const lo = Math.min(az, bz), hi = Math.max(az, bz);
+        let y0 = Math.max(0, Math.ceil((lo - bz0) / C - 0.5)), y1 = Math.min(H - 1, Math.ceil((hi - bz0) / C - 0.5) - 1);
+        for (let y = y0; y <= y1; y++){
+          const zc = bz0 + (y + 0.5) * C;
+          const x = ax + (zc - az) / (bz - az) * (bx - ax);
+          (rows[y] || (rows[y] = [])).push(x);
+          any = true;
+        }
+      }
+    }
+    if (!any) return;
+    for (let y = 0; y < H; y++){
+      const xs = rows[y];
+      if (!xs || xs.length < 2) continue;
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2){
+        const xa = Math.max(0, Math.ceil((xs[k] - bx0) / C - 0.5)), xb = Math.min(W - 1, Math.ceil((xs[k + 1] - bx0) / C - 0.5) - 1);
+        for (let x = xa; x <= xb; x++) grid[y * W + x] = id;
+      }
+    }
+  });
+  // 2. Claims are always their own nation's.
+  const claim = new Uint16Array(W * H);
+  for (const s of f.shapes || []){
+    if (s.id === HIST_NATIONLESS) continue;
+    if (s.x1 < bx0 || s.x0 > bx1 || s.z1 < bz0 || s.z0 > bz1) continue;
+    const r = s.runs;
+    for (let k = 0; k + 2 < r.length; k += 3){
+      const y = r[k] - cz0;
+      if (y < 0 || y >= H) continue;
+      for (let x = Math.max(0, r[k + 1] - cx0), xe = Math.min(W, r[k + 1] + r[k + 2] - cx0); x < xe; x++){ claim[y * W + x] = s.id; grid[y * W + x] = s.id; }
+    }
+  }
+  // 3. Unclaimed ground right beside a claim joins it.
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){
+    const i = y * W + x;
+    if (grid[i]) continue;
+    const c = claim[i - 1] || claim[i + 1] || claim[i - W] || claim[i + W];
+    if (c) grid[i] = c;
+  }
+  const rings = new Map();
+  for (const rg of histTrace(grid, W, H, null, true)){
+    const sm = histSmooth(rg, 0.85, 3);
+    let l = rings.get(rg.o); if (!l) rings.set(rg.o, l = []);
+    l.push(histRingObj(sm.fill, C, bx0, bz0, sm.lines));
+  }
+  histCloseMemo.set(f, { key, rings });
+  return rings;
+}
+
 function histRender2D(ctx, f, view, opts){
   const o = opts || {};
   const { k, ox, oz, w, h } = view;
@@ -9769,7 +9935,8 @@ function histRender2D(ctx, f, view, opts){
   };
   const list = [];
   const only = focusOnlyId(f);
-  if (terr) f.rings[k >= HIST_FINE_FROM_K ? 'fine' : 'coarse'].forEach((rings, id) => {
+  const closeRings = terr && k >= HIST_CLOSE_FROM_K && f.shapes ? histCloseRings(f, vx0, vz0, vx1, vz1) : null;
+  if (terr) (closeRings || f.rings[k >= HIST_FINE_FROM_K ? 'fine' : 'coarse']).forEach((rings, id) => {
     if (only !== null && id !== only) return;
     let fp = null, lp = null, size = 0;
     for (const r of rings){
@@ -10200,6 +10367,39 @@ async function liveBordersUpdate(){
   }
 }
 /* On the flat map: shown, hidden or redrawn to match the switches. */
+/* Whose land is at a point of the live borders, or null. */
+function liveBordersAt(x, z){
+  const f = liveBorders.frame;
+  if (!f || !liveBordersShown()) return null;
+  const cx = Math.floor((x - HIST_X0) / HIST_CELL), cz = Math.floor((z - HIST_Z0) / HIST_CELL);
+  if (cx < 0 || cz < 0 || cx >= HIST_W || cz >= HIST_H) return null;
+  const i = cz * HIST_W + cx, o = f.owner[i];
+  if (!o || o === HIST_NATIONLESS || (f.free && f.free[i])) return null;
+  return f.nations[o - 1] || null;
+}
+/* Pick out what a click landed on: the alliance with an alliance switch on,
+   otherwise the nation. A second click on the same one keeps it. */
+function selectTerritory(n){
+  if (!n) return null;
+  if (allianceMode && alliances.list){
+    const a = allianceByName(n.name);
+    if (!a) return null;
+    if (nationFocus.alliance !== a) setNationFocus(a.name, { alliance: a, keepAlone: true });
+    return { alliance: a };
+  }
+  if (nationFocus.name !== n.name || nationFocus.alliance){
+    nationView.activeNation = n.name;
+    setNationFocus(n.name, { keepAlone: true });
+    if (typeof renderNationPanel === 'function') renderNationPanel(state.towns);
+  }
+  return { nation: n.name };
+}
+function mapBusyWithTool(){
+  return !!(irlState.pinning || expansionState.placingNew || expansionState.editing ||
+    (expansionState.mode === 'nation' && expansionState.nation) || highwayState.drawTarget ||
+    (typeof drawModeArmed === 'function' && drawModeArmed()));
+}
+
 function liveBordersPlace(){
   const mc = mapController;
   globeRequestDraw();
@@ -12257,68 +12457,51 @@ function playerHead(name, size){
     onerror="this.style.display='none'">`;
 }
 
-function buildTownPopupHtml(t){
+function buildTownPopupHtml(t, opts){
+  const o = opts || {}, fmt = CoordUtils.fmt;
+  const col = townColors(t).fill || '#8a8a8a';
+  const q = (s) => escapeHtml(s).replace(/'/g, "\\'");
   const tags = [
-    t.isCapital ? '<span class="tag tag-capital">Capital</span>' : '',
-    t.isRuined ? '<span class="tag tag-ruined">Ruined</span>' : '',
-    t.isOpen ? '<span class="tag tag-open">Open</span>' : '',
-  ].filter(Boolean).join(' ');
-
-  const mayor = t.mayor
-    ? `<span class="mc-mayor">${playerHead(t.mayor, 20)}${escapeHtml(t.mayor)}</span>`
-    : '—';
-
-  // Residents come from the same /towns call as everything else. Councillors
-  // are marked because they inherit the town if it falls.
-  const residents = (t.residents || []);
+    t.isCapital ? '<span class="tc-tag tc-cap">★ Capital</span>' : '',
+    t.isOpen ? '<span class="tc-tag tc-open">Open</span>' : '',
+    t.isRuined ? '<span class="tc-tag tc-ruin">Ruined</span>' : '',
+  ].join('');
+  // What the town may hold: its claim limit when EarthMC gave it.
+  const max = typeof t.maxTownBlocks === 'number' && t.maxTownBlocks > 0 ? t.maxTownBlocks : null;
+  const used = t.townBlocks || 0, over = max !== null && used > max;
+  const claim = max !== null ? `<div class="tc-claim${over ? ' is-over' : ''}">
+      <div class="tc-claim-bar"><i style="width:${Math.min(100, used / max * 100).toFixed(1)}%"></i></div>
+      <span>${over ? `${fmt(used - max)} chunks over its limit of ${fmt(max)}` : `${fmt(used)} of ${fmt(max)} chunks claimed`}</span></div>` : '';
   const councillors = new Set(t.councillors || []);
-  // Heads are one image request each, so only the first few get one — a
-  // 40-head popup fires 40 requests at once, which mobile handles badly.
-  // Councillors are sorted to the front since they inherit a fallen town.
-  const HEAD_LIMIT = 12;
-  const ordered = residents.slice().sort((a, b) =>
-    (councillors.has(b) ? 1 : 0) - (councillors.has(a) ? 1 : 0));
-  const shown = ordered.slice(0, 40);
-
-  const residentHtml = residents.length
-    ? `<div class="mc-residents">
-         <div class="mc-residents-head">Residents · ${CoordUtils.fmt(residents.length)}</div>
-         <div class="mc-residents-grid">
-           ${shown.map((n, i) => `
-             <span class="mc-resident${councillors.has(n) ? ' is-councillor' : ''}" title="${escapeHtml(n)}${councillors.has(n) ? ' — councillor' : ''}">
-               ${i < HEAD_LIMIT ? playerHead(n, 18) : ''}${escapeHtml(n)}
-             </span>`).join('')}
-         </div>
-         ${residents.length > 40 ? `<div class="mc-residents-more">+${CoordUtils.fmt(residents.length - 40)} more</div>` : ''}
-       </div>`
-    : '';
-
-  return `<div class="mc-popup">
-    <h4>${escapeHtml(t.name)} ${tags}</h4>
-    <table>
-      <tr><td>Nation</td><td>${escapeHtml(t.nationName || '—')}</td></tr>
-      ${t.nationName && nationAlliances(t.nationName).length ? `<tr><td>Alliances</td><td class="al-cell">${allianceChipsHtml(t.nationName)}</td></tr>` : ''}
-      <tr><td>Mayor</td><td>${mayor}</td></tr>
-      <tr><td>Population</td><td>${CoordUtils.fmt(t.population)}</td></tr>
-      <tr><td>Claimed chunks</td><td>${CoordUtils.fmt(t.townBlocks)}</td></tr>
-      <tr><td>Bank</td><td>${t.balance == null ? 'loading…' : CoordUtils.fmt(t.balance) + 'g'}</td></tr>
-      <tr><td>Coordinates</td><td>X ${Math.round(t.mcX).toLocaleString()}, Z ${Math.round(t.mcZ).toLocaleString()}</td></tr>
-    </table>
-    ${residentHtml}
-    ${t.nationName ? `<div style="margin-top:.45rem"><button type="button" class="btn btn-ghost btn-small"
-        onclick="window.focusNationFromPopup('${escapeHtml(t.nationName).replace(/'/g, "\\'")}')">
-        Highlight ${escapeHtml(t.nationName)}</button></div>` : ''}
-    <div class="planner-only" style="margin-top:.5rem;padding-top:.45rem;border-top:1px solid var(--line)">
-      <button type="button" class="btn btn-ghost btn-small"
-        onclick="window.planFromPopup('${escapeHtml(t.name).replace(/'/g, "\\'")}')">
-        Plan expansion</button>
-      <button type="button" class="btn btn-ghost btn-small"
-        onclick="window.forecastFromPopup('${escapeHtml(t.name).replace(/'/g, "\\'")}')">
-        42-day forecast</button>
+  const residents = (t.residents || []).slice().sort((a, b) => (councillors.has(b) ? 1 : 0) - (councillors.has(a) ? 1 : 0));
+  const stack = residents.slice(0, 7).map(n => `<span title="${escapeHtml(n)}">${playerHead(n, 22)}</span>`).join('');
+  const people = residents.length ? `<details class="tc-people">
+      <summary><span class="tc-stack">${stack}</span><span class="tc-people-n">${residents.length > 7 ? '+' + fmt(residents.length - 7) + ' more' : 'Residents'}</span></summary>
+      <div class="tc-list">${residents.slice(0, 60).map((n, i) => `<span class="${councillors.has(n) ? 'is-c' : ''}" title="${escapeHtml(n)}${councillors.has(n) ? ' · councillor' : ''}">${i < 14 ? playerHead(n, 16) : ''}${escapeHtml(n)}</span>`).join('')}
+        ${residents.length > 60 ? `<em>and ${fmt(residents.length - 60)} more</em>` : ''}</div>
+    </details>` : '';
+  const al = t.nationName && nationAlliances(t.nationName).length ? `<div class="tc-al">${allianceChipsHtml(t.nationName)}</div>` : '';
+  const acts = o.actions === false ? '' : `<div class="tc-acts">
+      ${t.nationName ? `<button type="button" class="tc-btn" onclick="window.focusNationFromPopup('${q(t.nationName)}')">Highlight ${escapeHtml(histNice(t.nationName))}</button>` : ''}
+      <span class="planner-only"><button type="button" class="tc-btn" onclick="window.planFromPopup('${q(t.name)}')">Plan expansion</button><button type="button" class="tc-btn" onclick="window.forecastFromPopup('${q(t.name)}')">42-day forecast</button></span>
+    </div>`;
+  return `<div class="tc" style="--tc:${escapeHtml(col)}">
+    <div class="tc-top">
+      <div class="tc-eyebrow">${t.nationName ? escapeHtml(histNice(t.nationName)) : 'No nation'}</div>
+      <h4 class="tc-name">${escapeHtml(t.name)}</h4>
+      ${tags ? `<div class="tc-tags">${tags}</div>` : ''}
     </div>
+    ${t.mayor ? `<div class="tc-lead">${playerHead(t.mayor, 30)}<div><span>Mayor</span><b>${escapeHtml(t.mayor)}</b></div></div>` : ''}
+    <div class="tc-figs">
+      <div><b>${fmt(t.population || residents.length)}</b><span>residents</span></div>
+      <div><b>${fmt(used)}</b><span>chunks</span></div>
+      <div><b>${t.balance == null ? '…' : fmt(t.balance) + 'g'}</b><span>bank</span></div>
+    </div>
+    ${claim}${al}${people}
+    <div class="tc-where">X ${Math.round(t.mcX).toLocaleString()} · Z ${Math.round(t.mcZ).toLocaleString()}</div>
+    ${acts}
   </div>`;
 }
-
 
 // A nation's real EarthMC colour when we have it, otherwise a stable
 // generated one. Nations only appear in nationStats once they've been
@@ -16944,6 +17127,29 @@ function rangePopupHtml(nation){
   </table></div>`;
 }
 
+function allianceCardHtml(a){
+  const fmt = CoordUtils.fmt, c = allianceColour(a);
+  const towns = ncAllTowns().filter(t => !t.isMoon && allianceOfTown(t) === a);
+  const people = towns.reduce((s, t) => s + (t.population || 0), 0);
+  const count = new Map();
+  towns.forEach(t => { if (t.nationName) count.set(t.nationName, (count.get(t.nationName) || 0) + 1); });
+  const top = [...count.entries()].sort((p, q) => q[1] - p[1]);
+  const most = Math.max(1, ...top.map(e => e[1]));
+  return `<div class="tc" style="--tc:${escapeHtml(c.fill)}">
+    <div class="tc-top">
+      <div class="tc-eyebrow">${ALLIANCE_KIND[a.type] || 'Pact'}</div>
+      <h4 class="tc-name">${escapeHtml(a.name)}</h4>
+    </div>
+    <div class="tc-figs">
+      <div><b>${fmt(a.all.size)}</b><span>nations</span></div>
+      <div><b>${fmt(towns.length)}</b><span>towns</span></div>
+      <div><b>${fmt(people)}</b><span>residents</span></div>
+    </div>
+    ${top.length ? `<div class="tc-share">${top.slice(0, 6).map(([n, k]) => `<div><span>${escapeHtml(histNice(n))}</span><i><b style="width:${(k / most * 100).toFixed(1)}%"></b></i><em>${fmt(k)}</em></div>`).join('')}
+      ${top.length > 6 ? `<p>and ${fmt(top.length - 6)} more</p>` : ''}</div>` : ''}
+  </div>`;
+}
+
 function renderAllianceCard(host, a){
   const fmt = CoordUtils.fmt, c = allianceColour(a);
   const towns = ncAllTowns().filter(t => !t.isMoon && allianceOfTown(t) === a);
@@ -17359,25 +17565,29 @@ async function ncEnsureNationDetails(){
 }
 
 function ncPopupHtml(nation){
-  const s = ncNationSummary(nation);
+  const s = ncNationSummary(nation), fmt = CoordUtils.fmt;
   const king = s.stats && s.stats.king ? s.stats.king : null;
+  const capital = (s.towns.find(t => t.isCapital) || {}).name || null;
   const officers = ncOfficerGroups(s.stats);
-  const officerLine = officers.length
-    ? officers.map(([rank, names]) =>
-        `${escapeHtml(rank)}: ${names.map(n => escapeHtml(ncDisplayName(n))).join(', ')}`).join('<br>')
-    : '—';
-  return `<div class="mc-popup">
-    <h4>${escapeHtml(nation)}</h4>
-    <table>
-      <tr><td>Leader</td><td>${king ? `<span class="mc-mayor">${playerHead(king, 20)}${escapeHtml(king)}</span>` : '—'}</td></tr>
-      <tr><td>Officers</td><td>${officerLine}</td></tr>
-      ${nationAlliances(nation).length ? `<tr><td>Alliances</td><td class="al-cell">${allianceChipsHtml(nation)}</td></tr>` : ''}
-      <tr><td>Towns</td><td>${CoordUtils.fmt(s.townCount)}</td></tr>
-      <tr><td>Residents</td><td>${CoordUtils.fmt(s.residents)}</td></tr>
-      <tr><td>Claimed chunks</td><td>${CoordUtils.fmt(s.chunks)}</td></tr>
-      <tr><td>Nation bank</td><td>${s.treasury === null ? '—' : CoordUtils.fmt(s.treasury) + 'g'}</td></tr>
-      <tr><td>Total GDP</td><td>${CoordUtils.fmt(s.gdp)}g</td></tr>
-    </table>
+  const col = (nationColors(nation) || {}).fill || '#8a8a8a';
+  const al = nationAlliances(nation).length ? `<div class="tc-al">${allianceChipsHtml(nation)}</div>` : '';
+  return `<div class="tc" style="--tc:${escapeHtml(col)}">
+    <div class="tc-top">
+      <div class="tc-eyebrow">Nation${capital ? ' · capital ' + escapeHtml(histNice(capital)) : ''}</div>
+      <h4 class="tc-name">${escapeHtml(histNice(nation))}</h4>
+    </div>
+    ${king ? `<div class="tc-lead">${playerHead(king, 30)}<div><span>Leader</span><b>${escapeHtml(king)}</b></div></div>` : ''}
+    <div class="tc-figs">
+      <div><b>${fmt(s.townCount)}</b><span>towns</span></div>
+      <div><b>${fmt(s.residents)}</b><span>residents</span></div>
+      <div><b>${fmt(s.chunks)}</b><span>chunks</span></div>
+    </div>
+    <div class="tc-rows">
+      <div><span>Nation bank</span><b>${s.treasury === null ? '—' : fmt(s.treasury) + 'g'}</b></div>
+      <div><span>Total GDP</span><b>${fmt(s.gdp)}g</b></div>
+    </div>
+    ${al}
+    ${officers.length ? `<div class="tc-off">${officers.map(([rank, names]) => `<div><span>${escapeHtml(rank)}</span>${names.map(n => escapeHtml(ncDisplayName(n))).join(', ')}</div>`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -20215,6 +20425,15 @@ mapController.map.on('click', (e) => {
     return;
   }
   hwMapClick(e.latlng);
+});
+
+/* A click on nation (or alliance) land picks it out; on open ground, lets go. */
+mapController.map.on('click', (e) => {
+  if (hist.on || !liveBordersShown() || mapBusyWithTool()) return;
+  const mc = CoordUtils.latLngToMc(e.latlng);
+  const n = liveBordersAt(mc.x, mc.z);
+  if (n) selectTerritory(n);
+  else if (nationFocus.name && !nationFocus.alone) setNationFocus(null);
 });
 
 // Live preview of where the next point would land. Coalesced to one repaint

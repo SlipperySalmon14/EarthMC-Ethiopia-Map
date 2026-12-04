@@ -930,6 +930,21 @@ body.gui-hidden .gui-restore{ display: block; }
 .ncard-off{ display:flex; flex-direction:column; gap:.15rem; margin:.6rem 0 0; font-size:.72rem; color:var(--parchment); }
 .ncard-off i{ font-style:normal; color:var(--muted-dim); margin-right:.25rem; }
 .ncard-reach{ margin:.6rem 0 0; font-size:.74rem; color:var(--muted); }
+.rg-box{ margin-top:.7rem; padding:.6rem .65rem .55rem; border-radius:10px; background:rgba(255,255,255,.035); border:1px solid rgba(252,209,22,.14); }
+.rg-box.rg-off{ display:flex; align-items:center; gap:.6rem; border-color:rgba(255,255,255,.06); font-size:.72rem; color:var(--muted); }
+.rg-head{ display:flex; align-items:center; justify-content:space-between; font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; color:var(--brass-hi,#ffe066); }
+.rg-toggle{ font:600 .72rem var(--font-body); color:#1a1607; background:var(--brass-hi,#ffe066); border:0; border-radius:999px; padding:.3rem .75rem; cursor:pointer; text-transform:none; letter-spacing:0; }
+.rg-toggle.on{ background:rgba(255,255,255,.08); color:var(--text,#eef1ef); }
+.rg-big{ display:flex; align-items:baseline; gap:.45rem; margin:.45rem 0 .35rem; }
+.rg-big b{ font:700 1.5rem/1 var(--font-hud, var(--font-body)); color:#4ade80; font-variant-numeric:tabular-nums; }
+.rg-big span{ font-size:.76rem; color:var(--text-2,#a7b0ab); }
+.rg-list{ display:grid; grid-template-columns:1fr 1fr; gap:.25rem; }
+.rg-town{ display:flex; align-items:center; gap:.4rem; min-width:0; font:500 .72rem var(--font-body); color:var(--text,#eef1ef); background:rgba(255,255,255,.05); border:0; border-radius:7px; padding:.3rem .45rem; cursor:pointer; text-align:left; }
+.rg-town:hover{ background:rgba(74,222,128,.14); }
+.rg-town i{ flex:none; width:8px; height:8px; border-radius:50%; background:#4ade80; box-shadow:0 0 0 1.5px #fff; }
+.rg-town span{ margin-left:auto; color:var(--text-3,#717b76); font-variant-numeric:tabular-nums; }
+.rg-town{ overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.rg-note{ margin:.4rem 0 0; font-size:.7rem; color:var(--text-3,#8a938e); }
 .ncard-reach b{ color:var(--brass-hi); }
 .ncard-range{ margin-top:.6rem; }
 .ncard-range.on{ border-color:var(--brass); color:var(--brass-hi); }
@@ -1727,6 +1742,8 @@ button.irl-rr:hover{ background:rgba(255,255,255,.03); }
 .lp-seg button:hover:not([disabled]){ color:var(--parchment); }
 .lp-seg button[aria-pressed="true"]{ background:var(--brass); color:#141006; }
 .lp-seg button[disabled]{ opacity:.35; cursor:not-allowed; }
+.lp-seg.lp-seg-3{ grid-template-columns:1fr 1fr 1fr; margin:.25rem 0 .45rem; }
+.lp-cap{ margin:.55rem 0 0; font-size:.68rem; color:var(--muted); }
 
 .lp-group{ margin:.8rem 0 .15rem; font:600 .6rem var(--font-mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted-dim); }
 .lp-row{ position:relative; display:flex; align-items:center; gap:.6rem; padding:.3rem .1rem; border-radius:6px; cursor:pointer; }
@@ -3688,11 +3705,21 @@ function rangeDist(a, b){ return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 
 /* Every town of this nation with a usable home plot. One without is skipped
    rather than guessed at — a circle in the wrong place is worse than none. */
+/* The selected alliance, when the range is being drawn for one. */
+function rangeAlliance(name){
+  const a = nationFocus.alliance;
+  return a && allianceMode && name && a.name === name ? a : null;
+}
+/* Is this town one of the range's own (the nation's, or the alliance's)? */
+function rangeIsOwn(t, name){
+  const al = rangeAlliance(name);
+  if (al) return !!t.nationName && al.all.has(allianceKey(t.nationName));
+  return (t.nationName || '').toLowerCase() === String(name || '').toLowerCase();
+}
 function rangeAnchors(nation){
-  const wanted = String(nation || '').toLowerCase();
   const out = [];
   ncAllTowns().forEach(t => {
-    if ((t.nationName || '').toLowerCase() !== wanted) return;
+    if (!rangeIsOwn(t, nation)) return;
     if (t.isMoon || typeof t.homeX !== 'number') return;
     out.push({ name: t.name, xz: [t.homeX, t.homeZ], isCapital: !!t.isCapital });
   });
@@ -3769,17 +3796,16 @@ const rangeReachMemo = new Map();
 function rangeReachableTowns(nation, anchorsIn){
   const anchors = anchorsIn || rangePlan(nation).anchors;
   if (!anchors.length) return [];
-  let sig = (state.lastSync || 0) + ':' + (worldCache.fetchedAt || 0) + ':' + ncAllTowns().length + ':';
+  let sig = (state.lastSync || 0) + ':' + (worldCache.fetchedAt || 0) + ':' + ncAllTowns().length + ':' + (rangeAlliance(nation) ? 'al:' : '');
   anchors.forEach(a => { sig += a.name + a.xz[0] + ',' + a.xz[1] + ';'; });
   const key = nation + (anchorsIn ? '\u0000own' : '');
   const hit = rangeReachMemo.get(key);
   if (hit && hit.sig === sig) return hit.out;
-  const wanted = String(nation || '').toLowerCase();
   const isAnchor = new Set(anchors.map(a => a.name));
   const out = [];
   ncAllTowns().forEach(t => {
     if (t.isMoon || typeof t.homeX !== 'number') return;
-    if ((t.nationName || '').toLowerCase() === wanted || isAnchor.has(t.name)) return;
+    if (rangeIsOwn(t, nation) || isAnchor.has(t.name)) return;
     const via = rangeCovers([t.homeX, t.homeZ], anchors);
     if (via) out.push({ town: t, via: via.name, planned: !!(via.planned || via.joining) });
   });
@@ -3805,6 +3831,8 @@ function rangePlannedLabel(a, nation, outside){
    the one picked among nation claims, then Ethiopia for a citizen, or a
    visitor's own nation. */
 function rangeNation(){
+  if (nationFocus.alliance && allianceMode) return nationFocus.alliance.name;
+  if (nationFocus.name) return nationFocus.name;
   const picked = nationView.activeNation;
   if (picked && picked !== 'Unaffiliated') return picked;
   if (nationClaimState.activeNation) return nationClaimState.activeNation;
@@ -7414,6 +7442,7 @@ function globeDrawRange(ctx, V, hits, areas, zoomK){
     }, null);
   }
   const polys = shape.rings.map(poly => poly.map(r => ({ e: globeRing(r, 256, null, true) })));
+  globeDrawPolys(ctx, V, polys, { stroke: COLORS.brassHi, strokeAlpha: .16, width: 9 }, null);
   globeDrawPolys(ctx, V, polys, {
     fill: COLORS.brass, fillAlpha: .06, stroke: COLORS.brassHi, width: 2.2,
   }, { kind: 'nation', label: nation + ' · reach', nation, range: true }).forEach(a => areas.push(a));
@@ -7440,18 +7469,18 @@ function globeDrawRange(ctx, V, hits, areas, zoomK){
     ctx.restore();
     hits.push({ x: p[0], y: p[1], r: r + 3, kind: 'label', label: rangePlannedLabel(a, nation, out) });
   });
-  if (V.bpp < 200){
-    rangeReachableTowns(nation).slice(0, 400).forEach(({ town, via, planned }) => {
-      const p = globeProject(M, globeVecOfBlock(town.homeX, town.homeZ));
-      if (!p) return;
-      const r = 3.6 * Math.min(1.5, zoomK);
-      ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(8,8,10,.85)'; ctx.fill();
-      ctx.lineWidth = 1.8; ctx.strokeStyle = COLORS.sageHi; ctx.stroke();
-      hits.push({ x: p[0], y: p[1], r: r + 3, kind: 'label',
-        label: town.name + ' — in range via ' + via + (planned ? ' (planned)' : '') + (town.nationName ? ' · currently ' + town.nationName : ' · nationless') });
-    });
-  }
+  const reach = rangeReachableTowns(nation);
+  const dot = ({ town, via, planned }, free) => {
+    const p = globeProject(M, globeVecOfBlock(town.homeX, town.homeZ));
+    if (!p) return;
+    const r = (free ? 4.6 : 2.8) * Math.min(1.5, Math.max(0.8, zoomK));
+    ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
+    ctx.fillStyle = free ? COLORS.sageHi : 'rgba(8,8,10,.6)'; ctx.fill();
+    ctx.lineWidth = free ? 1.8 : 1.1; ctx.strokeStyle = free ? '#fff' : 'rgba(185,192,188,.8)'; ctx.stroke();
+    hits.push({ x: p[0], y: p[1], r: r + 3, kind: free ? 'town' : 'label', t: town, label: rangeTownLabel(town, via, planned) });
+  };
+  if (V.bpp < 200) reach.filter(r => r.town.nationName).slice(0, 400).forEach(r => dot(r, false));
+  reach.filter(r => !r.town.nationName).slice(0, 600).forEach(r => dot(r, true));
 }
 
 /* Nations by size, worked out once per change of the town list rather than
@@ -8760,6 +8789,16 @@ const HIST_H = (GLOBE_TILES_Z[1] - GLOBE_TILES_Z[0] + 1) * GLOBE_BLOCKS_PER_TILE
 const HIST_NATIONLESS = 65535;
 const HIST_WILD = 65534;                                                // unclaimed land, when outlines are traced
 const HIST_REACHES = [[640, 'Close'], [1280, 'Normal'], [2560, 'Wide']];   // blocks a nation's land spreads from its towns
+/* How far land spreads round towns, for the live borders and the timelapse alike. */
+function setLandReach(i){
+  if (i === hist.reachI) return;
+  hist.reachI = i;
+  try { localStorage.setItem('landReach', String(i)); } catch (_e) {}
+  if (typeof histBarUpdate === 'function') histBarUpdate();
+  if (hist.on){ if (typeof histPump === 'function') histPump(); }
+  else if (showLiveBorders || allianceMode) liveBordersUpdate();
+  if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
+}
 const HIST_SPEEDS = [2, 4, 8];                                          // days a second on screen
 const HIST_TOWNS_FROM_K = 1 / 6;                                        // screen px per block from which towns are drawn
 const HIST_DOTS_FROM_K = 1 / 72;                                        // ... and town markers
@@ -8772,7 +8811,7 @@ const hist = {
   on: false,
   index: null, indexAt: 0,
   pos: -1, want: -1, frame: null, frameReach: -1,
-  playing: false, speedI: 0, reachI: 1, stepAt: 0, timer: null,
+  playing: false, speedI: 0, reachI: (() => { try { const s = localStorage.getItem('landReach'); const v = s == null ? 1 : Number(s); return v >= 0 && v <= 2 ? v : 1; } catch (_e) { return 1; } })(), stepAt: 0, timer: null,
   busy: false,
   days: new Map(),           // date -> Promise of the day's file
   landP: null, landNote: '',
@@ -9308,6 +9347,15 @@ function histCompute(snap, land, reach, moon){
     const natSize = new Map(); byNat.forEach((l, k) => natSize.set(k, l.length));
     if (rg){ const byAl = new Map(); byNat.forEach((l, k) => { const ak = rg[k] >= 0 ? -1 - rg[k] : k; let m = byAl.get(ak); if (!m) byAl.set(ak, m = []); for (const p of l) m.push(p); }); byNat.clear(); byAl.forEach((l, k) => byNat.set(k, l)); }
     const key = (a, b) => a * 100003 + b;
+    /* How active a town is, 0 (nobody active) to 1 (everyone). */
+    const actOf = (p) => {
+      if (!known || typeof p.t[6] !== 'number' || p.t[6] < 0) return 1;
+      const res = p.t[3] || 0;
+      return res ? Math.pow(Math.min(1, p.t[6] / res), 0.7) : 0;
+    };
+    /* Growth over the last month: up to 20% either way. */
+    const growOf = (p) => typeof p.t[7] === 'number' ? Math.max(0.8, Math.min(1.2, Math.sqrt(p.t[7]))) : 1;
+    for (const p of pre){ p.af = actOf(p); p.gf = growOf(p); }
     byNat.forEach((list) => {
       const grid = new Map();
       for (const p of list){ const k = key(Math.floor(p.x / cellC), Math.floor(p.z / cellC)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(p); }
@@ -9319,16 +9367,18 @@ function histCompute(snap, land, reach, moon){
         let nb = 0;
         for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){
           const l = grid.get(key(gx + a, gz + b));
-          if (l) for (const q of l) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= cellC) nb += Math.min(1, Math.sqrt(q.n / 64));
+          if (l) for (const q of l) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= cellC) nb += Math.min(1, Math.sqrt(q.n / 64)) * q.af;
         }
         const own = Math.max(0.4, Math.min(1, Math.sqrt(p.n / 64)));
-        p.rel = Rc * Math.min(1, (Math.sqrt(p.n) * 1.6 + nb * 8) / rc) * own * boost;
+        p.rel = Rc * Math.min(1, (Math.sqrt(p.n) * 1.6 + nb * 8) / rc) * own * boost * p.af * p.gf;
         // Under about a cell and a half the grown disc would be a plus sign
         // of cells: a tiny lone town keeps just its own claim instead.
         if (p.rel < 1.5) p.rel = 0;
         p.ring = Math.min(p.rel, 0.1 * Math.sqrt(p.n) * boost + 0.5 * (boost - 1));
         /* Every town keeps at least a small patch of land, so none sits outside its nation. */
-        if (p.ring < 1.0){ p.ring = 1.0; if (p.rel < 1.0) p.rel = 1.0; }
+        p.ring *= p.af;
+        if (p.ring < 1.0 && p.af >= 0.35){ p.ring = 1.0; if (p.rel < 1.0) p.rel = 1.0; }
+        if (p.af < 0.35){ p.rel = Math.min(p.rel, p.ring); }   // a dead town keeps its chunks and little more
       }
     });
   }
@@ -10317,6 +10367,49 @@ function liveBordersSnap(){
   }
   return towns.length ? { v: 1, date: new Date().toISOString().slice(0, 10), nations, towns } : null;
 }
+/* Activity and 30-day growth for each live town, from the recorded days.
+   Fills t[6] (active residents, -1 when unknown) and t[7] (chunks now over
+   chunks then). Quietly does nothing if the records can't be read. */
+const liveTrend = { at: 0, act: null, was: null };
+async function liveBordersTrend(snap){
+  try {
+    if (!liveTrend.act || Date.now() - liveTrend.at > 30 * 60 * 1000){
+      const index = await histLoadIndex();
+      if (!index || !index.length) return;
+      const lastI = index.length - 1;
+      const last = await histDay(index[lastI].date);
+      const act = new Map();
+      if (last && last.active === true) for (const t of last.towns || []) if (typeof t[6] === 'number') act.set(t[0], t[6]);
+      const want = Date.parse(index[lastI].date) - 30 * 864e5;
+      let j = lastI; while (j > 0 && Date.parse(index[j].date) > want) j--;
+      const was = new Map();
+      if (j < lastI){
+        const old = await histDay(index[j].date);
+        for (const t of (old && old.towns) || []){
+          let n = 0; const runs = t[5];
+          if (Array.isArray(runs)) for (let k = 2; k < runs.length; k += 3) n += runs[k];
+          was.set(t[0], n);
+        }
+      }
+      liveTrend.act = act; liveTrend.was = was; liveTrend.at = Date.now();
+    }
+    const { act } = liveTrend;
+    let was = liveTrend.was;
+    /* A month back may be before a map reset: then most towns are missing
+       and growth says nothing, so it is left out. */
+    if (was.size){ let hit = 0; for (const t of snap.towns) if (was.has(t[0])) hit++; if (hit < snap.towns.length * 0.5) was = new Map(); }
+    if (!act.size && !was.size) return;
+    for (const t of snap.towns){
+      const a = act.get(t[0]);
+      t[6] = typeof a === 'number' ? a : -1;
+      let now = 0; const runs = t[5];
+      if (Array.isArray(runs)) for (let k = 2; k < runs.length; k += 3) now += runs[k];
+      const then = was.get(t[0]);
+      t[7] = was.size ? (then ? now / then : 1.5) : 1;     // a town founded since then counts as growing
+    }
+    if (act.size) snap.active = true;
+  } catch (_e) { /* drawn without it */ }
+}
 async function liveBordersUpdate(){
   if ((!showLiveBorders && !allianceMode) || mapWorld === 'moon') return liveBordersPlace();
   const amode = allianceMode && alliances.list ? allianceMode : '';
@@ -10325,6 +10418,7 @@ async function liveBordersUpdate(){
   liveBorders.busy = true;
   try {
     const live = liveBordersSnap();
+    if (live) await liveBordersTrend(live);
     const snap = live && amode ? allianceSnap(live, amode) : live;
     const atag = amode ? '|a' + amode + alliances.ver : '';
     let sig, make, source;
@@ -11745,11 +11839,7 @@ async function histRecord(){
   range.addEventListener('input', () => { const v = Number(range.value); histPlay(false); histGo(v); });
   document.getElementById('histPlay').addEventListener('click', () => histPlay(!hist.playing));
   document.getElementById('histSpeed').addEventListener('click', () => { hist.speedI = (hist.speedI + 1) % HIST_SPEEDS.length; histBarUpdate(); });
-  document.getElementById('histReach').addEventListener('click', () => {
-    hist.reachI = (hist.reachI + 1) % HIST_REACHES.length;
-    histBarUpdate();
-    histPump();
-  });
+  document.getElementById('histReach').addEventListener('click', () => setLandReach((hist.reachI + 1) % HIST_REACHES.length));
   document.getElementById('histClose').addEventListener('click', () => histClose());
   document.getElementById('histPrev').addEventListener('click', () => { histPlay(false); histGo((hist.want >= 0 ? hist.want : 0) - 1); });
   document.getElementById('histNext').addEventListener('click', () => { histPlay(false); histGo((hist.want >= 0 ? hist.want : 0) + 1); });
@@ -12107,6 +12197,15 @@ class MapController{
         });
         body.appendChild(label);
         self._layerCheckboxes.push({ row, checkbox, label, meta });
+        if (row.label === 'Pacts'){
+          const cap = document.createElement('div');
+          cap.className = 'lp-cap'; cap.textContent = 'Land around towns';
+          body.appendChild(cap);
+          self._capLand = cap;
+          self._segLand = seg('Land around towns', HIST_REACHES.map(([, name], i) => ({
+            label: name, value: String(i), pick: () => setLandReach(i) })));
+          self._segLand.classList.add('lp-seg-3');
+        }
       });
     });
 
@@ -12161,6 +12260,12 @@ class MapController{
       });
     };
     mark(this._segView, globeOn ? 'globe' : 'flat');
+    if (this._segLand){
+      mark(this._segLand, String(hist.reachI));
+      const on = mapWorld !== 'moon';
+      this._segLand.style.display = on ? '' : 'none';
+      if (this._capLand) this._capLand.style.display = on ? '' : 'none';
+    }
     mark(this._segWorld, mapWorld);
     this.updateLayerMeta();
   }
@@ -13093,6 +13198,9 @@ function renderNationRange(){
       (poly || []).forEach((ring, i) => {
         if (!ring || ring.length < 4) return;
         const latlngs = ring.map(([px, py]) => L.latLng(py, px));
+        if (i === 0) L.polyline(latlngs.concat([latlngs[0]]), {
+          color: COLORS.brassHi, weight: 9, opacity: .16, interactive: false, pmIgnore: true,
+        }).addTo(group);
         L.polygon(latlngs, {
           /* Gold, bright, heavier than anything it crosses. This line answers
              "how far can we reach", so it has to win against terrain, claims
@@ -13163,14 +13271,23 @@ function renderNationRange(){
 
   /* The payoff: towns inside the frontier that are not this nation's yet,
      each labelled with which of its towns puts them in range. */
-  rangeReachableTowns(nation).slice(0, 400).forEach(({ town, via, planned }) => {
+  const reach = rangeReachableTowns(nation);
+  const free = reach.filter(r => !r.town.nationName), taken = reach.filter(r => r.town.nationName);
+  taken.slice(0, 400).forEach(({ town, via, planned }) => {
     L.circleMarker(CoordUtils.mcToLatLng(town.homeX, town.homeZ), {
-      radius: 5, color: COLORS.sageHi, weight: 2, dashArray: planned ? '3 2' : null,
-      fillColor: COLORS.ink, fillOpacity: .9,
+      radius: 3.5, color: '#b9c0bc', weight: 1.2, opacity: .8, dashArray: planned ? '3 2' : null,
+      fillColor: COLORS.ink, fillOpacity: .6,
       interactive: true, pmIgnore: true, bubblingMouseEvents: false,
-    }).bindTooltip(escapeHtml(town.name + ' — in range via ' + via + (planned ? ' (planned)' : '') +
-      (town.nationName ? ' · currently ' + town.nationName : ' · nationless')),
-      { direction: 'top', className: 'claim-tooltip' }).addTo(group);
+    }).bindTooltip(escapeHtml(rangeTownLabel(town, via, planned)), { direction: 'top', className: 'claim-tooltip' }).addTo(group);
+  });
+  free.slice(0, 600).forEach(({ town, via, planned }) => {
+    L.circleMarker(CoordUtils.mcToLatLng(town.homeX, town.homeZ), {
+      radius: 6, color: '#fff', weight: 2, dashArray: planned ? '3 2' : null,
+      fillColor: COLORS.sageHi, fillOpacity: 1,
+      interactive: true, pmIgnore: true, bubblingMouseEvents: false,
+    }).bindTooltip(escapeHtml(rangeTownLabel(town, via, planned)), { direction: 'top', className: 'claim-tooltip' })
+      .on('click', () => { const p = townPopupFor(town.name, town); if (p) L.popup({ maxWidth: 340 }).setLatLng(CoordUtils.mcToLatLng(town.homeX, town.homeZ)).setContent(p).openOn(mapController.map); })
+      .addTo(group);
   });
 
   /* Said once per draw, because "is it even seeing my towns" was the actual
@@ -17122,6 +17239,50 @@ function renderNationPanel(towns){
    claim's popup gives (leader, officers, towns, people, land, money), and
    its reach when Nation range is on. All of it public EarthMC data, so the
    visa view gets it too. */
+function rangeTownLabel(town, via, planned){
+  const n = town.population || (town.residents || []).length || 0;
+  return town.name + (town.nationName ? ' · in ' + town.nationName : ' · nationless') +
+    (n ? ' · ' + CoordUtils.fmt(n) + ' resident' + (n === 1 ? '' : 's') : '') +
+    ' · in range of ' + via + (planned ? ' (planned)' : '');
+}
+/* The Range box on the nation and alliance cards. */
+function rangeBoxHtml(name){
+  const fmt = CoordUtils.fmt;
+  if (!showNationRange){
+    return `<div class="rg-box rg-off"><button type="button" class="rg-toggle" data-act="range">Show range</button>
+      <span>See which nationless towns could join</span></div>`;
+  }
+  if (!rangeAnchors(name).length){
+    return `<div class="rg-box"><div class="rg-head"><b>Range</b><button type="button" class="rg-toggle on" data-act="range">Hide</button></div>
+      <p class="rg-note">None of its towns are loaded yet. Load every town in the Global tab.</p></div>`;
+  }
+  const reach = rangeReachableTowns(name);
+  const free = reach.filter(r => !r.town.nationName)
+    .sort((p, q) => (q.town.population || 0) - (p.town.population || 0));
+  const taken = reach.length - free.length;
+  const list = free.slice(0, 8).map(({ town }) =>
+    `<button type="button" class="rg-town" data-town="${escapeHtml(town.name)}"><i></i>${escapeHtml(town.name)}<span>${fmt(town.population || 0)}</span></button>`).join('');
+  return `<div class="rg-box">
+    <div class="rg-head"><b>Range</b><button type="button" class="rg-toggle on" data-act="range">Hide</button></div>
+    <div class="rg-big"><b>${fmt(free.length)}</b><span>nationless town${free.length === 1 ? '' : 's'} can join</span></div>
+    ${list ? `<div class="rg-list">${list}</div>` : ''}
+    ${free.length > 8 ? `<p class="rg-note">and ${fmt(free.length - 8)} more, marked green on the map</p>` : ''}
+    ${taken ? `<p class="rg-note">${fmt(taken)} town${taken === 1 ? '' : 's'} from other nations ${taken === 1 ? 'is' : 'are'} also in range</p>` : ''}
+  </div>`;
+}
+function rangeBoxWire(host){
+  const rb = host.querySelector('.rg-box [data-act="range"]');
+  if (rb) rb.addEventListener('click', () => {
+    showNationRange = !showNationRange;
+    renderNationRange();
+    if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
+    renderNationCard();
+  });
+  host.querySelectorAll('.rg-town').forEach(b => b.addEventListener('click', () => {
+    const t = ncAllTowns().find(x => x.name === b.dataset.town);
+    if (t) focusNationTownsOne(Object.assign({ mcX: t.homeX, mcZ: t.homeZ }, t));
+  }));
+}
 function rangePopupHtml(nation){
   const plan = rangePlan(nation);
   const anchors = plan.real;
@@ -17182,8 +17343,10 @@ function renderAllianceCard(host, a){
       ${fig(fmt(people), 'residents')}
       ${fig(fmt(chunks), 'chunks')}
     </div>
-    <div class="al-members">${members.map(m => `<button type="button" class="al-member" data-n="${escapeHtml(m.name)}">${escapeHtml(histNice(m.name))}<span>${m.towns ? fmt(m.towns) : '—'}</span></button>`).join('')}</div>`;
+    <div class="al-members">${members.map(m => `<button type="button" class="al-member" data-n="${escapeHtml(m.name)}">${escapeHtml(histNice(m.name))}<span>${m.towns ? fmt(m.towns) : '—'}</span></button>`).join('')}</div>
+    ${rangeBoxHtml(a.name)}`;
   host.hidden = false;
+  rangeBoxWire(host);
   host.querySelector('[data-act="zoom"]').addEventListener('click', () => focusNationTowns(a.name));
   host.querySelector('[data-act="alone"]').addEventListener('click', () => setNationFocus(a.name, { alliance: a, alone: !alone }));
   host.querySelectorAll('.al-member').forEach(b => b.addEventListener('click', () => {
@@ -17206,15 +17369,7 @@ function renderNationCard(){
   const fmt = CoordUtils.fmt;
   const fig = (n, k) => `<div><b>${n}</b><span>${k}</span></div>`;
 
-  let reachHtml = '';
-  if (showNationRange){
-    const anchors = rangeAnchors(nation);
-    const reach = rangeReachableTowns(nation);
-    const free = reach.filter(r => !r.town.nationName).length;
-    reachHtml = anchors.length
-      ? `<p class="ncard-reach">Range drawn: <b>${fmt(reach.length)}</b> town${reach.length === 1 ? '' : 's'} could join now, ${fmt(free)} of them nationless.</p>`
-      : `<p class="ncard-reach">None of its towns are loaded, so its range can't be drawn.</p>`;
-  }
+  const reachHtml = rangeBoxHtml(nation);
 
   host.innerHTML = `
     <div class="ncard-head">
@@ -17236,10 +17391,9 @@ function renderNationCard(){
     ${nationAlliances(nation).length ? `<p class="ncard-al">${allianceChipsHtml(nation)}</p>` : ''}
     ${officers.length ? `<p class="ncard-off">${officers.map(([rank, names]) =>
         `<span><i>${escapeHtml(rank)}</i> ${names.map(n => escapeHtml(ncDisplayName(n))).join(', ')}</span>`).join('')}</p>` : ''}
-    ${reachHtml}
-    <button type="button" class="btn btn-ghost btn-small ncard-range${showNationRange ? ' on' : ''}" data-act="range">
-      ${showNationRange ? 'Hide its range' : 'Show its range'}</button>`;
+    ${reachHtml}`;
   host.hidden = false;
+  rangeBoxWire(host);
 
   host.querySelector('[data-act="zoom"]').addEventListener('click', () => focusNationTowns(nation));
   host.querySelector('[data-act="alone"]').addEventListener('click', () => {
@@ -17252,12 +17406,6 @@ function renderNationCard(){
     auditLog.log(`Tracking nation "${nation}" — syncing`, 'info');
     renderSyncPanel();
     syncLiveData();
-  });
-  host.querySelector('[data-act="range"]').addEventListener('click', () => {
-    showNationRange = !showNationRange;
-    renderNationRange();
-    if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
-    renderNationCard();
   });
 }
 
@@ -22013,6 +22161,7 @@ function setNationFocus(name, opts){
     if (typeof renderNationPanel === 'function') renderNationPanel(state.towns);
   } else if (typeof renderNationCard === 'function') renderNationCard();
   if (next !== wasName) nationFocus.t0 = performance.now();
+  if (showNationRange && (next !== wasName || nationFocus.alliance !== wasAl)) renderNationRange();
   /* Hiding the other towns rebuilds the claim layer; only when it changes. */
   if (wasAlone !== nationFocus.alone || (nationFocus.alone && next !== wasName)){
     refreshMapLayers();

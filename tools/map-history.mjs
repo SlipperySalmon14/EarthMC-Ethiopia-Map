@@ -134,44 +134,135 @@ function townOf(m){
   };
 }
 
-/* How many of each town's residents are active, from EarthMC's public town
-   API (it lists "residents" and "inactiveResidents" apart). Four requests at
-   a time, retried gently, and never longer than ACTIVE_BUDGET_MS in all.
+/* How many of each town's residents are active.
+
+   Fast way: EarthMC's v4 API answers 100 towns per request, so the whole
+   server is about 60 requests (a minute or so). It needs the Republic's API
+   key, which only the Worker holds; the Worker's forwarder adds it, so the
+   key never touches this repo or the Action's logs. Its numResidents is the
+   in-game figure, which counts active residents only. That is checked every
+   run against EarthMC's public town lookup for a sample of towns, and if it
+   ever stops matching, the slow way is used instead.
+
+   Slow way: the public town lookup, one town per request ("residents" and
+   "inactiveResidents" listed apart). Gentle and adaptive: it backs off when
+   told to, and logs what EarthMC answered so a slow run can be explained.
+
    Returns a Map of town name -> active count, or null when too many towns
-   went unanswered to trust the day's figures. */
-const ACTIVE_BUDGET_MS = 45 * 60 * 1000;
-async function activeCounts(names){
+   went unanswered to trust the day's figures. Only today is ever asked for:
+   days already recorded are never fetched or rewritten. */
+const SITE_ORIGIN = 'https://slipperysalmon14.github.io';
+const SLOW_BUDGET_MS = 100 * 60 * 1000;      // the job itself may run 240 minutes
+const enough = (got, total) => total - got <= Math.max(5, total * 0.02);
+
+async function v4Counts(names){
+  const out = new Map();
+  const target = encodeURIComponent('https://api.earthmc.net/v4/towns');
+  let missed = 0;
+  for (let i = 0; i < names.length; i += 100){
+    if (missed >= 2) return null;                // two batches in a row got nothing: give up on v4
+    const batch = names.slice(i, i + 100);
+    let ok = false;
+    for (let attempt = 1; attempt <= 3 && !ok; attempt++){
+      try {
+        const res = await fetch(`${WORKER}/?url=${target}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Origin': SITE_ORIGIN, 'User-Agent': UA },
+          body: JSON.stringify({ query: batch, template: { name: true, stats: true } }),
+          signal: AbortSignal.timeout(30000),
+        });
+        if (res.ok){
+          const list = await res.json();
+          if (Array.isArray(list)) list.forEach(t => {
+            if (t && t.name && t.stats && Number.isFinite(t.stats.numResidents)) out.set(t.name, t.stats.numResidents);
+          });
+          ok = true;
+        } else {
+          console.log(`v4 batch ${i / 100 + 1}: HTTP ${res.status}`);
+          if (res.status === 403 || res.status === 503) return null;   // forwarder refused or has no key
+          await sleep(10000 * attempt);
+        }
+      } catch (e){ console.log(`v4 batch ${i / 100 + 1}: ${e.message}`); await sleep(5000 * attempt); }
+    }
+    missed = ok ? 0 : missed + 1;
+    await sleep(700);   // the key's 180 a minute is shared with the site and bot
+  }
+  console.log(`v4: ${out.size} of ${names.length} towns answered`);
+  return out;
+}
+
+async function townLookup(name){
+  const res = await fetch(TOWN_API + encodeURIComponent(name), {
+    headers: { 'User-Agent': UA, 'Accept': 'application/json' }, signal: AbortSignal.timeout(20000) });
+  return res;
+}
+
+async function slowCounts(names){
   const out = new Map();
   const started = Date.now();
-  let next = 0, failed = 0, done = 0;
+  const codes = {};
+  let next = 0, done = 0, failed = 0, width = 4, pausedUntil = 0, streak = 0, msTotal = 0;
   const one = async (name) => {
     for (let attempt = 1; attempt <= 4; attempt++){
-      if (Date.now() - started > ACTIVE_BUDGET_MS) return;
+      if (Date.now() - started > SLOW_BUDGET_MS) return;
+      if (pausedUntil > Date.now()) await sleep(pausedUntil - Date.now());
+      const t0 = Date.now();
       try {
-        const res = await fetch(TOWN_API + encodeURIComponent(name), { headers: { 'User-Agent': UA, 'Accept': 'application/json' } });
+        const res = await townLookup(name);
+        msTotal += Date.now() - t0;
+        codes[res.status] = (codes[res.status] || 0) + 1;
         if (res.ok){
           const t = await res.json();
           if (t && Array.isArray(t.residents)) out.set(name, t.residents.length);
+          if (++streak >= 200 && width < 8){ width++; streak = 0; }
           return;
         }
-        if (res.status === 404) return;                          // gone since the map file was written
-        await sleep((res.status === 429 ? 15000 : 3000) * attempt);
-      } catch (_e){ await sleep(3000 * attempt); }
+        if (res.status === 404) return;
+        streak = 0;
+        if (res.status === 429){
+          const wait = Math.min(120, Number(res.headers.get('retry-after')) || 20) * 1000;
+          pausedUntil = Math.max(pausedUntil, Date.now() + wait);   // everyone waits, not just this one
+          width = Math.max(1, Math.floor(width / 2));
+        } else await sleep(3000 * attempt);
+      } catch (e){ codes[e.name || 'error'] = (codes[e.name || 'error'] || 0) + 1; await sleep(3000 * attempt); }
     }
   };
-  const run = async () => {
+  const run = async (k) => {
     while (next < names.length){
+      if (k >= width){ await sleep(1000); continue; }
       const name = names[next++];
       await one(name);
       if (!out.has(name)) failed++;
-      if (++done % 1000 === 0) console.log(`Active residents: ${done} of ${names.length} towns read`);
+      if (++done % 500 === 0) console.log(`Active residents: ${done} of ${names.length} towns read · ` +
+        `${Math.round((Date.now() - started) / 1000)}s · ${width} at a time · answers ${JSON.stringify(codes)} · ` +
+        `avg ${Math.round(msTotal / Math.max(1, done))} ms`);
     }
   };
-  await Promise.all([run(), run(), run(), run()]);
-  console.log(`Active residents: ${out.size} of ${names.length} towns answered (${failed} did not) in ${Math.round((Date.now() - started) / 1000)}s`);
-  // A few missing towns are filled in below; more than 2% and the day is
-  // saved without the split rather than with figures that are partly made up.
-  return failed <= Math.max(5, names.length * 0.02) ? out : null;
+  await Promise.all(Array.from({ length: 8 }, (_, k) => run(k)));
+  console.log(`Active residents: ${out.size} of ${names.length} towns answered (${failed} did not) in ` +
+    `${Math.round((Date.now() - started) / 1000)}s · answers ${JSON.stringify(codes)}`);
+  return out;
+}
+
+async function activeCounts(names){
+  const v4 = await v4Counts(names).catch(e => { console.log('v4: ' + e.message); return null; });
+  if (v4 && enough(v4.size, names.length)){
+    // Check it against the public lookup on a spread of towns.
+    const sample = names.filter(n => v4.has(n)).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 40)) === 0).slice(0, 40);
+    let same = 0, asked = 0;
+    for (const name of sample){
+      try {
+        const res = await townLookup(name);
+        if (res.ok){ const t = await res.json(); if (t && Array.isArray(t.residents)){ asked++; if (t.residents.length === v4.get(name)) same++; } }
+      } catch (_e){ /* skip */ }
+      await sleep(300);
+    }
+    console.log(`v4 check: ${same} of ${asked} sampled towns match the public lookup`);
+    if (asked >= 10 && same >= asked * 0.9) return v4;
+    console.log('v4 does not match the active count; reading town by town instead');
+  } else console.log('v4 unavailable; reading town by town instead');
+  const slow = await slowCounts(names);
+  return enough(slow.size, names.length) ? slow : null;
 }
 
 function snapshot(data, date, taken, source, active){

@@ -9305,14 +9305,16 @@ function histCompute(snap, land, reach, moon){
     const rg = snap.regroup && Array.isArray(snap.regroup.map) ? snap.regroup.map : null;
     const gkey = (ni) => ni;
     for (const p of pre) if (p.ni >= 0 && p.n){ const gk = gkey(p.ni); let l = byNat.get(gk); if (!l) byNat.set(gk, l = []); l.push(p); }
+    const natSize = new Map(); byNat.forEach((l, k) => natSize.set(k, l.length));
+    if (rg){ const byAl = new Map(); byNat.forEach((l, k) => { const ak = rg[k] >= 0 ? -1 - rg[k] : k; let m = byAl.get(ak); if (!m) byAl.set(ak, m = []); for (const p of l) m.push(p); }); byNat.clear(); byAl.forEach((l, k) => byNat.set(k, l)); }
     const key = (a, b) => a * 100003 + b;
     byNat.forEach((list) => {
       const grid = new Map();
       for (const p of list){ const k = key(Math.floor(p.x / cellC), Math.floor(p.z / cellC)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(p); }
       /* Bigger nations (and alliances) leave a bigger mark: x1 at 6 towns,
          about x2 at 100, at most x2.4. */
-      const boost = Math.min(1.6, 1 + 0.11 * Math.log2(Math.max(1, list.length / 6)));
       for (const p of list){
+        const boost = 1.3 * Math.min(1.6, 1 + 0.11 * Math.log2(Math.max(1, natSize.get(p.ni) / 6)));
         const gx = Math.floor(p.x / cellC), gz = Math.floor(p.z / cellC);
         let nb = 0;
         for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){
@@ -9325,6 +9327,8 @@ function histCompute(snap, land, reach, moon){
         // of cells: a tiny lone town keeps just its own claim instead.
         if (p.rel < 1.5) p.rel = 0;
         p.ring = Math.min(p.rel, 0.1 * Math.sqrt(p.n) * boost + 0.5 * (boost - 1));
+        /* Every town keeps at least a small patch of land, so none sits outside its nation. */
+        if (p.ring < 1.0){ p.ring = 1.0; if (p.rel < 1.0) p.rel = 1.0; }
       }
     });
   }

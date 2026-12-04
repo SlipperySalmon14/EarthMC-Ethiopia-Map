@@ -1973,7 +1973,8 @@ body.hist-recording .hr-field, body.hist-recording .hr-dates, body.hist-recordin
 .globe-card{ position:absolute; top:10px; right:10px; z-index:3; width:15rem; padding:.8rem .85rem .85rem; border-radius:12px;
   background:rgba(14,12,10,.92); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.1); color:var(--parchment);
   box-shadow:0 18px 40px -14px rgba(0,0,0,.8); font-family:var(--font-body); }
-.gc-x{ position:absolute; top:.35rem; right:.45rem; border:0; background:none; color:var(--muted); font-size:1.1rem; cursor:pointer; }
+.gc-x{ position:absolute; top:.45rem; right:.45rem; z-index:2; width:1.6rem; height:1.6rem; display:grid; place-items:center; border:0; border-radius:50%; background:rgba(0,0,0,.35); color:#fff; font-size:1.05rem; line-height:1; cursor:pointer; }
+.gc-x:hover{ background:rgba(0,0,0,.6); }
 .gc-head{ display:flex; align-items:center; gap:.6rem; padding-right:1rem; }
 .gc-head img{ border-radius:5px; image-rendering:pixelated; }
 .gc-head b{ display:block; font-size:.98rem; }
@@ -8490,7 +8491,8 @@ function globeShowCard(hit){
     ${acts ? `<div class="gc-acts">${acts}</div>` : ''}
     <button type="button" class="gc-go">Show on the flat map</button>`;
   card.hidden = false;
-  card.querySelector('.gc-x').onclick = () => globeShowCard(null);
+  if (window.mv2SetLayers) window.mv2SetLayers(false);   // same corner: one at a time
+  card.querySelector('.gc-x').onclick = (e) => { e.stopPropagation(); globeShowCard(null); };
   const fb = card.querySelector('[data-gc="focus"]');
   if (fb) fb.onclick = () => { setNationFocus(nationOf); globeShowCard(hit); };
   const ab = card.querySelector('[data-gc="al"]');
@@ -9301,7 +9303,7 @@ function histCompute(snap, land, reach, moon){
     const rc = reach / 16, cellC = rc * 1.5, byNat = new Map(), Rc = reach / HIST_CELL;
     /* Grouped by nation, or by alliance when the land is being regrouped. */
     const rg = snap.regroup && Array.isArray(snap.regroup.map) ? snap.regroup.map : null;
-    const gkey = (ni) => rg && rg[ni] >= 0 ? -1 - rg[ni] : ni;
+    const gkey = (ni) => ni;
     for (const p of pre) if (p.ni >= 0 && p.n){ const gk = gkey(p.ni); let l = byNat.get(gk); if (!l) byNat.set(gk, l = []); l.push(p); }
     const key = (a, b) => a * 100003 + b;
     byNat.forEach((list) => {
@@ -9309,7 +9311,7 @@ function histCompute(snap, land, reach, moon){
       for (const p of list){ const k = key(Math.floor(p.x / cellC), Math.floor(p.z / cellC)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(p); }
       /* Bigger nations (and alliances) leave a bigger mark: x1 at 6 towns,
          about x2 at 100, at most x2.4. */
-      const boost = Math.min(2.4, 1 + 0.25 * Math.log2(Math.max(1, list.length / 6)));
+      const boost = Math.min(1.6, 1 + 0.11 * Math.log2(Math.max(1, list.length / 6)));
       for (const p of list){
         const gx = Math.floor(p.x / cellC), gz = Math.floor(p.z / cellC);
         let nb = 0;
@@ -9322,7 +9324,7 @@ function histCompute(snap, land, reach, moon){
         // Under about a cell and a half the grown disc would be a plus sign
         // of cells: a tiny lone town keeps just its own claim instead.
         if (p.rel < 1.5) p.rel = 0;
-        p.ring = Math.min(p.rel, 0.1 * Math.sqrt(p.n) * boost + 0.75 * (boost - 1));
+        p.ring = Math.min(p.rel, 0.1 * Math.sqrt(p.n) * boost + 0.5 * (boost - 1));
       }
     });
   }
@@ -22482,7 +22484,12 @@ setInterval(() => { if (state.lastSync) dom.statLastSync.textContent = relTime(s
   }
   var lpWait = setInterval(function(){ if (layersPanel()){ clearInterval(lpWait); setLayers(false); } }, 200);
   setTimeout(function(){ clearInterval(lpWait); }, 15000);
-  tool('layers').addEventListener('click', function(){ var p = layersPanel(); setLayers(p && p.classList.contains('collapsed')); });
+  window.mv2SetLayers = setLayers;
+  tool('layers').addEventListener('click', function(){
+    var p = layersPanel(), open = !!(p && p.classList.contains('collapsed'));
+    if (open && typeof globeShowCard === 'function') globeShowCard(null);   // same corner: one at a time
+    setLayers(open);
+  });
 
   // Panel: fold the Ethiopia/Global panel away to see more map.
   press('panel', true);

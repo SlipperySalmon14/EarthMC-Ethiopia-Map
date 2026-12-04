@@ -2282,6 +2282,13 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
 @media (prefers-reduced-motion: reduce){ @view-transition { navigation: none; } }
 </style>
 <style>
+/* Alliance card member list */
+.al-members{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem}
+.al-member{display:inline-flex;gap:.4rem;align-items:center;border:0;cursor:pointer;font:inherit;font-size:.8rem;color:inherit;background:rgba(127,127,127,.14);border-radius:999px;padding:.18rem .6rem}
+.al-member:hover{background:rgba(127,127,127,.26)}
+.al-member span{opacity:.6;font-variant-numeric:tabular-nums}
+.nl-row-none{cursor:default}
+.nl-name em{font-style:normal;opacity:.55;font-size:.78em;margin-left:.35rem}
 /* Alliance chips (town popup, nation popup, nation card) */
 .al-cell{line-height:1.9}
 .al-chip{display:inline-flex;align-items:center;gap:.32rem;margin:0 .35rem .1rem 0;padding:.05rem .5rem .05rem .4rem;border-radius:999px;background:rgba(127,127,127,.14);font-size:.82em;white-space:nowrap}
@@ -3762,7 +3769,7 @@ function rangeNation(){
    That is what this reports, and it is the better question anyway.
    ========================================================================= */
 /* One nation picked out on the map; see ONE NATION, PICKED OUT. */
-const nationFocus = { name: null, alone: false, t0: 0, raf: 0, layer: null, scratch: null };
+const nationFocus = { name: null, alone: false, t0: 0, raf: 0, layer: null, scratch: null, alliance: null };
 
 const expansionState = {
   mode: 'town',          // 'town' | 'nation'
@@ -7593,7 +7600,7 @@ function globeGpuKey(towns){
     chunks += (t.claimChunks ? t.claimChunks.length : 0);
     if (i % 97 === 0){ const c = townColors(t); cols += c.fill + c.outline; }
   }
-  return towns.length + '|' + chunks + '|' + mapWorld + '|' + globeCalibVer + '|' + cols + '|' + (expansionState.mode || '');
+  return towns.length + '|' + chunks + '|' + mapWorld + '|' + globeCalibVer + '|' + cols + '|' + (expansionState.mode || '') + '|' + allianceMode + alliances.ver;
 }
 function globeGpuDraw(gl){
   globeGpu.ready = false;
@@ -9169,7 +9176,7 @@ function histCompute(snap, land, reach, moon){
   const owner = new Uint16Array(N);
   const claimed = new Uint8Array(N);
   const list = Array.isArray(snap.nations) ? snap.nations.slice(0, 65000) : [];
-  const nations = list.map(([name, fill], k) => {
+  let nations = list.map(([name, fill], k) => {
     const rgb = histHex(fill) || histHex(stableColorFor(name, CONFIG.NATION_PALETTE)) || HIST_GREY;
     return { id: k + 1, name, rgb, style: histStyle(rgb),
       towns: 0, residents: 0, active: 0, chunks: 0, cells: 0, capital: null, label: null };
@@ -9180,7 +9187,8 @@ function histCompute(snap, land, reach, moon){
      Days recorded since the recorder learned to ask (snap.active) also carry
      each town's active residents, the figure the in-game /n list shows. */
   const known = snap.active === true;
-  const capitals = [], shapes = [];
+  let capitals = [];
+  const shapes = [];
   const free = new Uint8Array(N);          // claimed by towns with no nation
 
   // 1. Claims. A town living on earth leaves out its moon outposts (the map
@@ -9472,6 +9480,31 @@ function histCompute(snap, land, reach, moon){
       }
       if (who && !mixed && n <= held * 2) for (let k = 0; k < n; k++) if (!owner[comp[k]]) owner[comp[k]] = who;
     }
+  }
+
+  // 3d. Alliances: each member nation's finished land goes to its alliance,
+  //     so an alliance is exactly its members' borders joined together.
+  //     Nations in none drop out; nationless towns stay as they are.
+  if (snap.regroup && Array.isArray(snap.regroup.groups) && Array.isArray(snap.regroup.map)){
+    const G = snap.regroup.groups, gmap = snap.regroup.map;
+    const gn = G.map(([name, fill], k) => {
+      const rgb = histHex(fill) || histHex(stableColorFor(name, CONFIG.NATION_PALETTE)) || HIST_GREY;
+      return { id: k + 1, name, rgb, style: histStyle(rgb), towns: 0, residents: 0, active: 0, chunks: 0, cells: 0, capital: null, label: null, members: 0 };
+    });
+    const to = new Uint16Array(nations.length + 1), capBy = new Map();
+    nations.forEach((n, k) => {
+      const g = gmap[k];
+      if (!(g >= 0 && g < gn.length)) return;
+      const t = gn[g];
+      to[n.id] = t.id;
+      t.towns += n.towns; t.residents += n.residents; t.active += n.active; t.chunks += n.chunks;
+      if (n.towns) t.members++;
+      if (n.capital && (!capBy.has(t) || n.chunks > capBy.get(t))){ t.capital = n.capital; capBy.set(t, n.chunks); }
+    });
+    for (let i = 0; i < N; i++){ const o = owner[i]; if (o && o !== HIST_NATIONLESS) owner[i] = to[o] || 0; }
+    for (const sh of shapes) if (sh.id !== HIST_NATIONLESS) sh.id = to[sh.id] || HIST_NATIONLESS;
+    capitals = gn.filter(t => t.capital);
+    nations = gn;
   }
 
   // 4. Where each nation's name goes: its deepest cell (two-pass chamfer).
@@ -10002,6 +10035,7 @@ function alliancesLoad(){
       return false;
     } finally {
       alliances.loading = null;
+      if (allianceMode && alliances.list){ refreshMapLayers(); if (typeof renderNationPanel === 'function') renderNationPanel(state.towns); }
       if (mapController && mapController.updateLayerMeta) mapController.updateLayerMeta();
     }
   })();
@@ -10031,8 +10065,9 @@ function allianceColour(a){
   return { fill: a.fill || a.outline || gen, outline: a.outline || a.fill || gen };
 }
 /* A day's record (or the live one) regrouped: each alliance becomes one
-   "nation", so its land is worked out exactly like a nation's. Towns whose
-   nation is in none keep their own claims only. */
+   "nation". The nations' land is worked out first, exactly as Nation borders
+   draws it, then joined (see 3d in histCompute), so an alliance's edge is
+   its members' borders. */
 function allianceSnap(snap, mode){
   const groups = [], at = new Map();
   const remap = (snap.nations || []).map(([name]) => {
@@ -10041,16 +10076,27 @@ function allianceSnap(snap, mode){
     if (!at.has(a)){ const c = allianceColour(a); at.set(a, groups.length); groups.push([a.name, c.fill, c.outline]); }
     return at.get(a);
   });
-  const towns = (snap.towns || []).map(t => { const c = t.slice(); c[1] = t[1] >= 0 && t[1] < remap.length ? remap[t[1]] : -1; return c; });
-  return Object.assign({}, snap, { nations: groups, towns, keepColours: true });
+  return Object.assign({}, snap, { regroup: { groups, map: remap }, keepColours: true });
 }
 function setAllianceMode(mode){
   allianceMode = mode || '';
-  if (allianceMode && !alliances.list){
-    alliancesLoad().then(() => { liveBordersUpdate(); if (mapController) mapController.syncLayerToggles(); });
-  }
-  liveBordersUpdate();
+  if (nationFocus.alliance) setNationFocus(null);
+  const redo = () => {
+    liveBordersUpdate();
+    refreshMapLayers();
+    if (typeof renderNationPanel === 'function') renderNationPanel(state.towns);
+    if (mapController) mapController.syncLayerToggles();
+  };
+  if (allianceMode && !alliances.list) alliancesLoad().then(redo);
+  redo();
 }
+/* The alliance a town is drawn in while Meganations or Pacts is on. */
+function allianceOfTown(t){ return allianceMode && alliances.list && t ? allianceGroupFor(t.nationName, allianceMode) : null; }
+function allianceByName(name){
+  const want = String(name || '').toLowerCase();
+  return (alliances.list || []).find(a => a.root === a && a.name.toLowerCase() === want) || null;
+}
+const ALLIANCE_NONE = { mega: 'No meganation', pact: 'No pact' };
 function allianceMeta(mode){
   if (allianceMode !== mode) return '';
   if (alliances.loading) return 'loading…';
@@ -12431,6 +12477,11 @@ function townColors(town){
     }
   }
   if (colorByActivity) return activityColors(town);
+  /* Meganations / Pacts on: every town in its alliance's colour, the rest grey. */
+  if (allianceMode && alliances.list){
+    const a = allianceOfTown(town);
+    return a ? allianceColour(a) : { fill: COLORS.muted, outline: COLORS.muted };
+  }
   /* Exactly what EarthMC's map paints this town, when its map file is loaded
      and the town is still in the nation the map knew it in. */
   return mapNationColour(town.nationName) || nationColors(town.nationName);
@@ -14319,12 +14370,99 @@ function pickNation(name){
   if (nationView.activeNation && nationView.activeNation !== 'Unaffiliated') focusNationTowns(nationView.activeNation);
 }
 
+/* With Meganations or Pacts on: the same ledger, one row per alliance.
+   Picking a row lights the alliance on the map and opens its card. */
+function pickAlliance(a){
+  if (nationFocus.alliance === a){ setNationFocus(null); return; }
+  setNationFocus(a.name, { alliance: a, keepAlone: true });
+  focusNationTowns(a.name);
+}
+function renderAllianceSummary(host, towns){
+  host.replaceChildren();
+  const more = document.getElementById('nationMore');
+  const tools = document.querySelector('#nationList .nlist-tools');
+  const fmt = CoordUtils.fmt, kind = allianceMode === 'mega' ? 'meganation' : 'pact';
+  const by = new Map();
+  let outside = 0, outsidePeople = 0;
+  towns.forEach(t => {
+    const a = allianceOfTown(t);
+    if (!a){ outside++; outsidePeople += t.population || 0; return; }
+    let e = by.get(a);
+    if (!e) by.set(a, e = { a, name: a.name, towns: 0, people: 0, nations: new Set() });
+    e.towns++; e.people += t.population || 0; if (t.nationName) e.nations.add(t.nationName);
+  });
+  const all = [...by.values()];
+  all.sort((p, q) => q.towns - p.towns || q.people - p.people || p.name.localeCompare(q.name));
+  all.forEach((e, i) => { e.rank = i + 1; });
+  const sort = nationView.listSort || 'towns';
+  const list = all.slice();
+  if (sort === 'people') list.sort((p, q) => q.people - p.people || q.towns - p.towns);
+  else if (sort === 'name') list.sort((p, q) => p.name.localeCompare(q.name));
+  const q = (nationView.listQuery || '').trim().toLowerCase();
+  const matched = q ? list.filter(e => e.name.toLowerCase().includes(q) || [...e.nations].some(n => n.toLowerCase().replace(/_/g, ' ').includes(q))) : list;
+  if (tools) tools.hidden = all.length < 6;
+  const maxV = Math.max(1, ...all.map(e => sort === 'people' ? e.people : e.towns));
+
+  const head = document.createElement('button');
+  head.type = 'button';
+  head.className = 'nl-all' + (!nationFocus.alliance ? ' is-active' : '');
+  head.innerHTML = `<b>${fmt(towns.length)}</b> towns in ${fmt(all.length)} ${kind}${all.length === 1 ? '' : 's'}` +
+    (outside ? `<span class="nl-all-k">${fmt(outside)} in none</span>` : '');
+  head.addEventListener('click', () => { if (nationFocus.name) setNationFocus(null); });
+  host.appendChild(head);
+
+  if (!alliances.list.length || (!all.length && towns.length)){
+    const p = document.createElement('p');
+    p.className = 'nl-none';
+    p.textContent = towns.length ? `No ${kind}s among the towns loaded.` : 'Load every town to see who holds what.';
+    host.appendChild(p);
+  }
+  const open = !!q || nationView.listOpen;
+  let shown = open ? matched : matched.slice(0, NATION_LIST_TOP);
+  const act = nationFocus.alliance;
+  if (!open && act && !shown.some(e => e.a === act)){ const e = all.find(x => x.a === act); if (e) shown = shown.concat([e]); }
+  const rows = document.createElement('div');
+  rows.className = 'nl-rows' + (open && matched.length > 14 ? ' scroll' : '');
+  if (q && !matched.length){
+    const p = document.createElement('p'); p.className = 'nl-none';
+    p.textContent = `No ${kind} here matches “${nationView.listQuery}”.`;
+    rows.appendChild(p);
+  }
+  const addRow = (e) => {
+    const row = document.createElement('div');
+    row.className = 'nl-row' + (e.a && act === e.a ? ' is-active' : '') + (e.none ? ' nl-row-none' : '');
+    const color = e.none ? COLORS.muted : allianceColour(e.a).fill;
+    const v = sort === 'people' ? e.people : e.towns;
+    const sub = e.none ? '' : `<em>${fmt(e.nations.size)} nation${e.nations.size === 1 ? '' : 's'}</em>`;
+    row.innerHTML = `<span class="nl-rank">${e.rank || ''}</span>
+      <div><div class="nl-name"><i class="nl-sw" style="background:${escapeHtml(color)}"></i><span>${escapeHtml(e.name)}</span>${sub}</div>
+        <div class="nl-bar"><i style="width:${Math.max(1.5, Math.min(100, v / maxV * 100)).toFixed(1)}%;background:${escapeHtml(color)}"></i></div></div>
+      <div class="nl-num">${sort === 'people' ? fmt(e.people) : fmt(e.towns)}<span>${sort === 'people' ? fmt(e.towns) + ' towns' : fmt(e.people) + ' people'}</span></div>
+      <span></span>`;
+    if (!e.none){
+      row.tabIndex = 0; row.setAttribute('role', 'button');
+      const go = () => pickAlliance(e.a);
+      row.addEventListener('click', go);
+      row.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); go(); } });
+    }
+    rows.appendChild(row);
+  };
+  shown.forEach(addRow);
+  if (!open && outside) addRow({ name: ALLIANCE_NONE[allianceMode] || 'In none', towns: outside, people: outsidePeople, none: true });
+  host.appendChild(rows);
+  if (more){
+    more.hidden = !!q || matched.length <= NATION_LIST_TOP;
+    more.textContent = nationView.listOpen ? 'Show the top ten only' : `Show all ${fmt(all.length)} ${kind}s`;
+  }
+}
+
 /* The nations in view as a ranked ledger. Only the rows are rebuilt on each
    sync; the search box and the order buttons are fixed markup, so typing is
    never interrupted by a refresh. */
 function renderNationSummary(towns){
   const host = dom.nationSummary;
   if (!host) return;
+  if (allianceMode && alliances.list) return renderAllianceSummary(host, towns);
   host.replaceChildren();
   const more = document.getElementById('nationMore');
   const tools = document.querySelector('#nationList .nlist-tools');
@@ -14468,6 +14606,8 @@ function selectTownsForTable(towns){
   let list = towns.slice();
   if (nationView.activeNation !== null){
     list = list.filter(t => (t.nationName || 'Unaffiliated') === nationView.activeNation);
+  } else if (nationFocus.alliance && allianceMode){
+    list = list.filter(t => allianceOfTown(t) === nationFocus.alliance);
   }
   if (nationView.filterText){
     const q = nationView.filterText.toLowerCase();
@@ -16804,9 +16944,46 @@ function rangePopupHtml(nation){
   </table></div>`;
 }
 
+function renderAllianceCard(host, a){
+  const fmt = CoordUtils.fmt, c = allianceColour(a);
+  const towns = ncAllTowns().filter(t => !t.isMoon && allianceOfTown(t) === a);
+  const people = towns.reduce((s, t) => s + (t.population || 0), 0);
+  const chunks = towns.reduce((s, t) => s + (t.townBlocks || (t.claimChunks ? t.claimChunks.length : 0) || 0), 0);
+  const count = new Map();
+  towns.forEach(t => { if (t.nationName) count.set(t.nationName, (count.get(t.nationName) || 0) + 1); });
+  const members = [...a.all].map(k => { const n = [...count.keys()].find(x => allianceKey(x) === k); return { name: n || k, towns: n ? count.get(n) : 0 }; })
+    .sort((p, q) => q.towns - p.towns || p.name.localeCompare(q.name));
+  const subs = (alliances.list || []).filter(x => x.root === a && x !== a);
+  const fig = (n, k) => `<div><b>${n}</b><span>${k}</span></div>`;
+  const alone = nationFocus.alone && nationFocus.alliance === a;
+  host.innerHTML = `
+    <div class="ncard-head">
+      <span class="ncard-sw" style="background:${escapeHtml(c.fill)}"></span>
+      <h3>${escapeHtml(a.name)}</h3>
+      <button type="button" class="btn btn-ghost btn-small${alone ? ' on' : ''}" data-act="alone" aria-pressed="${alone}" title="Hide everything else">Show alone</button>
+      <button type="button" class="btn btn-ghost btn-small" data-act="zoom">Zoom to</button>
+    </div>
+    <p class="ncard-lead"><span>${ALLIANCE_KIND[a.type] || 'Pact'}${subs.length ? ` · with ${subs.map(s => escapeHtml(s.name)).join(', ')}` : ''}</span></p>
+    <div class="ncard-figs">
+      ${fig(fmt(a.all.size), 'nations')}
+      ${fig(fmt(towns.length), 'towns')}
+      ${fig(fmt(people), 'residents')}
+      ${fig(fmt(chunks), 'chunks')}
+    </div>
+    <div class="al-members">${members.map(m => `<button type="button" class="al-member" data-n="${escapeHtml(m.name)}">${escapeHtml(histNice(m.name))}<span>${m.towns ? fmt(m.towns) : '—'}</span></button>`).join('')}</div>`;
+  host.hidden = false;
+  host.querySelector('[data-act="zoom"]').addEventListener('click', () => focusNationTowns(a.name));
+  host.querySelector('[data-act="alone"]').addEventListener('click', () => setNationFocus(a.name, { alliance: a, alone: !alone }));
+  host.querySelectorAll('.al-member').forEach(b => b.addEventListener('click', () => {
+    const n = b.dataset.n;
+    setNationFocus(null);
+    focusNationTowns(n);
+  }));
+}
 function renderNationCard(){
   const host = document.getElementById('nationCard');
   if (!host) return;
+  if (nationFocus.alliance && allianceMode){ renderAllianceCard(host, nationFocus.alliance); return; }
   const nation = nationView.activeNation;
   if (!nation || nation === 'Unaffiliated'){ host.hidden = true; host.replaceChildren(); return; }
 
@@ -21593,11 +21770,20 @@ function setNationFocus(name, opts){
   const next = name && name !== 'Unaffiliated' ? String(name) : null;
   const wasAlone = nationFocus.alone, wasName = nationFocus.name;
   if (next !== nationFocus.name && !o.keepAlone) nationFocus.alone = false;
+  const wasAl = nationFocus.alliance;
+  nationFocus.alliance = next && o.alliance ? o.alliance : (next && next === wasName ? nationFocus.alliance : null);
   nationFocus.name = next;
   if (o.alone != null) nationFocus.alone = !!o.alone;
   if (!next) nationFocus.alone = false;
+  if (nationFocus.alliance){
+    nationView.activeNation = null;
+    renderTownTable(townsForActiveView(state.towns || []));
+    renderNationSummary(townsForActiveView(state.towns || []));
+    renderNationCard();
+  } else if (wasAl && typeof renderNationPanel === 'function'){
+    renderNationPanel(state.towns);
   /* Kept in step with the Global list, which filters its table by it. */
-  if (nationView.activeNation !== next && (next || nationView.activeNation === wasName)){
+  } else if (nationView.activeNation !== next && (next || nationView.activeNation === wasName)){
     nationView.activeNation = next;
     if (typeof renderNationPanel === 'function') renderNationPanel(state.towns);
   } else if (typeof renderNationCard === 'function') renderNationCard();
@@ -21618,10 +21804,14 @@ window.focusNationFromPopup = function(name){
   setNationFocus(name);
 };
 
+/* Is this town part of what is picked out? */
+function focusHasTown(t){
+  if (nationFocus.alliance) return allianceOfTown(t) === nationFocus.alliance;
+  return (t.nationName || '').toLowerCase() === String(nationFocus.name || '').toLowerCase();
+}
 function focusFilter(list){
   if (!nationFocus.alone || !nationFocus.name) return list;
-  const want = nationFocus.name.toLowerCase();
-  return list.filter(t => (t.nationName || '').toLowerCase() === want);
+  return list.filter(focusHasTown);
 }
 /* The nation's number in a day's territory, or null when nothing is hidden. */
 function focusOnlyId(f){
@@ -21638,14 +21828,13 @@ function focusFrame(){
 }
 function focusTowns(){
   if (hist.on || !nationFocus.name) return [];
-  const want = nationFocus.name.toLowerCase();
-  return townsForActiveView(state.towns || []).filter(t => (t.nationName || '').toLowerCase() === want);
+  return townsForActiveView(state.towns || []).filter(focusHasTown);
 }
 
 /* The glow colour: the nation's own, lifted toward white enough to read on
    the veil (a black or navy nation would otherwise glow invisibly). */
 function focusTint(){
-  const hex = (nationColors(nationFocus.name) || {}).fill || '#ffffff';
+  const hex = (nationFocus.alliance ? allianceColour(nationFocus.alliance) : nationColors(nationFocus.name) || {}).fill || '#ffffff';
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
   let r = 255, g = 255, b = 255;
   if (m){ const v = parseInt(m[1], 16); r = v >> 16; g = (v >> 8) & 255; b = v & 255; }
@@ -21848,11 +22037,11 @@ function renderFocusChip(){
   if (!el) return;
   const name = nationFocus.name;
   if (!name){ el.hidden = true; el.replaceChildren(); return; }
-  const col = (nationColors(name) || {}).fill || '#fff';
+  const col = (nationFocus.alliance ? allianceColour(nationFocus.alliance) : nationColors(name) || {}).fill || '#fff';
   el.innerHTML = `<span class="fc-sw" style="background:${escapeHtml(col)}"></span>
     <b>${escapeHtml(name)}</b>
     <button type="button" class="fc-btn${nationFocus.alone ? ' on' : ''}" data-fc="alone" aria-pressed="${nationFocus.alone}"
-      title="Hide every other nation">Show alone</button>
+      title="${nationFocus.alliance ? 'Hide everything else' : 'Hide every other nation'}">Show alone</button>
     <button type="button" class="fc-btn" data-fc="zoom" title="Fit the map to it">Zoom</button>
     <button type="button" class="fc-x" data-fc="close" aria-label="Stop highlighting ${escapeHtml(name)}">×</button>`;
   el.hidden = false;
@@ -21864,9 +22053,10 @@ function renderFocusChip(){
 /* Fit the map to a nation's towns. Used for the hub's "your nation" link. */
 function focusNationTowns(name){
   const want = String(name || '').toLowerCase();
+  const al = nationFocus.alliance && nationFocus.name && nationFocus.name.toLowerCase() === want ? nationFocus.alliance : null;
   /* Every loaded town, not just tracked ones: a nation picked from the
      world list lives in the world snapshot, and "Zoom to" did nothing. */
-  const towns = ncAllTowns().filter(t => (t.nationName || '').toLowerCase() === want &&
+  const towns = ncAllTowns().filter(t => (al ? allianceOfTown(t) === al : (t.nationName || '').toLowerCase() === want) &&
     !t.isMoon && Number.isFinite(t.mcX) && Number.isFinite(t.mcZ));
   if (!towns.length || !mapController) return;
   if (mapProjection === 'globe' && globe.on){

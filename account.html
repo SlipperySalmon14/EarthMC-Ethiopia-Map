@@ -245,9 +245,6 @@ var TABS = [
     v: function(r){ return gold(r.total); }, sb: function(r){ return r.gifts + (r.gifts === 1 ? ' gift' : ' gifts'); } },
   { k:'active', label:'Most active', c:'var(--green)', cap:'most recently online',
     v: function(r){ return ago(r.last_online); }, sb: function(r){ return r.town; } },
-  { k:'quiet', label:'Nearing inactivity', c:'var(--red)', cap:'closest to the 42-day inactivity limit',
-    v: function(r){ var t = toMs(r.last_online); return t === null ? '—' : Math.max(0, 42 - Math.floor((Date.now() - t) / DAY)) + 'd left'; },
-    sb: function(r){ return r.town; } },
   { k:'oldest', label:'Longest here', c:'var(--blue)', cap:'first seen in the nation',
     v: function(r){ return dateOf(r.first_seen); }, sb: function(r){ return r.town; } },
   { k:'newest', label:'Newest', c:'var(--blue)', cap:'most recently arrived',
@@ -257,6 +254,90 @@ var TABS = [
     sb: function(r){ return num(r.chunks) + (r.max_chunks ? '/' + num(r.max_chunks) : '') + ' chunks'; } },
 ];
 function boardName(r){ return r.name || r.player_name || r.mc_name || r.discord_name || '—'; }
+
+/* Town pictures: the town's own claims cut out of EarthMC's public map, with
+   everything around it greyed. Claims come from the Worker; the picture is
+   the same squaremap render the map page uses (1 block per pixel at its
+   closest), picked at the coarsest level that still fills the picture. */
+var SHAPES = {}, shapeAsk = null, TILE_IMG = {};
+var SQUAREMAP = 'https://map.earthmc.net/tiles/minecraft_overworld/';
+function tileImg(f, tx, tz){
+  var url = SQUAREMAP + f + '/' + tx + '_' + tz + '.png';
+  if (!TILE_IMG[url]) TILE_IMG[url] = new Promise(function(done){
+    var im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+    im.onload = function(){ done(im); }; im.onerror = function(){ done(null); };
+    im.src = url;
+  });
+  return TILE_IMG[url];
+}
+function drawShapes(){
+  var els = Array.prototype.slice.call(document.querySelectorAll('canvas[data-shape]'));
+  if (!els.length) return;
+  var want = els.map(function(c){ return c.dataset.shape; }).filter(function(n){ return !(n in SHAPES); });
+  var paint = function(){ els.forEach(function(c){ var t = SHAPES[c.dataset.shape]; if (t) drawShape(c, t); }); };
+  if (!want.length) return paint();
+  if (shapeAsk) return shapeAsk.then(drawShapes);
+  shapeAsk = api('/api/nation/town-shapes?names=' + encodeURIComponent(want.slice(0, 12).join(',')))
+    .then(function(r){ want.forEach(function(n){ SHAPES[n] = (r.towns || {})[n] || null; }); })
+    .catch(function(){ want.forEach(function(n){ SHAPES[n] = null; }); })
+    .then(function(){ shapeAsk = null; paint(); });
+}
+function drawShape(cv, town){
+  var b = town.blocks || [];
+  if (!b.length || !cv.isConnected) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var px = Math.max(16, Math.round(cv.clientWidth * dpr));
+  cv.width = px; cv.height = px;
+  var ctx = cv.getContext('2d');
+  var x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, set = {};
+  b.forEach(function(c){ set[c[0] + ',' + c[1]] = 1; x0 = Math.min(x0, c[0]); z0 = Math.min(z0, c[1]); x1 = Math.max(x1, c[0]); z1 = Math.max(z1, c[1]); });
+  var w = x1 - x0 + 1, h = z1 - z0 + 1, pad = Math.max(1, Math.round(Math.max(w, h) * .12));
+  var S = Math.max(w, h) + pad * 2;                       // chunks across the picture
+  var bx0 = (x0 - pad - Math.floor((S - pad * 2 - w) / 2)) * 16, bz0 = (z0 - pad - Math.floor((S - pad * 2 - h) / 2)) * 16;
+  var bW = S * 16, k = px / bW;                            // canvas pixels per block
+  var colour = getComputedStyle(cv).color;
+
+  var claims = new Path2D();
+  b.forEach(function(c){ claims.rect((c[0] * 16 - bx0) * k, (c[1] * 16 - bz0) * k, 16 * k + .02, 16 * k + .02); });
+  var outside = new Path2D(); outside.rect(0, 0, px, px);
+  b.forEach(function(c){ outside.rect((c[0] * 16 - bx0) * k, (c[1] * 16 - bz0) * k, 16 * k, 16 * k); });
+  var edges = function(){
+    ctx.beginPath();
+    b.forEach(function(c){
+      var x = (c[0] * 16 - bx0) * k, z = (c[1] * 16 - bz0) * k, s = 16 * k;
+      if (!set[c[0] + ',' + (c[1] - 1)]){ ctx.moveTo(x, z); ctx.lineTo(x + s, z); }
+      if (!set[c[0] + ',' + (c[1] + 1)]){ ctx.moveTo(x, z + s); ctx.lineTo(x + s, z + s); }
+      if (!set[(c[0] - 1) + ',' + c[1]]){ ctx.moveTo(x, z); ctx.lineTo(x, z + s); }
+      if (!set[(c[0] + 1) + ',' + c[1]]){ ctx.moveTo(x + s, z); ctx.lineTo(x + s, z + s); }
+    });
+    ctx.lineWidth = Math.max(1, dpr * (px > 120 ? 1.5 : 1)); ctx.strokeStyle = colour; ctx.stroke();
+  };
+  // Shape first, so there is never an empty square while the map loads.
+  ctx.fillStyle = '#1b211e'; ctx.fillRect(0, 0, px, px);
+  ctx.globalAlpha = .55; ctx.fillStyle = colour; ctx.fill(claims); ctx.globalAlpha = 1; edges();
+
+  var bpp = bW / px;
+  var f = 5 - Math.max(0, Math.min(5, Math.floor(Math.log2(Math.max(1, bpp)))));
+  var span = 512 * Math.pow(2, 5 - f);
+  var jobs = [];
+  for (var tx = Math.floor(bx0 / span); tx <= Math.floor((bx0 + bW - 1) / span); tx++)
+    for (var tz = Math.floor(bz0 / span); tz <= Math.floor((bz0 + bW - 1) / span); tz++)
+      jobs.push((function(tx, tz){ return tileImg(f, tx, tz).then(function(im){ return { im:im, tx:tx, tz:tz }; }); })(tx, tz));
+  if (jobs.length > 9) return;                             // a sprawling town: the shape alone is clearer
+  Promise.all(jobs).then(function(got){
+    if (!got.some(function(g){ return g.im; }) || !cv.isConnected) return;
+    ctx.save();
+    ctx.fillStyle = '#1b211e'; ctx.fillRect(0, 0, px, px);
+    ctx.imageSmoothingEnabled = span * k < 512 * 1.01 ? true : false;
+    got.forEach(function(g){ if (g.im) ctx.drawImage(g.im, (g.tx * span - bx0) * k, (g.tz * span - bz0) * k, span * k, span * k); });
+    // Everything outside the town: grey and dimmed.
+    ctx.clip(outside, 'evenodd');
+    ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, px, px);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(16,19,18,.62)'; ctx.fillRect(0, 0, px, px);
+    ctx.restore();
+    edges();
+  });
+}
 
 function renderStandings(){
   if (!boards || !boards.boards) return '';
@@ -279,7 +360,7 @@ function renderStandings(){
   var max = t.m ? Math.max(1, Number(t.m(top)) || 0) : 0;
   out += '<div class="stand" style="--tc:' + t.c + '">' +
     '<div class="leader card"' + openAttr(top) + '>' +
-      (isTown ? '<span class="tile">' + esc(String(topName).slice(0, 2)) + '</span>'
+      (isTown ? '<canvas class="tshape" data-shape="' + esc(topName) + '" aria-hidden="true"></canvas>'
         : '<img class="bust" src="https://minotar.net/armor/bust/' + encodeURIComponent(topName) + '/200.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">') +
       '<span class="no">No. 1</span>' +
       '<span class="nm">' + esc(topName) + '</span>' +
@@ -290,7 +371,7 @@ function renderStandings(){
       var nm = isTown ? r.name : boardName(r);
       var w = t.m ? Math.max(2, (Number(t.m(r)) || 0) / max * 100) : 0;
       return '<li class="rk-row"' + openAttr(r) + '><span class="rk">' + (i + 2) + '</span>' +
-        (isTown ? '<span class="tile sm">' + esc(String(nm).slice(0, 2)) + '</span>' : faceImg(nm, 32)) +
+        (isTown ? '<canvas class="tshape sm" data-shape="' + esc(nm) + '" aria-hidden="true"></canvas>' : faceImg(nm, 32)) +
         '<span class="who"><span class="nm">' + esc(nm) + '</span><span class="sb">' + esc(t.sb(r) || '') + '</span></span>' +
         '<span class="bar">' + (t.m ? '<i style="width:' + w.toFixed(1) + '%"></i>' : '') + '</span>' +
         '<span class="v">' + t.v(r) + '</span></li>';
@@ -378,6 +459,7 @@ function renderList(){
   }
   out += '</header>';
   out += renderToday() + renderStandings() + renderRegister();
+  setTimeout(drawShapes, 0);
   $('body').innerHTML = out;
   wireList();
   if (window.ethiopiaPageText) window.ethiopiaPageText.reapply();

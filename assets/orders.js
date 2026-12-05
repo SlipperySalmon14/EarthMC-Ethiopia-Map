@@ -42,10 +42,18 @@
   function keep(t) { try { localStorage.setItem(KEY, t); } catch (e) {} }
   function forget() { try { localStorage.removeItem(KEY); } catch (e) {} }
 
+  /* Test mode: a portal manager seeing this page as one of their customers.
+     Uses the manager's own sign-in; the Worker checks it and saves nothing. */
+  var VIEW = ''; try { VIEW = sessionStorage.getItem('es-view') || ''; } catch (e) {}
+  if (!/^customer:\d+$/.test(VIEW)) VIEW = '';
   async function api(path, opts) {
     opts = opts || {};
     var headers = new Headers(opts.headers || {});
-    var t = token(); if (t) headers.set('X-Customer-Token', t);
+    if (VIEW) {
+      var st = ''; try { st = localStorage.getItem('ethiopia-session') || ''; } catch (e) {}
+      if (st) headers.set('Authorization', 'Bearer ' + st);
+      headers.set('X-Portal-View', VIEW);
+    } else { var t = token(); if (t) headers.set('X-Customer-Token', t); }
     var res = await fetch(API + path, Object.assign({}, opts, { headers: headers, credentials: 'omit' }));
     var d = null; try { d = await res.json(); } catch (e) {}
     if (!res.ok) { var err = new Error((d && d.error) || 'Something went wrong'); err.status = res.status; throw err; }
@@ -55,6 +63,10 @@
     return api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   }
 
+  function toast() {
+    var t = document.createElement('div'); t.className = 'toast'; t.textContent = 'Test mode: not saved';
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2200);
+  }
   function out(msg) {
     $('meSlot').innerHTML = '';
     app.innerHTML = '<div class="gate"><div class="logo"><i>ES</i>EMC Services</div><p>' + esc(msg) + '</p></div>';
@@ -103,8 +115,8 @@
     var active = d.orders.filter(function (o) { return o.stage !== 'done'; })
       .sort(function (a, b) { return (b.stage === 'working' ? 1 : 0) - (a.stage === 'working' ? 1 : 0) || b.id - a.id; });
     var done = d.orders.filter(function (o) { return o.stage === 'done'; });
-    $('meSlot').innerHTML = '<button type="button" id="leave">Sign out</button>';
-    $('leave').addEventListener('click', async function () {
+    $('meSlot').innerHTML = VIEW ? '' : '<button type="button" id="leave">Sign out</button>';
+    if (!VIEW) $('leave').addEventListener('click', async function () {
       try { await post('/api/orders/signout', {}); } catch (e) {}
       forget(); out('Signed out. Run /orders in Discord to come back.');
     });
@@ -141,7 +153,7 @@
     var t = $('t' + id); if (!t) return;
     var body = t.value.trim(); if (!body) return;
     if (btn) btn.disabled = true;
-    try { await post('/api/orders/message', { orderId: id, body: body }); t.value = ''; await refresh(); var t2 = $('t' + id); if (t2) t2.focus(); }
+    try { var sr = await post('/api/orders/message', { orderId: id, body: body }); t.value = ''; if (sr && sr.preview) toast(); await refresh(); var t2 = $('t' + id); if (t2) t2.focus(); }
     catch (e) {
       if (btn) btn.disabled = false;
       var er = $('e' + id); if (er) { er.textContent = e.status === 401 ? 'Your link has run out. Run /orders in Discord again.' : (e.message || 'Something went wrong'); er.hidden = false; }
@@ -155,7 +167,25 @@
     if (focused && $(focused)) $(focused).focus();
   }
 
+  function testBar() {
+    var label = ''; try { label = sessionStorage.getItem('es-view-label') || ''; } catch (e) {}
+    var b = document.createElement('div'); b.className = 'testbar';
+    b.innerHTML = '<b>Test mode</b><span>Viewing as ' + esc(label || 'a customer') + '. Nothing you do here is saved.</span>' +
+      '<button type="button" class="btn sm" id="testExit">Exit test mode</button>';
+    document.body.insertBefore(b, document.body.children[1] || null);
+    $('testExit').addEventListener('click', function () {
+      try { sessionStorage.removeItem('es-view'); sessionStorage.removeItem('es-view-label'); } catch (e) {}
+      location.href = 'services.html';
+    });
+  }
+
   async function start() {
+    if (VIEW) {
+      testBar();
+      try { await refresh(); } catch (e) { out('Something went wrong.'); }
+      $('meSlot').innerHTML = '';
+      return;
+    }
     /* A fresh link from Discord: swap the code for a token, then wipe it from the address bar. */
     var m = /[#&]c=([a-f0-9]{64})/.exec(location.hash || '');
     var f = /[#&]o=(\d+)/.exec(location.hash || '');

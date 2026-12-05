@@ -186,6 +186,17 @@
         : '') + '</div>';
   }
 
+  /* EthioBank (2026-12-05): the customer can pay from their bank balance.
+     A treasurer sends the bill from here; the Worker checks who may. */
+  function bankHtml(j, bill) {
+    if (!data.canManage || j.paidAt || j.stage === 'cancelled' || !j.rep) return '';
+    var st = bill && bill.status;
+    if (!st || st === 'void') return '<p class="jd-sec">EthioBank</p><div class="jd-acts"><button class="btn btn-outline btn-sm" data-jd="bill">Bill ' + esc(j.rep.name || 'the customer') + ' through EthioBank</button></div>';
+    if (st === 'due') return '<p class="jd-sec">EthioBank</p><p class="jd-det">Bill for ' + gold(bill.amount) + ' sent. Waiting for them to pay. <button class="btn btn-outline btn-sm" data-jd="unbill">Withdraw bill</button></p>';
+    if (st === 'paid') return '<p class="jd-sec">EthioBank</p><p class="jd-det">Paid ' + gold(bill.amount) + ' from EthioBank. When you release the pay, it goes into the worker\'s bank account, so don\'t pay them in game. Cancelling refunds the customer automatically.</p>';
+    return '';
+  }
+
   function actionsHtml(j, raw) {
     var a = '';
     if (j.stage === 'ordered') a += '<button class="btn btn-primary btn-sm" data-jd="claim">Claim</button>';
@@ -229,6 +240,7 @@
     body += '<div class="jd-facts"><div>Pay<b>' + gold(j.pay) + '</b></div><div>Customer<b>' + esc(j.customer || '—') + '</b></div>' +
       '<div>Worker<b>' + (j.worker ? face(j.worker.name, j.worker.avatar) + esc(j.worker.name) : 'Nobody yet') + '</b></div></div>';
     body += actionsHtml(j);
+    body += bankHtml(j, r.bankBill);
     if (j.details) body += '<p class="jd-sec">Details</p><p class="jd-det">' + esc(j.details) + '</p>';
     body += chatHtml(r);
     if (p && (p.names.length || (j.left || []).length)) {
@@ -257,6 +269,8 @@
         b.disabled = true;
         try {
           if (act === 'claim') await post('/api/jobs/claim', { id: j.id });
+          else if (act === 'bill') await post('/api/bank/staff/bill', { orderId: j.id });
+          else if (act === 'unbill') await post('/api/bank/staff/unbill', { orderId: j.id });
           else await post('/api/jobs/update', { id: j.id, action: act });
           await load(); await fillJob(j.id);
         } catch (e) {

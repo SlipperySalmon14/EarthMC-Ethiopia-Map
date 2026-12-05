@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0f0e">
+<title>EthioBank</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/bank.css?v=1">
+</head>
+<body>
+<header class="bar">
+  <span class="logo"><i aria-hidden="true"><b></b><b></b><b></b></i>EthioBank</span>
+  <nav class="tabs" id="tabs" hidden>
+    <button type="button" data-tab="account">Account</button>
+    <button type="button" data-tab="staff" id="staffTab" hidden>Teller<span class="badge" id="queueBadge" hidden></span></button>
+  </nav>
+  <span class="me" id="meSlot"></span>
+</header>
+<div class="testbar" id="testBar" hidden>Test mode. Nothing you do here is saved.</div>
+
+<main id="app"><p class="loading">Loading…</p></main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="assets/session.js?v=2"></script>
+<script src="assets/bank.js?v=1"></script>
+</body>
+</html>

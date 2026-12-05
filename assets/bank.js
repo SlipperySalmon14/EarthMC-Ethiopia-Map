@@ -8,7 +8,7 @@
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var SERVICE = { recruiting: 'Recruiting', mapart: 'Mapart', claimmap: 'Claim map', media: 'Media', bulk: 'Bulk' };
   var app = document.getElementById('app');
-  var state = { tab: 'account', me: null, lines: [], more: false, purchases: null, buyTab: 'orders', staff: null, pick: null, lookup: null, audit: null };
+  var state = { tab: 'account', acct: 'spending', me: null, lines: [], more: false, purchases: null, buyTab: 'orders', staff: null, pick: null, lookup: null, audit: null };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
@@ -56,8 +56,10 @@
     wait: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.2 1.6"/></svg>',
     work: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5h13v8h-13zM7.5 7.5V5.5h5v2"/></svg>',
   };
+  ICON.move = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3M16 13H5l3 3"/></svg>';
   var KIND_ICON = { deposit: 'in', withdraw_hold: 'out', withdraw_return: 'in', order_payment: 'order', order_refund: 'in',
-                    order_income: 'in', order_refund_out: 'out', worker_pay: 'work', worker_pay_out: 'out', adjustment: 'fix' };
+                    order_income: 'in', order_refund_out: 'out', worker_pay: 'work', worker_pay_out: 'out', adjustment: 'fix',
+                    to_savings: 'move', savings_in: 'move', savings_out: 'move', from_savings: 'move', interest: 'in' };
 
   /* --- API ---------------------------------------------------------------- */
   async function api(path, opts) {
@@ -127,6 +129,7 @@
     var me = state.me;
     $('tabs').hidden = false;
     $('staffTab').hidden = !me.staff.viewer;
+    $('manageTab').hidden = !me.staff.viewer;
     $('testBar').hidden = !me.testMode;
     document.querySelectorAll('#tabs button').forEach(function (b) {
       b.setAttribute('aria-current', b.dataset.tab === state.tab ? 'page' : 'false');
@@ -151,6 +154,7 @@
     catch (e) { app.innerHTML = '<p class="empty">The bank could not be reached. Refresh in a minute.</p>'; return; }
     if (!state.me.signedIn) { gate(); return; }
     if (location.hash === '#staff' && state.me.staff.viewer) state.tab = 'staff';
+    if (location.hash.indexOf('#manage') === 0 && state.me.staff.viewer) { state.tab = 'manage'; state.mview = location.hash.split('/')[1] || 'overview'; }
     await Promise.all([loadHistory(true), state.me.staff.viewer ? loadQueue() : null]);
     render();
   }
@@ -164,7 +168,8 @@
   async function loadHistory(reset) {
     var before = !reset && state.lines.length ? '?before=' + state.lines[state.lines.length - 1].id : '';
     try {
-      var d = await api('/api/bank/history' + before);
+      var q = state.acct === 'savings' ? 'acct=savings' : '';
+      var d = await api('/api/bank/history' + (before ? before + (q ? '&' + q : '') : (q ? '?' + q : '')));
       state.lines = reset ? d.lines : state.lines.concat(d.lines);
       state.more = d.more;
     } catch (e) { if (reset) state.lines = []; }
@@ -179,7 +184,9 @@
   function render() {
     if (!state.me || !state.me.signedIn) return;
     header();
-    if (state.tab === 'staff' && state.me.staff.viewer) renderStaff(); else renderAccount();
+    if (state.tab === 'staff' && state.me.staff.viewer) renderStaff();
+    else if (state.tab === 'manage' && state.me.staff.viewer) renderManage();
+    else renderAccount();
   }
 
   /* ═══ the customer's account ═════════════════════════════════════════════ */
@@ -207,11 +214,18 @@
     } else if (me.withdrawBlock === 'mc_new') {
       notes += '<div class="card note warn"><b>Your Minecraft name just changed.</b> To keep your gold safe, withdrawals open again 24 hours after a change.</div>';
     }
+    if (me.frozen) notes = '<div class="card note warn"><b>Your account is on hold.</b> You can still pay in, but nothing can go out until a Treasurer lifts the hold.</div>' + notes;
+    var L = me.limits_self || {};
+    var limitBits = [];
+    if (L.breakUntil) limitBits.push('On a break until ' + dayLabel(L.breakUntil) + ' ' + time(L.breakUntil));
+    [['spend_day', 'a day'], ['spend_week', 'a week']].forEach(function (k) {
+      var x = L[k[0]]; if (x && x.value != null) limitBits.push(g(x.value) + ' ' + k[1] + ' (' + g(Math.max(0, x.value - ((L.spent || {})[k[0] === 'spend_day' ? 'day' : 'week'] || 0))) + ' left)');
+    });
     var html =
       '<div class="top">' +
         '<div class="card bal">' +
           '<div class="who">' + face(me.mcName || me.name, me.avatar) + '<span>' + esc(me.mcName || me.name) + '</span></div>' +
-          '<div class="label">Balance</div>' +
+          '<div class="label">Spending</div>' +
           '<div class="amount">' + n(me.balance) + '<small>g</small></div>' +
           '<div class="sub"><span class="in">+' + g(me.in30) + ' in</span><span class="out">−' + g(me.out30) + ' out</span><span>last 30 days</span></div>' +
           spark(state.lines) +
@@ -219,10 +233,14 @@
           '<button class="btn" type="button" id="wdBtn"' + (me.balance > 0 ? '' : ' disabled') + '>' + ICON.out.replace('<svg', '<svg width="16" height="16"') + 'Withdraw</button></div>' +
         '</div>' +
         '<div class="side">' + notes +
+          '<div class="card sav"><div><span class="lbl">Savings</span><b class="num">' + g(me.savings || 0) + '</b>' +
+            (me.interestRate ? '<span class="hint">Earns ' + esc(me.interestRate) + '% a week</span>' : '') + '</div>' +
+            '<button class="btn sm" type="button" id="moveBtn">Move</button></div>' +
           '<div class="card facts">' +
             '<div><span>Paid out to</span><b>' + esc(me.mcName || 'Not linked') + '</b></div>' +
             '<div><span>Waiting to be paid out</span><b class="num">' + g(me.held) + '</b></div>' +
             '<div><span>Most you can withdraw a day</span><b class="num">' + g(me.limits.dailyWithdraw) + '</b></div>' +
+            '<div><span>Your spending limit</span><b>' + (limitBits.length ? esc(limitBits.join(' · ')) : 'None') + ' <button class="link" type="button" id="limBtn">Change</button></b></div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -264,7 +282,9 @@
       }).join('') + '</div></div>';
     }
 
-    html += '<div class="section split"><div><div class="sec-head"><h2>Activity</h2></div>' + statement(state.lines, state.more) + '</div>' +
+    html += '<div class="section split"><div><div class="sec-head"><h2>Activity</h2><span class="more seg" id="acctSeg">' +
+      '<button type="button" data-a="spending" aria-pressed="' + (state.acct === 'spending') + '">Spending</button>' +
+      '<button type="button" data-a="savings" aria-pressed="' + (state.acct === 'savings') + '">Savings</button></span></div>' + statement(state.lines, state.more) + '</div>' +
       '<div><div class="sec-head"><h2>Purchases</h2><span class="more seg" id="buySeg">' +
       '<button type="button" data-b="orders" aria-pressed="' + (state.buyTab === 'orders') + '">Services</button>' +
       '<button type="button" data-b="shop" aria-pressed="' + (state.buyTab === 'shop') + '">Megashop</button></span></div>' +
@@ -312,14 +332,64 @@
       if (!state.me.mcName) { box.innerHTML = '<div class="card"><p class="empty" style="padding:1rem">Link your Minecraft account to see what you bought at the megashop.</p></div>'; return; }
       if (!p.shop.length) { box.innerHTML = '<div class="card"><p class="empty" style="padding:1rem">Nothing bought at the megashop yet.</p></div>'; return; }
       box.innerHTML = '<div class="card rows">' + p.shop.map(function (s) {
-        return '<div class="row"><span class="ic">' + ICON.order + '</span><div class="mid"><div class="t">' + esc(s.item) + (s.quantity ? ' × ' + n(s.quantity) : '') + '</div>' +
-          '<div class="s">' + esc(dayLabel(s.at)) + ' · ' + esc(time(s.at)) + '</div></div><div class="amt">' + g(s.gold) + '</div></div>';
+        var what = s.label || (s.service ? (SERVICE[s.service] || s.service) + (s.variant ? ' ' + s.variant : '') : s.item);
+        return '<div class="row"><span class="ic">' + ICON.order + '</span><div class="mid"><div class="t">' + esc(what) + (s.quantity ? ' × ' + n(s.quantity) : '') + '</div>' +
+          '<div class="s">' + (s.label || s.service ? esc(s.item) + ' · ' : '') + esc(dayLabel(s.at)) + ' · ' + esc(time(s.at)) + (s.unsure ? ' · being checked' : '') + '</div></div><div class="amt">' + g(s.gold) + '</div></div>';
       }).join('') + '</div>';
     }
   }
 
   function wireAccount() {
     var me = state.me;
+    var seg2 = $('acctSeg'); if (seg2) seg2.onclick = async function (e) {
+      var b = e.target.closest('button[data-a]'); if (!b || b.dataset.a === state.acct) return;
+      state.acct = b.dataset.a; await loadHistory(true); renderAccount();
+    };
+    var mv = $('moveBtn'); if (mv) mv.onclick = function () {
+      dialog('<h3>Move gold</h3><p>Spending pays for services and withdrawals. Savings keeps gold to one side. Moving is instant.</p>' +
+        '<div class="seg dir" id="dirSeg"><button type="button" data-d="savings" aria-pressed="true">To Savings</button><button type="button" data-d="spending" aria-pressed="false">To Spending</button></div>' +
+        '<p class="hint" id="dirHint">From Spending (' + g(me.balance) + ')</p>' +
+        '<label class="f">Amount<input class="in big" name="amount" inputmode="numeric" autocomplete="off" placeholder="0"></label>' +
+        '<div class="bt"><button class="btn ghost" value="cancel">Cancel</button><button class="btn gold" value="ok">Move</button></div>',
+        async function (f) {
+          var to = f.querySelector('#dirSeg [aria-pressed="true"]').dataset.d;
+          await post('/api/bank/transfer', { amount: amountOf(f), to: to });
+          toast('Moved to ' + (to === 'savings' ? 'Savings' : 'Spending') + '.'); await refresh();
+        });
+      $('dirSeg').onclick = function (e) {
+        var b = e.target.closest('button[data-d]'); if (!b) return;
+        $('dirSeg').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        $('dirHint').textContent = b.dataset.d === 'savings' ? 'From Spending (' + g(me.balance) + ')' : 'From Savings (' + g(me.savings || 0) + ')';
+      };
+    };
+    var lim = $('limBtn'); if (lim) lim.onclick = function () {
+      var L = me.limits_self || {};
+      var row = function (k, label) {
+        var x = L[k] || {};
+        return '<label class="f">' + label + '<input class="in" name="' + k + '" inputmode="numeric" autocomplete="off" placeholder="No limit" value="' + (x.value != null ? esc(x.value) : '') + '"></label>' +
+          (x.pending ? '<p class="hint">Changes to ' + (x.pending.value == null ? 'no limit' : g(x.pending.value)) + ' ' + esc(dayLabel(x.pending.at)) + ' at ' + esc(time(x.pending.at)) + '</p>' : '');
+      };
+      dialog('<h3>Your spending limits</h3><p>A lower limit starts now. A higher one, or none, starts 24 hours after you ask.</p>' +
+        row('spend_day', 'Most I can spend a day') + row('spend_week', 'Most I can spend a week') +
+        row('casino_day', 'Casino, a day') + row('casino_week', 'Casino, a week') +
+        '<label class="f">Take a break from spending<select class="in" name="brk"><option value="">No</option><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option><option value="30">30 days</option></select></label>' +
+        (L.breakUntil ? '<p class="hint">You\'re on a break until ' + esc(dayLabel(L.breakUntil)) + ' ' + esc(time(L.breakUntil)) + '. It can\'t be ended early.</p>' : '') +
+        '<div class="bt"><button class="btn ghost" value="cancel">Cancel</button><button class="btn gold" value="ok">Save</button></div>',
+        async function (f) {
+          var later = false;
+          for (var k of ['spend_day', 'spend_week', 'casino_day', 'casino_week']) {
+            var raw = f.querySelector('[name=' + k + ']').value.replace(/[,\s]/g, '');
+            var cur = L[k] && L[k].value != null ? String(L[k].value) : '';
+            if (raw === cur) continue;
+            if (raw && !/^\d+$/.test(raw)) throw new Error('Limits are whole gold, or empty for none.');
+            var d = await post('/api/bank/limits', { kind: k, value: raw ? Number(raw) : null });
+            if (!d.now) later = true;
+          }
+          var brk = f.querySelector('[name=brk]').value;
+          if (brk) await post('/api/bank/limits', { kind: 'break', days: Number(brk) });
+          toast(later ? 'Saved. Higher limits start in 24 hours.' : 'Saved.'); await refresh();
+        });
+    };
     var dep = $('depBtn'); if (dep) dep.onclick = function () {
       dialog('<h3>Deposit gold</h3><p>Tell us how much you\'re bringing, then hand it to a teller in game. It reaches your balance when they confirm.</p>' +
         '<label class="f">Amount<input class="in big" name="amount" inputmode="numeric" autocomplete="off" placeholder="0"></label>' +
@@ -410,7 +480,9 @@
       '<div class="card strip"><div><span>Should be in the vault</span><b class="num">' + g(s.totals.owed) + '</b></div>' + vaultCell + diffCell +
       '<div><span>Accounts with gold</span><b class="num">' + n(s.totals.people) + '</b></div></div>' +
       (v.configured && !v.error && v.difference < 0 ? '<div class="card note warn" style="margin-bottom:1rem"><b>The vault holds less than it should.</b> Check today\'s deposits and withdrawals before paying anything else out.</div>' : '') +
-      (!v.configured && s.staff.manager ? '<p class="hint" style="margin:-.4rem 0 1rem">To check the vault automatically, add BANK_VAULT_TOWNS (and BANK_VAULT_PLAYERS if gold sits on a bank alt) in the Worker settings.</p>' : '') +
+      (s.flags && s.flags.total ? '<div class="card note flagnote"><b>' + n(s.flags.total) + ' shop ' + (s.flags.total === 1 ? 'sale needs' : 'sales need') + ' a look.</b> ' +
+        esc([s.flags.credits ? n(s.flags.credits) + ' deposit barrel' : '', s.flags.gaps ? n(s.flags.gaps) + ' missed while the bot was off' : '', s.flags.sales ? n(s.flags.sales) + ' not sure how many' : ''].filter(Boolean).join(', ')) +
+        ' <button class="link" type="button" data-goto="shop">Open</button></div>' : '') +
       '<h2>Waiting</h2>' + queueHtml(s, can) +
       '<div class="split section"><div>' + (can ? '<h2>Record gold you received</h2><div class="card form" id="depForm">' + pickerHtml('dep') +
         '<label class="f">Amount<input class="in big" id="depAmt" inputmode="numeric" autocomplete="off" placeholder="0"></label>' +
@@ -433,6 +505,7 @@
     if (!s.queue.length) return '<div class="card"><p class="empty" style="padding:1rem">Nothing waiting.</p></div>';
     return '<div class="card rows">' + s.queue.map(function (r) {
       var dep = r.kind === 'deposit', acts = '', sub;
+      var ownNote = r.own ? ' · yours, so another teller has to handle it' : '';
       if (dep) {
         if (r.needsSecond) {
           sub = 'Received by a teller, needs a second check';
@@ -466,7 +539,7 @@
       if (can && !r.own && (!barrelStage || s.staff.manager)) {
         acts += '<button class="btn sm ghost danger" data-act="reject" data-id="' + r.id + '">' + (dep ? 'Close' : barrelStage ? 'Put back on balance' : 'Can\'t pay') + '</button>';
       }
-      return '<div class="row' + (r.status === 'disputed' ? ' flag' : '') + '">' + who(r.account) + '<div class="s">' + esc(sub) + ' · ' + esc(ago(r.createdAt)) + '</div></div>' +
+      return '<div class="row' + (r.status === 'disputed' ? ' flag' : '') + (r.own ? ' own' : '') + '">' + who(r.account) + '<div class="s">' + esc(sub + ownNote) + ' · ' + esc(ago(r.createdAt)) + '</div></div>' +
         '<div class="amt' + (dep ? ' pos' : '') + '">' + (dep ? '+' : '−') + g(r.amount) + '</div>' +
         (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
     }).join('') + '</div>';
@@ -545,6 +618,7 @@
 
   function wireStaff() {
     var s = state.staff;
+    app.querySelectorAll('[data-goto]').forEach(function (b) { b.onclick = function () { state.tab = 'manage'; state.mview = b.dataset.goto; render(); }; });
     /* queue buttons */
     app.querySelectorAll('[data-act]').forEach(function (b) {
       b.onclick = function () {
@@ -587,10 +661,12 @@
             (inBarrel ? 'Take the gold back out of the barrel first, or be sure it was lost. ' : '') +
             (r.kind === 'withdraw' ? 'The gold goes back on their balance. ' : '') + 'They get a message with your reason.</p>' +
             '<label class="f">Why<input class="in" name="reason" maxlength="200" placeholder="e.g. couldn\'t find them online"></label>' +
+            (r.kind === 'deposit' && !r.firstBy ? '<label class="check"><input type="checkbox" name="block"> Stop them sending deposit notices for a week</label>' : '') +
             '<div class="bt"><button class="btn ghost" value="cancel">Back</button><button class="btn gold" value="ok">Close it</button></div>',
             async function (f) {
               var why = f.querySelector('[name=reason]').value.trim(); if (!why) throw new Error('Say why, so they know what to do.');
-              await post('/api/bank/staff/reject', { requestId: r.id, reason: why }); toast('Closed.'); await refresh();
+              var blk = f.querySelector('[name=block]');
+              await post('/api/bank/staff/reject', { requestId: r.id, reason: why, block: !!(blk && blk.checked) }); toast('Closed.'); await refresh();
             });
         }
       };
@@ -626,6 +702,25 @@
     };
   }
 
+  /* The manager's panel lives in its own file, loaded the first time it's
+     opened, so customers never download it. */
+  var manageLoading = null;
+  function renderManage() {
+    if (window.EthioBankManage) { window.EthioBankManage.render(); return; }
+    app.innerHTML = '<p class="loading">Loading…</p>';
+    if (!manageLoading) {
+      manageLoading = new Promise(function (ok, bad) {
+        var sc = document.createElement('script'); sc.src = 'assets/bank-manage.js?v=1'; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc);
+      });
+    }
+    manageLoading.then(function () {
+      window.EthioBankManage.init({ app: app, state: state, api: api, post: post, esc: esc, n: n, g: g, signed: signed, dayLabel: dayLabel, time: time, ago: ago,
+        face: face, dialog: dialog, toast: toast, friendly: friendly, amountOf: amountOf, statement: statement, pickerHtml: pickerHtml, wirePicker: wirePicker,
+        showPicked: showPicked, render: render, refresh: refresh, ICON: ICON, SERVICE: SERVICE });
+      if (state.tab === 'manage') window.EthioBankManage.render();
+    }, function () { manageLoading = null; app.innerHTML = '<p class="empty">Couldn\'t load the panel. Refresh the page.</p>'; });
+  }
+
   async function openLookup(id) {
     try { state.lookup = await api('/api/bank/staff/account?id=' + encodeURIComponent(id)); }
     catch (e) { toast(friendly(e), true); return; }
@@ -653,7 +748,7 @@
   load();
   /* Keep the teller queue fresh while the desk is open, gently. */
   setInterval(function () {
-    if (document.hidden || !state.me || !state.me.staff || !state.me.staff.viewer) return;
+    if (document.hidden || !state.me || !state.me.staff || !state.me.staff.viewer || state.tab === 'manage') return;
     if ($('dlg').open) return;
     loadQueue().then(function () { if (state.tab === 'staff' && !document.activeElement.matches('input')) renderStaff(); });
   }, 45000);

@@ -38,6 +38,7 @@
     growth: ic('M3 17l6-6 4 4 8-8M15 7h6v6'),
     jobs: ic('M4 8h16v11H4zM9 8V5h6v3M4 13h16'),
     shop: ic('M4 9l1-5h14l1 5M4 9h16v11H4zM9 20v-6h6v6'),
+    bank: ic('M3 9l9-5 9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18'),
     user: ic('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6 8-6s8 2 8 6'),
     admin: ic('M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'),
   };
@@ -53,6 +54,7 @@
     { href: 'growth.html', key: 'growth', en: 'Growth', am: 'እድገት', min: 'citizen' },
     { href: 'jobs.html', key: 'jobs', en: 'Jobs', am: 'ሥራዎች', min: 'citizen' },
     { href: 'shop.html', key: 'shop', en: 'Shop', am: 'ሱቅ', min: 'citizen' },
+    { href: 'bank.html', key: 'bank', en: 'EthioBank', am: 'ባንክ', min: 'citizen' },
     { href: 'account.html', key: 'user', en: 'Accounts', am: 'መዝገቦች', min: 'citizen' },
     { href: 'admin.html', key: 'admin', en: 'Admin', am: 'አስተዳደር', min: 'manager' },
   ];
@@ -275,7 +277,8 @@
       ['donations.html', 'Donations', 'Who gave what'],
       ['jobs.html', 'Job board', 'EMC Services work and pay'],
       ['economy.html', 'Economy', 'Profit by service'],
-      ['shop.html', 'Shop', 'Stock and sales'] ] },
+      ['shop.html', 'Shop', 'Stock and sales'],
+      ['bank.html#staff', 'EthioBank', 'Deposits and withdrawals'] ] },
     { key: 'land', en: 'Land', items: [
       ['map.html', 'Map', 'Regions and borders'],
       ['war.html', 'War Department', 'Other nations'] ] },

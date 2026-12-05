@@ -21,18 +21,18 @@
   background:radial-gradient(120% 80% at 85% 10%, color-mix(in srgb, var(--tc) 30%, transparent), transparent 60%), var(--surface-2); transition:transform .2s ease; }
 .legacy.legacy .leader:hover{ transform:translateY(-2px); }
 .legacy.legacy .leader .bust{ position:absolute; right:-.6rem; top:.6rem; width:13rem; height:13rem; image-rendering:pixelated; filter:drop-shadow(0 18px 24px rgba(0,0,0,.5)); }
-.legacy.legacy .leader .tile{ position:absolute; right:1.2rem; top:1.2rem; width:6rem; height:6rem; border-radius:14px; display:grid; place-items:center;
-  font:800 2rem/1 var(--font); color:#000; background:var(--tc); text-transform:uppercase; }
+.legacy.legacy .leader .tshape{ position:absolute; right:1.2rem; top:1.2rem; width:10.5rem; height:10.5rem; border-radius:14px; display:block;
+  color:var(--tc); background:#1b211e; box-shadow:0 14px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.06); }
 .legacy.legacy .leader .no{ font:800 .78rem/1 var(--font); letter-spacing:.06em; text-transform:uppercase; color:var(--tc); }
 .legacy.legacy .leader .nm{ font:800 1.7rem/1.1 var(--font); letter-spacing:-.02em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; position:relative; }
 .legacy.legacy .leader .sb{ color:var(--text-2); font-size:.88rem; position:relative; }
 .legacy.legacy .leader .v{ margin-top:.5rem; font:800 2rem/1 var(--font); letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:var(--tc); position:relative; }
 .legacy.legacy .ranks{ list-style:none; margin:0; padding:.35rem; display:flex; flex-direction:column; }
-.legacy.legacy .rk-row{ display:grid; grid-template-columns:1.6rem 32px minmax(0,1fr) minmax(0,1fr) 6.5rem; align-items:center; gap:.9rem; padding:.42rem .6rem; border-radius:6px; cursor:pointer; }
+.legacy.legacy .rk-row{ display:grid; grid-template-columns:1.6rem 40px minmax(0,1fr) minmax(0,1fr) 6.5rem; align-items:center; gap:.9rem; padding:.42rem .6rem; border-radius:6px; cursor:pointer; }
 .legacy.legacy .rk-row:hover{ background:var(--hover); }
 .legacy.legacy .rk-row .rk{ font-weight:700; font-size:.85rem; color:var(--text-3); text-align:right; font-variant-numeric:tabular-nums; }
 .legacy.legacy .rk-row img{ width:32px; height:32px; border-radius:6px; image-rendering:pixelated; background:var(--surface-3); }
-.legacy.legacy .tile.sm{ width:32px; height:32px; border-radius:6px; display:grid; place-items:center; font:800 .72rem/1 var(--font); color:#000; background:var(--tc); text-transform:uppercase; }
+.legacy.legacy .tshape.sm{ width:40px; height:40px; border-radius:8px; display:block; color:var(--tc); background:#1b211e; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
 .legacy.legacy .rk-row .who, .legacy.legacy .rrow .who{ display:flex; flex-direction:column; min-width:0; }
 .legacy.legacy .rk-row .nm, .legacy.legacy .rrow .nm{ font-weight:700; font-size:.92rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .legacy.legacy .rk-row .sb, .legacy.legacy .rrow .sb{ font-size:.78rem; color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -40,7 +40,7 @@
 .legacy.legacy .rk-row .bar:empty{ background:none; }
 .legacy.legacy .rk-row .bar i{ display:block; height:100%; border-radius:2px; background:var(--tc); }
 .legacy.legacy .rk-row .v{ font-weight:700; font-size:.9rem; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text); text-align:right; }
-@media (max-width: 640px){ .legacy.legacy .rk-row{ grid-template-columns:1.4rem 32px minmax(0,1fr) auto; } .legacy.legacy .rk-row .bar{ display:none; } }
+@media (max-width: 640px){ .legacy.legacy .rk-row{ grid-template-columns:1.4rem 40px minmax(0,1fr) auto; } .legacy.legacy .rk-row .bar{ display:none; } }
 
 /* Register */
 .legacy.legacy .reg{ padding:.4rem .4rem .8rem; }
@@ -65,6 +65,7 @@
   .legacy.legacy .acc-figs{ grid-template-columns:repeat(2, minmax(0,1fr)); }
   .legacy.legacy .stand{ grid-template-columns:minmax(0,1fr); }
   .legacy.legacy .leader{ min-height:13rem; }
+  .legacy.legacy .leader .tshape{ width:7.5rem; height:7.5rem; }
   .legacy.legacy .leader .bust{ width:9.5rem; height:9.5rem; }
 }
 @media (max-width: 640px){
@@ -83,5 +84,6 @@
   .legacy.legacy .acc-tabs button{ flex:none; }
   .legacy.legacy .leader{ min-height:14rem; }
   .legacy.legacy .leader .bust{ width:7.5rem; height:7.5rem; right:.6rem; top:.8rem; }
-  .legacy.legacy .leader .tile{ width:4.5rem; height:4.5rem; font-size:1.5rem; }
+  .legacy.legacy .leader .tshape{ width:6.5rem; height:6.5rem; }
 }
+.legacy.legacy .tshape{ padding:0; border:0; box-sizing:border-box; }

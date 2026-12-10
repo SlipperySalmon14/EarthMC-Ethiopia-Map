@@ -2413,6 +2413,7 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
 .spots-overlay{ image-rendering:pixelated; image-rendering:crisp-edges; }
 .spot-pop{ font-size:.84rem; line-height:1.45; }
 .spot-pop .mono{ display:inline-block; margin-top:.3rem; color:var(--muted); font-size:.78rem; user-select:all; }
+.pl-macc{ font:inherit; font-size:.72rem; background:var(--panel-2, #1b1d21); color:inherit; border:1px solid var(--line); border-radius:6px; padding:.15rem .3rem; margin-right:.25rem; }
 </style>
 </head>
 <body class="mv2">
@@ -3728,8 +3729,8 @@ const TERRAIN_URL_TEMPLATE = `${TERRAIN_BASE_URL}/{z}/{x}_{y}.png`;
    rejected it outright.
 
    So the only thing size costs you here is exposure: past the claim limit,
-   anyone may take your land, and the sole defence is a shield at 1g per 4
-   chunks over, daily. That is what the planner reports, and it is the more
+   anyone may take your land, and the only defence is getting back under it
+   with more residents. That is what the planner reports, and it is the more
    useful number anyway. The question when expanding is not what it costs to
    hold, it is whether you can hold it at all.
    ========================================================================= */
@@ -3738,7 +3739,6 @@ const RANGE_FROM_TOWN    = 1500;   // blocks from every member town's, chaining
 const PLAN_BASE_CLAIMS   = 12;     // a town's own floor
 const PLAN_PER_RESIDENT  = 16;     // each resident adds this (raised from 12 on 19 Nov 2026)
 const PLAN_CLAIM_COST    = 16;     // gold per chunk, one-off
-const PLAN_SHIELD_PER    = 4;      // 1g/day per this many chunks over
 
 function rangeDist(a, b){ return Math.hypot(a[0] - b[0], a[1] - b[1]); }
 
@@ -3893,7 +3893,7 @@ function rangeNation(){
    Figures confirmed against earthmc.net's own docs, not assumed. EarthMC has
    no per-chunk upkeep; it considered claim upkeep and rejected it. So the
    only thing size costs you is EXPOSURE: past the claim limit anyone may take
-   your land, and the sole defence is a shield at 1g per 4 chunks over, daily.
+   your land, and the only defence is getting back under it with more residents.
    That is what this reports, and it is the better question anyway.
    ========================================================================= */
 /* One nation picked out on the map; see ONE NATION, PICKED OUT. */
@@ -3901,6 +3901,9 @@ const nationFocus = { name: null, alone: false, t0: 0, raf: 0, layer: null, scra
 
 const expansionState = {
   mode: 'town',          // 'town' | 'nation'
+  loadedGroup: null,     // id of the saved plan loaded for editing, or null
+  mayorTarget: null,     // a mayor editing their town in this saved plan's id
+  myTowns: [],           // towns the signed-in mayor runs (from the Worker)
 
   /* TOWN MODE. Several towns can be planned at once — expansion is usually
      argued about a region at a time, not a town at a time — so each keeps its
@@ -4013,8 +4016,8 @@ function forecastFor(name, src){
 /* How far over its limit a town will be on a given day: from its forecast
    when there is one, otherwise only today is known. */
 function overAt(town, d){
-  // Shielded right now: nothing is takeable today. Later days stay forecast,
-  // since a shield's end date isn't published.
+  // Protected right now (a town kicked from a nation that gave it a bonus
+  // gets 24 hours): nothing is takeable today. Later days stay forecast.
   if (d === 0 && town.hasOverclaimShield) return 0;
   const fc = forecastFor(town.name);
   if (fc){ const p = fc.series[Math.min(d, fc.series.length - 1)]; return p ? p.over : 0; }
@@ -4078,7 +4081,7 @@ function expTakenFrom(name){
     });
     expansionState.plans.forEach(p => { if (p.locked) take(p.town.name, p.added); });
     expansionState.saved.forEach(g => {
-      if (expansionState.showing.has(g.id)) g.towns.forEach(t => take(t.name, t.added));
+      if (expansionState.showing.has(g.id)) g.towns.forEach(t => { if (!expansionState.plans.has(t.name)) take(t.name, t.added); });
     });
     expTakenSig = sig;
   }
@@ -4178,7 +4181,7 @@ function expOpenTown(town){
    A town that does not exist yet: a name, a mayor, how many residents it
    starts with, its nation, and a home block placed on the map. It is laid out
    around that block at the size asked for — skipping land other towns hold —
-   then painted like any other plan, with the same limit, cost and shield
+   then painted like any other plan, with the same limit and cost
    figures. Saved with the plan, and rebuilt from what was saved.
    ========================================================================= */
 function expPlannedTown(def){
@@ -4643,8 +4646,6 @@ function expTownFigures(plan){
     residentsNow: rNow, residentsNext: rNext, limitNow, limitNext, overNow, overNext,
     residentsNeeded: overNext > 0 ? Math.ceil(overNext / PLAN_PER_RESIDENT) : 0,
     goldCost: plan.added.size * PLAN_CLAIM_COST,   // unclaiming refunds nothing
-    shieldNow: Math.ceil(overNow / PLAN_SHIELD_PER),
-    shieldNext: Math.ceil(overNext / PLAN_SHIELD_PER),
   };
 }
 
@@ -4712,6 +4713,33 @@ function expTownAtChunk(cx, cz){ return chunkOwnerAt(cx, cz); }
 /* Snapshots the working plans under a name. Sets are copied to arrays here,
    not referenced: continuing to edit a town after saving must not reach back
    and change what was saved. */
+/* Writes the towns being planned back into the saved plan they were loaded
+   from, keeping its name and mayors. A town left as it was keeps the note of
+   which mayor last changed it. */
+function expUpdateGroup(id){
+  const g = expansionState.saved.find(x => x.id === id);
+  if (!g) return null;
+  const old = new Map(g.towns.map(t => [t.name, t]));
+  const same = (a, b) => a.length === b.size && a.every(k => b.has(k));
+  const towns = [...expansionState.plans.values()]
+    .filter(p => p.added.size || p.removed.size)
+    .map(p => {
+      const was = old.get(p.town.name);
+      const keep = was && was.editedBy && same(was.added, p.added) && same(was.removed, p.removed);
+      return Object.assign({
+        name: p.town.name,
+        added: [...p.added], removed: [...p.removed], extra: p.extra,
+        planned: p.town.planned || undefined,
+      }, keep ? { editedBy: was.editedBy, editedAt: was.editedAt } : {});
+    });
+  if (!towns.length){ auditLog.log('Nothing planned to save', 'warn'); return null; }
+  g.towns = towns;
+  expansionState.showing.add(g.id);
+  auditLog.log(`Saved the changes to "${g.name}"`, 'success');
+  scheduleSave();
+  return g;
+}
+
 function expSaveGroup(name){
   const towns = [...expansionState.plans.values()]
     .filter(p => p.added.size || p.removed.size)
@@ -4728,6 +4756,96 @@ function expSaveGroup(name){
   auditLog.log(`Saved "${name}" — ${towns.length} town(s), ${CoordUtils.fmt(chunks)} chunk(s)`, 'success');
   scheduleSave();
   return g;
+}
+
+/* ---- mayors on a saved plan ----
+   A planner adds a mayor by Minecraft name and picks what they may do:
+   see the plan, or also change their own town's part of it. The Worker
+   checks both on every request; this is only the controls. */
+function expEthiopiaMayors(){
+  const set = new Set();
+  ncAllTowns().forEach(t => { if (t && t.nationName === HOME_NATION && t.mayor) set.add(String(t.mayor)); });
+  return [...set].sort((a, b) => a.localeCompare(b));
+}
+function expMayorsHtml(g){
+  const list = g.mayors || [];
+  let dl = document.getElementById('expMayorList');
+  if (!dl){ dl = document.createElement('datalist'); dl.id = 'expMayorList'; document.body.appendChild(dl); }
+  const names = expEthiopiaMayors();
+  if (dl.dataset.n !== String(names.length)){
+    dl.dataset.n = String(names.length);
+    dl.replaceChildren(...names.map(nm => { const o = document.createElement('option'); o.value = nm; return o; }));
+  }
+  return '<div class="pl-mayors">' +
+    '<div class="nc-officer-label" style="margin:.5rem 0 .3rem">Mayors who can see it</div>' +
+    (list.length ? list.map(m =>
+      '<div class="hw-admin-row nc-part-row">' +
+        `<span class="hw-name" style="flex:1 1 auto">${escapeHtml(m.name)}</span>` +
+        `<select class="pl-macc" data-expmayacc="${g.id}" data-name="${escapeHtml(m.name)}" aria-label="What ${escapeHtml(m.name)} can do">` +
+          `<option value="view"${m.access === 'edit' ? '' : ' selected'}>Can view</option>` +
+          `<option value="edit"${m.access === 'edit' ? ' selected' : ''}>Can edit own town</option></select>` +
+        `<button type="button" class="hw-mini danger" data-expmaydel="${g.id}" data-name="${escapeHtml(m.name)}" title="Remove">&times;</button>` +
+      '</div>').join('') : '<p class="hint" style="margin:0 0 .3rem">Nobody yet. Only planners can see it.</p>') +
+    '<div class="pl-pick" style="margin-top:.3rem">' +
+      `<input type="text" id="expMayIn${g.id}" list="expMayorList" maxlength="16" autocomplete="off" placeholder="Mayor's Minecraft name" aria-label="Mayor to add">` +
+      `<button type="button" class="btn btn-accent btn-small" data-expmayadd="${g.id}">Add</button></div>` +
+  '</div>';
+}
+function expMayorsChanged(){ scheduleSave(); renderExpansionPanel(); }
+
+async function mayorPlansLoad(){
+  try {
+    const r = await fetch(CONFIG.CORS_PROXY.replace(/\/+$/, '') + '/api/planning/shared', { credentials: 'include' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    expLoadFromFeatures(Array.isArray(d.features) ? d.features : []);
+    expansionState.myTowns = Array.isArray(d.myTowns) ? d.myTowns.filter(x => typeof x === 'string') : [];
+    expansionState.saved.forEach(g => expansionState.showing.add(g.id));
+    refreshMapLayers();
+    if (typeof renderExpansionPanel === 'function') renderExpansionPanel();
+  } catch (err){
+    auditLog.log('The plans shared with you could not be loaded: ' + err.message, 'warn');
+  }
+}
+function expMayorEdit(id, name){
+  const g = expansionState.saved.find(x => x.id === id);
+  if (!g || g.access !== 'edit' || !expansionState.myTowns.includes(name)) return;
+  const town = ncAllTowns().find(t => t.name === name);
+  if (!town){ auditLog.log(`${name} isn't loaded on the map yet. Try again in a moment.`, 'warn'); return; }
+  const entry = g.towns.find(t => t.name === name);
+  expansionState.plans.clear();
+  expansionState.plans.set(name, {
+    town, added: new Set(entry ? entry.added : []), removed: new Set(entry ? entry.removed : []),
+    extra: entry ? entry.extra || 0 : 0, locked: true,
+  });
+  expansionState.mayorTarget = id;
+  expOpenTown(town);
+}
+async function expMayorSave(){
+  const g = expansionState.saved.find(x => x.id === expansionState.mayorTarget);
+  const p = [...expansionState.plans.values()][0];
+  if (!g || !p || expansionState.mayorBusy) return;
+  if (expansionState.editing) expLockIn();
+  expansionState.mayorBusy = true; renderExpansionPanel();
+  const town = { name: p.town.name, added: [...p.added], removed: [...p.removed], extra: p.extra || 0 };
+  try {
+    const r = await fetch(CONFIG.CORS_PROXY.replace(/\/+$/, '') + '/api/planning/shared', {
+      method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: g.id, town }),
+    });
+    if (!r.ok){ let why = ''; try { const d = await r.json(); why = d.detail || d.error || ''; } catch (_e) {} throw new Error(why || 'HTTP ' + r.status); }
+    const i = g.towns.findIndex(t => t.name === town.name);
+    if (!town.added.length && !town.removed.length){ if (i >= 0) g.towns.splice(i, 1); }
+    else if (i >= 0) g.towns[i] = town; else g.towns.push(town);
+    expansionState.plans.clear(); expansionState.editing = null; expansionState.mayorTarget = null;
+    expansionState.showing.add(g.id);
+    auditLog.log(`Saved ${town.name}'s land to "${g.name}"`, 'success');
+  } catch (err){
+    auditLog.log('Not saved: ' + err.message, 'error');
+  } finally {
+    expansionState.mayorBusy = false;
+    refreshMapLayers(); renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
+  }
 }
 
 /* Loads a saved group back into the working set so it can be edited again.
@@ -4751,6 +4869,7 @@ function expLoadGroup(id){
   });
   expansionState.editing = null;
   expansionState.mode = 'town';
+  expansionState.loadedGroup = g.id;
   if (missing.length){
     auditLog.log(`Loaded "${g.name}" — ${missing.length} town(s) no longer on the map: ` +
       missing.join(', '), 'warn');
@@ -5506,9 +5625,9 @@ class EarthMCClient{
       isCapital: !!(raw.status && raw.status.isCapital),
       isRuined: !!(raw.status && raw.status.isRuined),
       isOverClaimed: !!(raw.status && raw.status.isOverClaimed),
-      /* Since 19 Nov 2026: true while the town can't be overclaimed. That
-         covers the paid shield and the new 24-hour protection a town gets
-         when it is kicked from a nation that gave it a bonus. */
+      /* Since 19 Nov 2026: true while the town can't be overclaimed. Covers
+         the 24-hour protection a town gets when it is kicked from a nation
+         that gave it a bonus. (Paid overclaim shields no longer exist.) */
       hasOverclaimShield: !!(raw.status && raw.status.hasOverclaimShield),
       // Confirmed present on EarthMC's v3 town payload alongside the other
       // status flags above (earthmc.net/docs/api). isOpen = anyone can join
@@ -5565,7 +5684,10 @@ function expPlannedChunksFor(name){
   // The one being painted is drawn by the overlay instead, in green and red —
   // fusing it early would hide which chunks you just put down.
   if (plan && plan.locked) take(plan.added, plan.removed);
-  expansionState.saved.forEach(g => {
+  /* A town loaded into the planner is that copy alone: drawing the saved
+     version under it too made its land look already taken, so the brush
+     treated new chunks as the town's own and nothing could be changed. */
+  if (!plan) expansionState.saved.forEach(g => {
     if (!expansionState.showing.has(g.id)) return;
     const entry = g.towns.find(t => t.name === name);
     if (entry) take(entry.added, entry.removed);
@@ -10613,7 +10735,83 @@ function planBordersKey(){
 }
 /* A day's record (or the live one) with the moves made. The record itself
    is shared and cached, so this makes a copy. */
+/* Finished town plans (and saved plans that are showing), as land each
+   town gains or loses. The town outlines already draw these; the nation
+   borders get the same so the two agree. */
+function planLandEdits(){
+  const P = expansionState;
+  if (!P.plans.size && !P.saved.length) return null;
+  const names = new Set();
+  P.plans.forEach((p, n) => { if (p.locked) names.add(n); });
+  P.saved.forEach(g => { if (P.showing.has(g.id)) g.towns.forEach(t => names.add(t.name)); });
+  if (!names.size) return null;
+  try { expTakenFrom(''); if (expTakenMemo) expTakenMemo.forEach((_v, n) => names.add(n)); } catch (_e) {}
+  const out = new Map();
+  names.forEach(n => { const e = expPlannedChunksFor(n); if (e) out.set(n, e); });
+  return out.size ? out : null;
+}
+function planLandKey(){
+  const ed = planLandEdits();
+  if (!ed) return '';
+  let s = '';
+  [...ed.keys()].sort().forEach(n => {
+    const e = ed.get(n); let hsh = 0;
+    e.added.forEach(k => { for (let i = 0; i < k.length; i++) hsh = (hsh * 31 + k.charCodeAt(i)) | 0; hsh = (hsh + 7919) | 0; });
+    e.removed.forEach(k => { for (let i = 0; i < k.length; i++) hsh = (hsh * 37 + k.charCodeAt(i)) | 0; });
+    s += n + ':' + e.added.size + ':' + e.removed.size + ':' + hsh + ',';
+  });
+  return '|l:' + s;
+}
+function planRunsOf(keys){
+  const rows = new Map();
+  keys.forEach(k => { const c = k.indexOf(','); const x = +k.slice(0, c), z = +k.slice(c + 1);
+    let r = rows.get(z); if (!r) rows.set(z, r = []); r.push(x); });
+  const runs = [];
+  [...rows.keys()].sort((a, b) => a - b).forEach(z => {
+    const xs = rows.get(z).sort((a, b) => a - b);
+    let s = xs[0], p = xs[0];
+    for (let i = 1; i <= xs.length; i++){
+      if (i < xs.length && xs[i] === p + 1){ p = xs[i]; continue; }
+      if (i < xs.length && xs[i] === p) continue;
+      runs.push(z, s, p - s + 1);
+      if (i < xs.length){ s = p = xs[i]; }
+    }
+  });
+  return runs;
+}
+function planLandApply(snap){
+  const ed = snap && planLandEdits();
+  if (!ed) return snap;
+  const nations = (snap.nations || []).slice();
+  const seen = new Set();
+  const towns = (snap.towns || []).map(t => {
+    const e = ed.get(t[0]);
+    if (!e) return t;
+    seen.add(t[0]);
+    const set = new Set(), runs = t[5] || [];
+    for (let k = 0; k + 2 < runs.length; k += 3) for (let x = runs[k + 1]; x < runs[k + 1] + runs[k + 2]; x++) set.add(x + ',' + runs[k]);
+    e.removed.forEach(k => set.delete(k));
+    e.added.forEach(k => set.add(k));
+    const u = t.slice(); u[5] = planRunsOf(set);
+    if (u.length > 7) u[7] = 1;             // a plan is not growth on the server
+    return u;
+  }).filter(t => t[5] && t[5].length);
+  // towns that only exist as a plan ("Plan a new town")
+  ed.forEach((e, name) => {
+    if (seen.has(name) || !e.added.size) return;
+    const p = expansionState.plans.get(name);
+    const nn = p && p.town && p.town.nationName;
+    let ni = -1;
+    if (nn){
+      ni = nations.findIndex(n => String(n[0]).toLowerCase() === nn.toLowerCase());
+      if (ni < 0){ const c = nationColors(nn); ni = nations.length; nations.push([nn, c.fill, c.outline]); }
+    }
+    towns.push([name, ni, 0, 1, '', planRunsOf(e.added)]);
+  });
+  return Object.assign({}, snap, { nations, towns });
+}
 function planBordersApply(snap){
+  snap = planLandApply(snap);
   if (!snap || !planBordersMoves()) return snap;
   const target = expansionState.nation, want = target.toLowerCase();
   const nations = (snap.nations || []).slice();
@@ -10626,7 +10824,14 @@ function planBordersApply(snap){
   });
   return Object.assign({}, snap, { nations, towns });
 }
-let planBordersTimer = 0;
+let planBordersTimer = 0, planLandLast = '';
+function planLandCheck(){
+  let k = '';
+  try { k = planLandKey(); } catch (_e) { return; }
+  if (k === planLandLast) return;
+  planLandLast = k;
+  if (showLiveBorders || allianceMode || planBordersOn()) planBordersSoon();
+}
 function planBordersSoon(){
   clearTimeout(planBordersTimer);
   planBordersTimer = setTimeout(() => { liveBordersUpdate(); }, 180);
@@ -10853,7 +11058,7 @@ async function liveBordersUpdate(){
     if (live0) await liveBordersTrend(live0);
     const live = planBordersApply(live0);
     const snap = live && amode ? allianceSnap(live, amode) : live;
-    const atag = (amode ? '|a' + amode + alliances.ver : '') + planBordersKey();
+    const atag = (amode ? '|a' + amode + alliances.ver : '') + planBordersKey() + planLandKey();
     let sig, make, source;
     if (snap){
       sig = 'live|' + worldCache.fetchedAt + '|' + snap.towns.length + '|' + hist.reachI + atag;
@@ -10873,7 +11078,7 @@ async function liveBordersUpdate(){
       const i = index.length - 1;
       sig = 'day|' + index[i].date + '|' + hist.reachI + atag;
       source = index[i].date;
-      make = !amode && !planBordersMoves() ? () => histFrameFor(i, hist.reachI) : async () => {
+      make = !amode && !planBordersMoves() && !planLandEdits() ? () => histFrameFor(i, hist.reachI) : async () => {
         const reach = HIST_REACHES[hist.reachI][0];
         const moon = await moonBox().catch(() => null);
         const moved = planBordersApply(await histDay(index[i].date));
@@ -12974,6 +13179,7 @@ function refreshMapLayers(){
   mapLayerRefreshTimer = setTimeout(() => {
     renderTownMarkers(state.towns);
     renderNationClaims(state.towns);
+    planLandCheck();
     // Highways LAST, always.
     //
     // preferCanvas puts every vector layer on ONE shared canvas, where paint
@@ -13388,7 +13594,14 @@ function clearClaimIndex(){
 
 function renderNationClaims(allTowns){
   let towns = focusFilter(townsForActiveView(allTowns));
-  if (!showClaims || hist.on){ clearClaimIndex(); placeAllMarkers(); return; }
+  if (hist.on){ clearClaimIndex(); placeAllMarkers(); return; }
+  /* With Town borders off, the planner still draws the towns that have a
+     finished plan: otherwise the plan you just made is nowhere on the map. */
+  if (!showClaims){
+    const planned = activeView === 'planning' ? towns.filter(t => expPlannedChunksFor(t.name)) : [];
+    if (!planned.length){ clearClaimIndex(); placeAllMarkers(); return; }
+    towns = planned;
+  }
 
   /* Low quality drops claim outlines entirely — they are the most expensive
      layer, and on a phone that is the right trade. But a finished plan is now
@@ -14490,7 +14703,8 @@ function renderExpansionPanel(){
   const mode = expansionState.mode;
 
   const MODES = { town: 'Town land', nation: 'Nation membership', watch: 'Overclaim watch', spots: 'Town spots', chain: 'Chain' };
-  let out = '<div class="tabs exp-modes">' +
+  if (expMayorMode() && mode !== 'town'){ expansionState.mode = 'town'; return renderExpansionPanel(); }
+  let out = expMayorMode() ? '' : '<div class="tabs exp-modes">' +
     Object.keys(MODES).map(m =>
       `<button type="button" class="btn ${m === mode ? 'btn-accent' : 'btn-primary'} btn-small" ` +
       `data-expmode="${m}">${MODES[m]}</button>`).join('') + '</div>';
@@ -14499,17 +14713,22 @@ function renderExpansionPanel(){
     const plans = [...expansionState.plans.values()];
     const editing = expansionState.editing;
 
-    if (!editing){
+    if (expMayorMode() && !editing && !plans.length){
+      out += '<p class="empty-hint">' + (expansionState.saved.length
+        ? 'Expansion plans the government has shared with you. Open one to see the towns in it.'
+        : 'No plans have been shared with you.') + '</p>';
+    }
+    if (!editing && !expMayorMode()){
       out += '<div class="pl-pick"><input type="text" id="expPick" list="expPickList" autocomplete="off" ' +
         'placeholder="Town to plan" aria-label="Town to plan">' +
         '<button type="button" class="btn btn-accent btn-small" id="expPickGo">Plan</button></div>';
       expEnsureTownList();
     }
-    if (!plans.length && !editing){
+    if (!plans.length && !editing && !expMayorMode()){
       out += '<p class="empty-hint">Type a town above, or open one on the map or globe and choose ' +
         '&ldquo;Plan expansion&rdquo;. A new town can be planned below. Several towns can be planned at once.</p>';
     }
-    if (!editing) out += newTownFormHtml();
+    if (!editing && !expMayorMode()) out += newTownFormHtml();
 
     /* The one being painted gets the full readout. The rest are a list — a
        stack of six full breakdowns is unreadable, and only one is being
@@ -14542,7 +14761,7 @@ function renderExpansionPanel(){
           `<div class="pl-meter-t"><span><b>${n(f.next)}</b> of ${n(f.limitNext)} chunks</span>` +
             `<span>${over ? n(f.overNext) + ' over the limit' : n(f.limitNext - f.next) + ' to spare'}</span></div>` +
           (over ? `<p class="pl-warn">Overclaimable. Needs ${n(f.residentsNeeded)} more resident` +
-            `${f.residentsNeeded === 1 ? '' : 's'}, or a shield at ${n(f.shieldNext)}g a day.</p>` : '') +
+            `${f.residentsNeeded === 1 ? '' : 's'}.</p>` : '') +
         '</div>' +
         '<div class="pl-tools" role="toolbar" aria-label="Painting tools">' +
           '<div class="pl-seg">' + tb('brush', 'Brush', 'B', 'Drag to paint (B)') + tb('box', 'Box', 'R', 'Drag a rectangle (R)') +
@@ -14565,7 +14784,6 @@ function renderExpansionPanel(){
             `<span>${n(f.residentsNow)}${f.residentsNow !== f.residentsNext ? ` <span style="color:var(--brass-hi)">&#8594; ${n(f.residentsNext)}</span>` : ''}</span>` +
             '<button type="button" class="pl-step" id="expPlus" aria-label="One more resident">+</button></span></div>' +
           row('Over the limit', n(f.overNow), n(f.overNext)) +
-          row('Shield, per day', f.shieldNow + 'g', f.shieldNext + 'g') +
           `<div class="econ-row"><span>Cost to claim</span><span class="econ-num" style="color:var(--brass-hi)">${n(f.goldCost)}g</span></div>` +
         '</div>' +
         `<p class="hint" style="margin:.1rem 0 0">${n(plan.added.size)} added, ` +
@@ -14664,11 +14882,19 @@ function renderExpansionPanel(){
             `<button type="button" class="hw-mini danger" data-expdrop="${escapeHtml(p.town.name)}">&times;</button>` +
           '</div>';
         }).join('') +
-        '<div class="hw-route-controls" style="margin-top:.5rem">' +
-          '<button type="button" class="btn btn-accent btn-small" id="expSave" ' +
-            'style="flex:1 1 auto">Save as a plan</button>' +
-          '<button type="button" class="btn btn-primary btn-small" id="expClearAll">Clear</button>' +
-        '</div></div>';
+        (() => {
+          const mg = expMayorMode() && expansionState.saved.find(x => x.id === expansionState.mayorTarget);
+          const lg = !mg && expansionState.saved.find(x => x.id === expansionState.loadedGroup);
+          return '<div class="hw-route-controls" style="margin-top:.5rem">' +
+            (mg ? `<button type="button" class="btn btn-accent btn-small" id="expMayorSave" style="flex:1 1 auto"${expansionState.mayorBusy ? ' disabled' : ''}>` +
+                (expansionState.mayorBusy ? 'Saving…' : `Save to ${escapeHtml(mg.name)}`) + '</button>'
+              : expMayorMode() ? ''
+              : lg ? `<button type="button" class="btn btn-accent btn-small" id="expSaveInto" style="flex:1 1 auto">Save to ${escapeHtml(lg.name)}</button>` +
+                '<button type="button" class="btn btn-primary btn-small" id="expSave">Save as new</button>'
+              : '<button type="button" class="btn btn-accent btn-small" id="expSave" style="flex:1 1 auto">Save as a plan</button>') +
+            '<button type="button" class="btn btn-primary btn-small" id="expClearAll">' + (mg ? 'Cancel' : 'Clear') + '</button>' +
+          '</div>';
+        })() + '</div>';
     }
 
     /* Saved plans, as a folder bar. A mass expansion is argued about as one
@@ -14676,10 +14902,10 @@ function renderExpansionPanel(){
        time. Open one to see what is inside it. */
     if (expansionState.saved.length){
       out += '<div style="margin-top:1rem;padding-top:.7rem;border-top:1px solid var(--line)">' +
-        '<div class="nc-officer-label">Saved plans' +
+        '<div class="nc-officer-label">' + (expMayorMode() ? 'Shared with you' : 'Saved plans' +
           (planningAccess.personal && !state.adminMode ? ' · saved to your account'
-            : state.adminMode || planningAccess.planner ? ' · shared' : ' · this session only') + '</div>' +
-        (state.adminMode || planningAccess.planner ? '' :
+            : state.adminMode || planningAccess.planner ? ' · shared' : ' · this session only')) + '</div>' +
+        (state.adminMode || planningAccess.planner || expMayorMode() ? '' :
           '<p class="hint" style="margin:0 0 .4rem">Unlock the admin console to keep ' +
           'these &mdash; only a Manager can write to the shared store, so without it ' +
           'they are gone on refresh.</p>') +
@@ -14697,15 +14923,26 @@ function renderExpansionPanel(){
               `${CoordUtils.fmt(chunks * PLAN_CLAIM_COST)}g</span></span>` +
             `<button type="button" class="hw-mini" data-expopen="${g.id}">` +
               (open ? '\u25b4' : '\u25be') + '</button>' +
-            `<button type="button" class="hw-mini" data-exploadg="${g.id}">edit</button>` +
-            `<button type="button" class="hw-mini danger" data-expdelg="${g.id}">&times;</button>` +
+            (expMayorMode() ? `<span class="hw-meta" style="margin:0 .2rem">${g.access === 'edit' ? 'can edit' : 'view only'}</span>`
+              : `<button type="button" class="hw-mini" data-exploadg="${g.id}">edit</button>` +
+                `<button type="button" class="hw-mini danger" data-expdelg="${g.id}">&times;</button>`) +
           '</div>';
           if (open){
+            const mine = new Set(expMayorMode() && g.access === 'edit' ? expansionState.myTowns : []);
             block += g.towns.map(t =>
               '<div class="hw-admin-row nc-part-row">' +
               `<span class="hw-name" style="flex:1 1 auto">${escapeHtml(t.name)}` +
                 `<span class="hw-meta" style="margin-left:.4rem">+${t.added.length}` +
-                (t.removed.length ? ` &minus;${t.removed.length}` : '') + '</span></span></div>').join('');
+                (t.removed.length ? ` &minus;${t.removed.length}` : '') +
+                (t.editedBy && !expMayorMode() ? ` · changed by ${escapeHtml(t.editedBy)}` : '') + '</span></span>' +
+              (mine.has(t.name) ? `<button type="button" class="hw-mini" data-expmayedit="${g.id}" data-town="${escapeHtml(t.name)}">edit</button>` : '') +
+              '</div>').join('');
+            [...mine].filter(nm => !g.towns.some(t => t.name === nm)).forEach(nm => {
+              block += '<div class="hw-admin-row nc-part-row">' +
+                `<span class="hw-name" style="flex:1 1 auto">${escapeHtml(nm)}<span class="hw-meta" style="margin-left:.4rem">not in this plan</span></span>` +
+                `<button type="button" class="hw-mini" data-expmayedit="${g.id}" data-town="${escapeHtml(nm)}">add land</button></div>`;
+            });
+            if (!expMayorMode() && (state.adminMode || (planningAccess.planner && !planningAccess.personal))) block += expMayorsHtml(g);
           }
           return block;
         }).join('') + '</div>';
@@ -14966,6 +15203,7 @@ function renderExpansionPanel(){
 
   bind('expClearAll', () => {
     expansionState.plans.clear(); expansionState.editing = null;
+    expansionState.loadedGroup = null; expansionState.mayorTarget = null;
     /* The claim layer holds the fused shape now, so a plan change has to
      repaint it. Debounced to end-of-tick inside refreshMapLayers, so calling
      it from every one of these costs a single repaint. */
@@ -15011,6 +15249,13 @@ function renderExpansionPanel(){
   host.querySelectorAll('[data-expbrush]').forEach(b => b.addEventListener('click', () => expSetBrush(Number(b.dataset.expbrush))));
   bind('expUndo', expUndo);
   bind('expRedo', expRedo);
+  bind('expSaveInto', () => {
+    if (expUpdateGroup(expansionState.loadedGroup)){
+      expansionState.plans.clear(); expansionState.editing = null; expansionState.loadedGroup = null;
+      refreshMapLayers(); renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
+    }
+  });
+  bind('expMayorSave', () => expMayorSave());
   bind('expSave', () => {
     const name = (window.prompt('Name this expansion plan',
       'Expansion ' + (expansionState.saved.length + 1)) || '').trim();
@@ -15031,12 +15276,39 @@ function renderExpansionPanel(){
     renderExpansionPanel();
   });
   on('[data-exploadg]', (e) => expLoadGroup(Number(e.currentTarget.dataset.exploadg)));
+  on('[data-expmayedit]', (e) => expMayorEdit(Number(e.currentTarget.dataset.expmayedit), e.currentTarget.dataset.town));
+  on('[data-expmayadd]', (e) => {
+    const id = Number(e.currentTarget.dataset.expmayadd);
+    const g = expansionState.saved.find(x => x.id === id);
+    const el = document.getElementById('expMayIn' + id);
+    const name = el ? el.value.trim() : '';
+    if (!g || !name) return;
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(name)){ auditLog.log('That isn\u2019t a Minecraft name', 'warn'); return; }
+    g.mayors = g.mayors || [];
+    if (g.mayors.some(m => m.name.toLowerCase() === name.toLowerCase())) return;
+    g.mayors.push({ name, access: 'view' });
+    expMayorsChanged();
+  });
+  on('[data-expmaydel]', (e) => {
+    const g = expansionState.saved.find(x => x.id === Number(e.currentTarget.dataset.expmaydel));
+    if (!g) return;
+    g.mayors = (g.mayors || []).filter(m => m.name !== e.currentTarget.dataset.name);
+    expMayorsChanged();
+  });
+  host.querySelectorAll('[data-expmayacc]').forEach(s => s.addEventListener('change', () => {
+    const g = expansionState.saved.find(x => x.id === Number(s.dataset.expmayacc));
+    const m = g && (g.mayors || []).find(x => x.name === s.dataset.name);
+    if (!m) return;
+    m.access = s.value === 'edit' ? 'edit' : 'view';
+    expMayorsChanged();
+  }));
   on('[data-expdelg]', (e) => {
     const id = Number(e.currentTarget.dataset.expdelg);
     const g = expansionState.saved.find(x => x.id === id);
     if (g && !window.confirm(`Delete the plan "${g.name}"?`)) return;
     expansionState.saved = expansionState.saved.filter(x => x.id !== id);
     expansionState.showing.delete(id);
+    if (expansionState.loadedGroup === id) expansionState.loadedGroup = null;
     if (expansionState.openGroup === id) expansionState.openGroup = null;
     scheduleSave();
     refreshMapLayers();
@@ -15912,7 +16184,7 @@ function renderTownTable(towns){
     if (t.isCapital)     wrap.appendChild(makeFlag('cap', '★', 'Capital'));
     if (t.isOpen)        wrap.appendChild(makeFlag('open', 'OPEN', 'Anyone can join without an invite'));
     if (t.isOverClaimed && perkSees(t)) wrap.appendChild(t.hasOverclaimShield
-      ? makeFlag('shield', '\u25C8', 'Over-claimed, but shielded right now: nobody can take its land until the shield ends')
+      ? makeFlag('shield', '\u25C8', 'Over-claimed, but protected for now: nobody can take its land yet')
       : makeFlag('risk', '!', 'Over-claimed — more chunks than the treasury supports'));
     const fall = townActivity(t);
     if (fall.daysLeft !== null && fall.daysLeft <= WARN_DAYS){
@@ -17663,7 +17935,7 @@ function renderEthiopiaPanel(towns){
       const div = document.createElement('div');
       div.className = 'eth-alert';
       div.textContent = `${t.name} is over-claimed — ${CoordUtils.fmt(t.townBlocks)} chunks on ${CoordUtils.fmt(t.balance)}g` +
-        (t.hasOverclaimShield ? ' · shielded for now' : '');
+        (t.hasOverclaimShield ? ' · protected for now' : '');
       dom.ethAlerts.appendChild(div);
     });
   }
@@ -21888,7 +22160,7 @@ async function loadRegionsFromBackend(){
   };
 
   // A visa holder's plans are their own (personalPlansLoad), not the shared map's.
-  load('plans', () => { if (!planningAccess.personal) expLoadFromFeatures(persistRaw.plans); });
+  load('plans', () => { if (!planningAccess.personal && !planningAccess.mayor) expLoadFromFeatures(persistRaw.plans); });
   draw('plans', () => {
     if (persistRaw.plans.length){
       auditLog.log(`Loaded ${expansionState.saved.length} expansion plan(s)`, 'success');
@@ -22740,9 +23012,11 @@ function expToFeatures(){
       kind: 'expansion-plan',
       id: g.id,
       name: g.name,
+      mayors: (g.mayors || []).map(m => ({ name: m.name, access: m.access === 'edit' ? 'edit' : 'view' })),
       towns: g.towns.map(t => Object.assign({
         name: t.name, added: t.added, removed: t.removed, extra: t.extra || 0,
-      }, t.planned ? { planned: t.planned } : {})),
+      }, t.planned ? { planned: t.planned } : {},
+         t.editedBy ? { editedBy: t.editedBy, editedAt: t.editedAt || '' } : {})),
     },
   }));
 }
@@ -22762,12 +23036,17 @@ function expLoadFromFeatures(features){
       if (id > maxId) maxId = id;
       expansionState.saved.push({
         id, name: p.name || 'Expansion',
+        access: p.access === 'edit' ? 'edit' : p.access === 'view' ? 'view' : null,
+        mayors: (Array.isArray(p.mayors) ? p.mayors : [])
+          .filter(m => m && typeof m.name === 'string' && /^[A-Za-z0-9_]{3,16}$/.test(m.name))
+          .map(m => ({ name: m.name, access: m.access === 'edit' ? 'edit' : 'view' })),
         towns: p.towns.map(t => Object.assign({
           name: t.name,
           added: Array.isArray(t.added) ? t.added : [],
           removed: Array.isArray(t.removed) ? t.removed : [],
           extra: t.extra || 0,
-        }, t.planned && typeof t.planned === 'object' ? { planned: t.planned } : {})),
+        }, t.planned && typeof t.planned === 'object' ? { planned: t.planned } : {},
+           typeof t.editedBy === 'string' ? { editedBy: t.editedBy, editedAt: String(t.editedAt || '') } : {})),
       });
     } catch (err){
       persistKeepFeature(f);
@@ -22993,7 +23272,10 @@ let viewerTier = 'unverified';
 /* Planning is for the President, Vice President, Treasurer, the Secretaries
    and Managers. The Worker decides, live against Discord; this only mirrors
    its answer so the tab and the popup buttons appear for the right people. */
-let planningAccess = { planner: false, as: null, personal: false };
+let planningAccess = { planner: false, as: null, personal: false, mayor: false };
+/* A mayor a planner added to a plan, without the Planning role: sees those
+   plans, and changes their own town's part when given edit. */
+function expMayorMode(){ return !!planningAccess.mayor && !planningAccess.planner && !state.adminMode; }
 
 function viewerIsCitizen(){
   return ['citizen', 'treasurer', 'manager'].includes(viewerTier);
@@ -23445,8 +23727,10 @@ async function loadViewer(){
       const r2 = await fetch(CONFIG.CORS_PROXY.replace(/\/+$/, '') + '/api/planning/access', { credentials: 'include' });
       if (r2.ok){
         const a = await r2.json();
-        planningAccess = { planner: !!a.planner, as: a.as || null, personal: !!a.personal };
+        planningAccess = { planner: !!a.planner, as: a.as || null, personal: !!a.personal,
+          mayor: !a.planner && Number(a.shared) > 0 };
         if (planningAccess.personal) personalPlansLoad();
+        if (planningAccess.mayor) mayorPlansLoad();
       }
     }
   } catch(_err){ /* treated as a stranger, which is the safe default */ }
@@ -23502,16 +23786,19 @@ function applyViewerGate(){
   // you to open, so it does not appear rather than opening to a dead end.
   if (dom.btnAdminToggle) dom.btnAdminToggle.hidden = !viewerIsManager();
   if (dom.viewTabPlanning){
-    dom.viewTabPlanning.hidden = !planningAccess.planner;
+    dom.viewTabPlanning.hidden = !planningAccess.planner && !planningAccess.mayor;
     const intro = document.getElementById('planIntro');
+    if (intro && planningAccess.mayor && !planningAccess.planner) intro.textContent =
+      'Expansion plans you were added to. Turn one on to see it on the map.';
     if (intro && planningAccess.personal) intro.textContent = 'Plan new land for any town, including land taken from towns over ' +
       'their limit and the day it becomes possible; model towns joining or leaving a nation; and forecast which towns are going ' +
       'over their limit. Your plans are saved to your account, and only you can see them.';
-    dom.viewTabPlanning.title = planningAccess.personal ? 'Planning — your own plans, saved to your account'
+    dom.viewTabPlanning.title = planningAccess.mayor && !planningAccess.planner ? 'Plans shared with you'
+      : planningAccess.personal ? 'Planning — your own plans, saved to your account'
       : planningAccess.as ? `Planning — open to you as ${planningAccess.as}` : '';
   }
   document.body.classList.toggle('planner', planningAccess.planner);
-  if (!planningAccess.planner && activeView === 'planning') setSidebarView(member ? 'ethiopia' : 'global');
+  if (!planningAccess.planner && !planningAccess.mayor && activeView === 'planning') setSidebarView(member ? 'ethiopia' : 'global');
 
   if (!member && activeView !== 'global' && !(perk && (activeView === 'settings' || (activeView === 'planning' && planningAccess.planner)))) setSidebarView('global');
   // setSidebarView('ethiopia') runs at boot before loadViewer()'s fetch has
@@ -23659,5 +23946,3 @@ setInterval(() => { if (state.lastSync) dom.statLastSync.textContent = relTime(s
 <script src="assets/election-banner.js?v=1"></script>
 </body>
 </html>
-
-   

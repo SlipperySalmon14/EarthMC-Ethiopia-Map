@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="assets/ui.css?v=1">
 <link rel="stylesheet" href="assets/ui-b.css?v=1">
 <link rel="stylesheet" href="assets/home-people.css?v=1">
+<link rel="stylesheet" href="assets/home-reclaim.css?v=1">
 <script>document.documentElement.setAttribute('data-look','b');</script>
 
 <style>
@@ -123,9 +124,11 @@
     <button type="button" role="tab" data-tab="towns" aria-selected="true">Towns</button>
     <button type="button" role="tab" data-tab="people" aria-selected="false">People</button>
     <button type="button" role="tab" data-tab="shortlist" aria-selected="false">Shortlist</button>
+    <button type="button" role="tab" data-tab="reclaim" aria-selected="false">Reclaim</button>
   </div>
   <div id="haPeople" data-hp hidden></div>
   <div id="haShortlist" hidden></div>
+  <div id="haReclaim" hidden></div>
   <div id="haTowns">
 
   <div class="grid figs">
@@ -255,7 +258,8 @@
 </template>
 
 <script src="assets/shell.js?v=1"></script>
-<script src="assets/home-people.js?v=1"></script>
+<script src="assets/home-people.js?v=2"></script>
+<script src="assets/home-reclaim.js?v=1"></script>
 <script>
 'use strict';
 var PROXY = ETH.PROXY, page = document.getElementById('page');

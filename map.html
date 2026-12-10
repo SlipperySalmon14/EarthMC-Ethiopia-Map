@@ -2387,7 +2387,10 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
 .tt-seg button[aria-pressed="true"]{ background:var(--parchment); color:#0b0e0d; }
 .tt-key{ display:flex; gap:1rem; font-size:.8rem; color:var(--muted); }
 .tt-key i{ display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:.4rem; vertical-align:-1px; }
-.tt-key .k-safe{ background:#4ade80; } .tt-key .k-fit{ background:#fcd116; }
+.tt-key{ flex-wrap:wrap; }
+.tt-key .k-safe{ background:rgba(74,222,128,.45); box-shadow:inset 0 0 0 2px #4ade80; }
+.tt-key .k-fit{ background:rgba(74,222,128,.14); box-shadow:inset 0 0 0 2px #4ade80; }
+.tt-key .k-no{ background:rgba(8,10,12,.75); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); }
 .tt-note{ margin:0; font-size:.84rem; color:var(--parchment); }
 .tt-note.tt-bad{ color:var(--terracotta-hi); }
 .tt-src{ margin:0; font-size:.76rem; color:var(--muted-dim); line-height:1.4; }
@@ -9229,10 +9232,14 @@ function histReverse(p){
    Returns the outline to fill, and the stretches that get a border line:
    all of them but those along the water, where the coast says enough. */
 function histSmooth(rg, tol, times){
-  const P = rg.pts, N = rg.node, Lf = rg.left, n = N.length;
+  const P = rg.pts, N = rg.node, Lf = rg.left, n = N.length, Pin = rg.pin;
   const key = (i) => P[i * 2 + 1] * 8192 + P[i * 2];
   let first = -1;
   for (let i = 0; i < n; i++) if (N[i]){ first = i; break; }
+  if (first < 0 && Pin && Pin.every(Boolean)){
+    const q = P.slice();
+    return { fill: q, lines: [{ p: q, closed: true }] };
+  }
   if (first < 0){
     // No neighbours change along it: one closed loop, started at its
     // lowest corner and walked toward the lower of that corner's two sides.
@@ -9257,7 +9264,9 @@ function histSmooth(rg, tol, times){
     const m = run.length / 2;
     const ka = key(a), kb = key(b);
     const rev = ka > kb || (ka === kb && m > 2 && (run[3] * 8192 + run[2]) > (run[m * 2 - 3] * 8192 + run[m * 2 - 4]));
-    let s = histChaikin(histDP(rev ? histReverse(run) : run, tol), times);
+    let pinned = !!Pin;
+    if (Pin) for (let i = a; ; i = (i + 1) % n){ if (!Pin[i]){ pinned = false; break; } if (i === b) break; }
+    let s = pinned ? (rev ? histReverse(run) : run.slice()) : histChaikin(histDP(rev ? histReverse(run) : run, tol), times);
     if (rev) s = histReverse(s);
     for (let i = out.length ? 2 : 0; i < s.length; i++) out.push(s[i]);
     const isLine = true;               // every side has its line, the coast too
@@ -9776,15 +9785,22 @@ function histCompute(snap, land, reach, moon){
       let all = 0, top = 0, who = 0;
       m.forEach((c, q) => { all += c; if (q && c > top){ top = c; who = q; } });
       if (who && all >= 8 && top >= all * 0.75) ringBy.set(o, who);
+      /* A small nation mostly hemmed in by one bigger one (60% of its border
+         with other nations, which is at least half its whole border) keeps
+         only the land its own claims stand on; the bigger nation's towns
+         around it take the rest. */
+      const nat = all - (m.get(0) || 0), A = nations[o - 1], B = nations[who - 1];
+      if (who && nat >= 6 && nat >= all * 0.5 && top >= nat * 0.6 && A && B && A.chunks < B.chunks) ringBy.set(o, who);
     });
-    if (ringBy.size) for (let i = 0; i < N; i++){
-      const o = owner[i], by = ringBy.get(o);
-      if (!by || claimed[i]) continue;
-      const si = nearest[i];
-      if (si < 0) continue;
-      const x = i % W, y = (i - x) / W, sx = si % W, sy0 = (si - sx) / W;
-      const r = 2;                                   // about 130 blocks past its claims
-      if ((x - sx) * (x - sx) + (y - sy0) * (y - sy0) > r * r) owner[i] = by;
+    /* What it keeps: only the cells its own towns claim in; the bigger
+       nation's towns around it take the rest. */
+    if (ringBy.size){
+      const drop = [];
+      for (let i = 0; i < N; i++){
+        const o = owner[i];
+        if (ringBy.has(o) && !claimed[i]) drop.push(i);
+      }
+      for (const i of drop) owner[i] = ringBy.get(owner[i]);
     }
   }
 
@@ -10294,10 +10310,69 @@ function histCloseRings(f, x0b, z0b, x1b, z1b){
     const c = claim[i - 1] || claim[i + 1] || claim[i - W] || claim[i + W];
     if (c) grid[i] = c;
   }
+  /* 4. Tidy the ground nobody claims: a nation's land less than 3 chunks
+     across there (a wedge, a spike, a thin strip) goes to the neighbour
+     round it, or back to the wild; a wild chunk mostly surrounded by one
+     nation joins it. Claims never move. */
+  {
+    const core = new Uint8Array(W * H), tv = new Int32Array(8), tc = new Int32Array(8);
+    const near8 = [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1];
+    for (let pass = 0; pass < 3; pass++){
+      core.fill(0);
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){
+        const i = y * W + x, o = grid[i];
+        if (!o) continue;
+        let all = true;
+        for (const d of near8) if (grid[i + d] !== o){ all = false; break; }
+        if (all) core[i] = 1;
+      }
+      const put = [];
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){
+        const i = y * W + x, o = grid[i];
+        if (claim[i]) continue;
+        let nt = 0, same = 0;
+        for (const d of near8){
+          const q = grid[i + d];
+          if (q === o){ same++; continue; }
+          if (!q) continue;
+          let k = 0; while (k < nt && tv[k] !== q) k++;
+          if (k === nt){ tv[nt] = q; tc[nt++] = 0; }
+          tc[k]++;
+        }
+        let top = 0, by = 0;
+        for (let k = 0; k < nt; k++) if (tc[k] > top){ top = tc[k]; by = tv[k]; }
+        if (!o){ if (top >= 5) put.push(i, by); continue; }
+        if (core[i]) continue;
+        let keep = false;
+        for (const d of near8) if (core[i + d] && grid[i + d] === o){ keep = true; break; }
+        if (!keep) put.push(i, top >= 3 ? by : 0);
+      }
+      if (!put.length) break;
+      for (let k = 0; k < put.length; k += 2) grid[put[k]] = put[k + 1];
+    }
+  }
+  /* 5. Traced along chunk edges. A stretch with a claim on either side
+     follows the chunks exactly, so the line and the claims always match;
+     only stretches through open ground are rounded. */
+  const touch = (vx, vy) => {
+    for (let b = vy - 1; b <= vy; b++) for (let a = vx - 1; a <= vx; a++)
+      if (a >= 0 && b >= 0 && a < W && b < H && claim[b * W + a]) return true;
+    return false;
+  };
   const rings = new Map();
-  for (const rg of histTrace(grid, W, H, null, true)){
-    const sm = histSmooth(rg, 0.85, 3);
-    let l = rings.get(rg.o); if (!l) rings.set(rg.o, l = []);
+  for (const rg0 of histTrace(grid, W, H, null, true)){
+    const P = rg0.pts, n0 = P.length / 2, pts = [], node = [], left = [];
+    for (let i = 0; i < n0; i++){
+      const j = (i + 1) % n0, ax = P[i * 2], ay = P[i * 2 + 1], bx = P[j * 2], by = P[j * 2 + 1];
+      pts.push(ax, ay); node.push(rg0.node[i]); left.push(rg0.left[i]);
+      const sx = Math.sign(bx - ax), sy = Math.sign(by - ay), len = Math.abs(bx - ax) + Math.abs(by - ay);
+      for (let s = 1; s < len; s++){ pts.push(ax + sx * s, ay + sy * s); node.push(0); left.push(rg0.left[i]); }
+    }
+    const n = node.length, pin = new Array(n);
+    for (let k = 0; k < n; k++) pin[k] = touch(pts[k * 2], pts[k * 2 + 1]);
+    for (let k = 0; k < n; k++) if (pin[k] && (!pin[(k + n - 1) % n] || !pin[(k + 1) % n])) node[k] = 1;
+    const sm = histSmooth({ o: rg0.o, pts, node, left, pin }, 0.85, 3);
+    let l = rings.get(rg0.o); if (!l) rings.set(rg0.o, l = []);
     l.push(histRingObj(sm.fill, C, bx0, bz0, sm.lines));
   }
   histCloseMemo.set(f, { key, rings });
@@ -14029,17 +14104,53 @@ function toolsNearestTown(cx, cz, maxR){
 }
 
 /* ---- the spots layer: a picture of the chunk grid in view ---------------- */
+/* Everywhere a town can't go is dimmed; every area where one can is
+   outlined in green, and filled where there is room to grow. Drawn a few
+   pixels a chunk so the outlines stay sharp. */
 function toolsSpotCanvas(g){
-  const c = document.createElement('canvas'); c.width = g.W; c.height = g.H;
-  const x = c.getContext('2d'), im = x.createImageData(g.W, g.H);
-  for (let i = 0; i < g.cls.length; i++){
-    const k = g.cls[i];
-    if (!k) continue;
-    const o = i * 4;
-    if (k === 2){ im.data[o] = 74; im.data[o + 1] = 222; im.data[o + 2] = 128; im.data[o + 3] = 105; }
-    else { im.data[o] = 252; im.data[o + 1] = 209; im.data[o + 2] = 22; im.data[o + 3] = 95; }
+  const S = Math.max(1, Math.min(6, Math.floor(Math.sqrt(4e6 / (g.W * g.H)))));
+  const c = document.createElement('canvas'); c.width = g.W * S; c.height = g.H * S;
+  const x = c.getContext('2d');
+  const cls = g.cls, W = g.W, H = g.H;
+  x.fillStyle = 'rgba(8,10,12,0.55)';
+  for (let z = 0; z < H; z++){
+    let a = -1;
+    for (let i = 0; i <= W; i++){
+      const off = i < W && !cls[z * W + i];
+      if (off && a < 0) a = i;
+      if (!off && a >= 0){ x.fillRect(a * S, z * S, (i - a) * S, S); a = -1; }
+    }
   }
-  x.putImageData(im, 0, 0);
+  x.fillStyle = 'rgba(74,222,128,0.34)';
+  for (let z = 0; z < H; z++){
+    let a = -1;
+    for (let i = 0; i <= W; i++){
+      const on = i < W && cls[z * W + i] === 2;
+      if (on && a < 0) a = i;
+      if (!on && a >= 0){ x.fillRect(a * S, z * S, (i - a) * S, S); a = -1; }
+    }
+  }
+  x.fillStyle = 'rgba(74,222,128,0.10)';
+  for (let z = 0; z < H; z++){
+    let a = -1;
+    for (let i = 0; i <= W; i++){
+      const on = i < W && cls[z * W + i] === 1;
+      if (on && a < 0) a = i;
+      if (!on && a >= 0){ x.fillRect(a * S, z * S, (i - a) * S, S); a = -1; }
+    }
+  }
+  if (S >= 2){
+    const lw = Math.max(1, Math.round(S / 3));
+    x.fillStyle = '#4ade80';
+    for (let z = 0; z < H; z++) for (let i = 0; i < W; i++){
+      if (!cls[z * W + i]) continue;
+      const px = i * S, pz = z * S;
+      if (i === 0 || !cls[z * W + i - 1]) x.fillRect(px, pz, lw, S);
+      if (i === W - 1 || !cls[z * W + i + 1]) x.fillRect(px + S - lw, pz, lw, S);
+      if (z === 0 || !cls[(z - 1) * W + i]) x.fillRect(px, pz, S, lw);
+      if (z === H - 1 || !cls[(z + 1) * W + i]) x.fillRect(px, pz + S - lw, S, lw);
+    }
+  }
   return c;
 }
 function toolsSpotsRender(){
@@ -14048,7 +14159,10 @@ function toolsSpotsRender(){
   if (!townTools.layer) townTools.layer = L.layerGroup().addTo(mc.map);
   if (townTools.overlay){ townTools.layer.removeLayer(townTools.overlay); townTools.overlay = null; }
   townTools.info = null;
-  if (!toolsOn('spots') || mapProjection === 'globe'){ toolsPanelNote(); return; }
+  if (!toolsOn('spots') || mapProjection === 'globe'){
+    const hp0 = mc.map.getPane('histPane'); if (hp0) hp0.style.opacity = '';
+    toolsPanelNote(); return;
+  }
   if (!townTools.land){ toolsLand().then(() => { if (toolsOn('spots')) toolsSpotsRender(); }); }
   const b = mc.map.getBounds();
   const a = CoordUtils.latLngToMc(b.getNorthWest()), c = CoordUtils.latLngToMc(b.getSouthEast());
@@ -14057,9 +14171,18 @@ function toolsSpotsRender(){
   townTools.info = g ? toolsSpotCount(g) : { tooFar: true };
   toolsPanelNote();
   if (!g) return;
+  /* Nation colours fade right down while spots are shown, so the green
+     reads against the plain map. */
+  const hp = mc.map.getPane('histPane');
+  if (hp) hp.style.opacity = '0.22';
+  if (!mc.map.getPane('spotsPane')){
+    mc.map.createPane('spotsPane');
+    mc.map.getPane('spotsPane').style.zIndex = 390;
+    mc.map.getPane('spotsPane').style.pointerEvents = 'none';
+  }
   const url = toolsSpotCanvas(g).toDataURL();
   townTools.overlay = L.imageOverlay(url, [CoordUtils.mcToLatLng(g.cx0 * 16, g.cz0 * 16), CoordUtils.mcToLatLng((g.cx0 + g.W) * 16, (g.cz0 + g.H) * 16)],
-    { interactive: false, className: 'spots-overlay' }).addTo(townTools.layer);
+    { interactive: false, className: 'spots-overlay', pane: 'spotsPane' }).addTo(townTools.layer);
 }
 function toolsSpotCount(g){
   let fit = 0, safe = 0;
@@ -14299,9 +14422,9 @@ function toolsGapHtml(){
 function toolsSpotsPanelHtml(){
   const inf = townTools.info, fmt = CoordUtils.fmt;
   return `<div class="tt-box">
-    <p class="tt-lead">Where a new town can be founded, chunk by chunk. Click any chunk for details.</p>
+    <p class="tt-lead">A new town can go anywhere inside a green outline. Click a spot for its coordinates.</p>
     ${toolsGapHtml()}
-    <div class="tt-key"><span><i class="k-safe"></i>Room to grow</span><span><i class="k-fit"></i>Fits, but tight</span></div>
+    <div class="tt-key"><span><i class="k-safe"></i>Room to grow</span><span><i class="k-fit"></i>Fits, but tight</span><span><i class="k-no"></i>No</span></div>
     <p class="tt-note" id="spotsNote">${!inf ? 'Move the map to an area.' : inf.tooFar ? 'Zoom in closer to see spots.' : `${fmt(inf.safe)} chunks with room to grow, ${fmt(inf.fit)} tight, in view.`}</p>
     <p class="tt-src">EarthMC: new towns must be at least 3 chunks from other towns. "Room to grow" means ${townTools.ROOM} more clear chunks on every side.</p>
   </div>`;
@@ -16264,6 +16387,7 @@ function worldApplied(){
   renderNationClaimAreas();
   irlRankSoon();
   if (showLiveBorders || planBordersOn()) liveBordersUpdate();
+  if (typeof toolsOn === 'function' && toolsOn('spots')) toolsSpotsRender();
 }
 
 async function refreshWorldSnapshot(force){

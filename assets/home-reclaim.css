@@ -1,0 +1,54 @@
+/* Home Affairs · Reclaim tab */
+.rc-find{ display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem; max-width:34rem; }
+.rc-find .search{ flex:1; min-width:200px; }
+.rc-msg{ max-width:38rem; margin:.4rem 0 1rem; }
+.rc-town{ padding:1.1rem 1.2rem 1rem; border-left:4px solid var(--text-3); }
+.rc-town.ruined{ border-left-color:#e5484d; }
+.rc-town-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; }
+.rc-name{ display:block; font-size:1.5rem; letter-spacing:-.02em; line-height:1.15; }
+.rc-sub{ display:block; margin-top:.15rem; font-variant-numeric:tabular-nums; }
+.rc-left{ font-weight:800; font-size:1.15rem; font-variant-numeric:tabular-nums; color:#ffb347; white-space:nowrap; }
+.rc-left.urgent{ color:#ff7a7e; }
+.rc-left.ok{ color:var(--green-hi); }
+.rc-bar{ height:6px; border-radius:99px; background:#262626; overflow:hidden; margin:.8rem 0 .2rem; }
+.rc-bar span{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, #e5484d, #ffb347); transition:width .4s ease; }
+.rc-how{ color:var(--text-2); margin:.55rem 0 0; }
+.rc-figs{ grid-template-columns:repeat(3, minmax(0,1fr)); margin:12px 0; }
+.rc-list{ padding:.9rem .6rem .6rem; }
+.rc-list .tools{ padding:0 .5rem; }
+.rc-list .t td{ vertical-align:middle; }
+.rc-last{ white-space:nowrap; color:var(--text-2); font-variant-numeric:tabular-nums; }
+.rc-last.on{ color:var(--green-hi); font-weight:700; }
+.rc-dc{ white-space:nowrap; }
+.rc-dc .linkbtn{ margin-left:.6rem; }
+.rc-user{ font-weight:700; color:#9cb4ff; text-decoration:none; }
+.rc-user:hover{ text-decoration:underline; }
+.rc-dc .sub{ display:block; }
+.rc-line{ display:flex; align-items:baseline; gap:.6rem; }
+.rc-line .linkbtn{ margin:0 !important; }
+.show-sm{ display:none !important; }
+@media (max-width: 860px){
+  .rc-figs{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .rc-figs .stat .v{ font-size:1.4rem; }
+  .show-sm{ display:block !important; }
+  .rc-dc .linkbtn{ display:inline !important; margin:0 0 0 .5rem !important; }
+}
+.rc-back{ display:inline-block; margin:0 0 .8rem; text-decoration:none; }
+.rc-head{ display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.rc-fallen{ display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:12px; }
+.rc-fc{ display:block; width:100%; text-align:left; font:inherit; color:var(--text); border:0; cursor:pointer; padding:1rem 1.1rem .9rem; border-left:4px solid #e5484d; transition:background .15s ease, transform .15s ease; }
+.rc-fc:hover{ background:var(--surface-3); transform:translateY(-1px); }
+.rc-fc.none{ border-left-color:#7a7a7a; }
+.rc-fc .rc-name{ font-size:1.25rem; }
+.rc-fc .rc-left{ font-size:1rem; }
+.rc-facts{ display:flex; flex-wrap:wrap; gap:.3rem 1rem; margin-top:.6rem; font-size:.84rem; color:var(--text-2); }
+.rc-best{ flex-basis:100%; color:var(--text); font-weight:600; }
+.rc-warn{ color:#ffb347; font-weight:600; }
+.rc-calm{ display:grid; gap:.2rem; padding:1rem 1.2rem; border-left:4px solid var(--green-hi); }
+.rc-sub-h{ font-size:.95rem; margin:1.4rem 0 .5rem; color:var(--text-2); }
+.rc-ended{ padding:.3rem .4rem; }
+.rc-ended-row{ display:flex; justify-content:space-between; align-items:center; padding:.55rem .7rem; border-bottom:1px solid var(--line-soft); }
+.rc-ended-row:last-child{ border-bottom:0; }
+.st.lost{ background:rgba(229,72,77,.16); color:#ff9a9d; }
+@media (max-width: 560px){ .rc-fallen{ grid-template-columns:minmax(0,1fr); } }
+.rc-fallen{ align-items:start; } .rc-fallen + .rc-msg, .rc-fallen + .rc-sub-h{ margin-top:.9rem; }

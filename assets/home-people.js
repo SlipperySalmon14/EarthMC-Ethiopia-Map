@@ -403,8 +403,10 @@
     if (!hosts) return;
     Object.keys(hosts.panes).forEach(function (k) { hosts.panes[k].hidden = k !== which; });
     hosts.tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === which)); });
-    try { history.replaceState(null, '', which === 'towns' ? location.pathname + location.search : '#' + which); } catch (e) { /* file:// */ }
+    if (which === 'reclaim' && /^#reclaim/.test(location.hash)) { /* keep the town in the link */ }
+    else try { history.replaceState(null, '', which === 'towns' ? location.pathname + location.search : '#' + which); } catch (e) { /* file:// */ }
     if (which === 'towns') return;
+    if (which === 'reclaim') { if (window.HomeReclaim) HomeReclaim.show(hosts.panes.reclaim); return; }
     var host = hosts.panes[which];
     if (!data) { host.textContent = ''; host.appendChild(el('p', 'muted', 'Loading…')); }
     load().then(function () { which === 'people' ? people(host) : shortlist(host); }, function (e) {
@@ -416,10 +418,11 @@
   }
   function init() {
     var tabs = document.querySelectorAll('[data-tab]'); if (!tabs.length) return;
-    hosts = { tabs: Array.prototype.slice.call(tabs), panes: { towns: document.getElementById('haTowns'), people: document.getElementById('haPeople'), shortlist: document.getElementById('haShortlist') } };
+    hosts = { tabs: Array.prototype.slice.call(tabs), panes: { towns: document.getElementById('haTowns'), people: document.getElementById('haPeople'), shortlist: document.getElementById('haShortlist'), reclaim: document.getElementById('haReclaim') } };
     hosts.tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-tab')); }); });
     var start = (location.hash || '').slice(1);
     if (start === 'people' || start === 'shortlist') show(start);
+    else if (/^reclaim/.test(start)) show('reclaim');
   }
   window.HomePeople = { init: init, show: show };
 })();

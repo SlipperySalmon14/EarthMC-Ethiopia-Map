@@ -5728,19 +5728,25 @@ function tracedOutlinesFor(town){
      claim layer draws, the planned chunks carry the town's popup and answer
      a click exactly as the rest of the town does. Drawing a second polygon on
      top could never do either. */
-  const plan = expPlannedChunksFor(town.name);
+  let plan = null;
+  try { plan = expPlannedChunksFor(town.name); }
+  catch (err){ if (!tracedOutlinesFor.warned){ tracedOutlinesFor.warned = true; auditLog.log('A plan could not be drawn: ' + err.message, 'error'); } }
   let source = chunks;
-  if (plan){
-    key += `|p${plan.added.size},${plan.removed.size}`;
-    const set = new Set(chunks.map(([x, z]) => x + ',' + z));
-    plan.removed.forEach(k => set.delete(k));
-    plan.added.forEach(k => set.add(k));
-    source = [...set].map(k => k.split(',').map(Number));
-  }
-
+  /* The moon filter is for a town's real claims only. Planned land is never
+     on the moon, and filtering it hid plans near where the two maps overlap. */
   if (!town.isMoon){
     const onMoon = moonChunkFilter(source);
     if (onMoon){ source = source.filter(c => !onMoon(c)); key += '|m'; }
+  }
+  if (plan){
+    let hsh = 0;
+    plan.added.forEach(k => { for (let i = 0; i < k.length; i++) hsh = (hsh * 31 + k.charCodeAt(i)) | 0; hsh = (hsh + 7919) | 0; });
+    plan.removed.forEach(k => { for (let i = 0; i < k.length; i++) hsh = (hsh * 37 + k.charCodeAt(i)) | 0; });
+    key += `|p${plan.added.size},${plan.removed.size},${hsh}`;
+    const set = new Set(source.map(([x, z]) => x + ',' + z));
+    plan.removed.forEach(k => set.delete(k));
+    plan.added.forEach(k => set.add(k));
+    source = [...set].map(k => k.split(',').map(Number));
   }
   const ck = town.isMoon ? town.name + '@moon' : town.name;
   const hit = outlineCache.get(ck);
@@ -15260,7 +15266,10 @@ function renderExpansionPanel(){
     const name = (window.prompt('Name this expansion plan',
       'Expansion ' + (expansionState.saved.length + 1)) || '').trim();
     if (!name) return;
-    if (expSaveGroup(name)){ refreshMapLayers(); renderExpansionPanel(); }
+    if (expSaveGroup(name)){
+      expansionState.plans.clear(); expansionState.editing = null; expansionState.loadedGroup = null;
+      refreshMapLayers(); renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
+    }
   });
 
   on('[data-expshow]', (e) => {
@@ -23946,4 +23955,3 @@ setInterval(() => { if (state.lastSync) dom.statLastSync.textContent = relTime(s
 <script src="assets/election-banner.js?v=1"></script>
 </body>
 </html>
-

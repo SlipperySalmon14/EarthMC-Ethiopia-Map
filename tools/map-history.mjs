@@ -473,7 +473,7 @@ async function recordWayback(){
    each copy (East Africa and Arabia), plus any town anywhere whose own name or
    nation's name is one of ours, so a day is a few dozen KB instead of
    megabytes. Stored apart from the Nostra timelapse, under history/aurora/. */
-const AURORA_FROM = '2024-08-01';
+const AURORA_FROM = '2024-08-14';
 const AURORA_TO = '2026-04-16';
 /* Chunk coordinates. Aurora was half Nostra's size: x -33280..33080 blocks. */
 /* Which part of the old map to keep (--area), in Aurora blocks:
@@ -569,9 +569,40 @@ async function storeAurora(date, data, taken){
   console.log(line + ' · saved');
 }
 
+/* The Wayback Machine allows only a few downloads a minute and answers 429
+   when asked faster, then blocks for longer the more it is asked. So: one
+   request at a time with a fixed gap, and on a 429 a long, growing wait (or
+   the wait it asks for). If it keeps refusing, stop cleanly; the next run
+   carries on from the days already saved. */
+const WB_GAP = +process.env.WAYBACK_GAP_MS || 20000;
+const WB_PATIENCE = (+process.env.WAYBACK_PATIENCE_MIN || 75) * 60000;
+let wbLast = 0, wbWaited = 0;
+class WaybackTired extends Error {}
+async function waybackGet(url){
+  for (let attempt = 1; ; attempt++){
+    const gap = wbLast + WB_GAP - Date.now();
+    if (gap > 0) await sleep(gap);
+    wbLast = Date.now();
+    let res;
+    try { res = await fetch(url, { headers: { 'User-Agent': UA } }); }
+    catch (_e){ if (attempt >= 3) return null; await sleep(30000 * attempt); continue; }
+    if (res.ok) return res.text();
+    if (res.status !== 429 && res.status < 500) return null;
+    if (res.status >= 500 && attempt >= 3) return null;
+    const asked = parseInt(res.headers.get('retry-after') || '', 10);
+    const wait = Number.isFinite(asked) && asked > 0 ? Math.min(asked * 1000, 1800000)
+      : Math.min(300000 * 2 ** (attempt - 1), 1800000);
+    if (wbWaited + wait > WB_PATIENCE) throw new WaybackTired('the Wayback Machine keeps saying "too many requests"');
+    console.log(`Wayback says wait (HTTP ${res.status}), pausing ${Math.round(wait / 60000)} min…`);
+    wbWaited += wait;
+    await sleep(wait);
+  }
+}
+
 async function recordAurora(){
   const from = arg('--from') || AURORA_FROM, to = arg('--to') || AURORA_TO;
-  const every = Math.max(1, parseInt(arg('--every') || '3', 10) || 3);
+  const every = Math.max(1, parseInt(arg('--every') || process.env.AURORA_EVERY || '7', 10) || 7);
+  const stopAt = Date.now() + (+process.env.AURORA_MINUTES || 200) * 60000;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error('--from and --to must look like 2025-02-20');
   const done = new Set();
   if (!arg('--out')){
@@ -585,14 +616,9 @@ async function recordAurora(){
     output: 'json', fl: 'timestamp,original,statuscode,length', filter: 'statuscode:200',
     from: from.replace(/-/g, ''), to: to.replace(/-/g, '') + '235959',
   });
-  let rows = null;
-  for (let attempt = 1; attempt <= 4 && !rows; attempt++){
-    const res = await fetch(cdx, { headers: { 'User-Agent': UA } });
-    if (res.ok){ rows = await res.json(); break; }
-    console.log(`Wayback index: HTTP ${res.status}, waiting…`);
-    await sleep(30000 * attempt);
-  }
-  if (!rows) throw new Error('the Wayback Machine did not answer');
+  const listText = await waybackGet(cdx);
+  if (listText === null) throw new Error('the Wayback Machine did not answer');
+  const rows = JSON.parse(listText);
   const byDay = new Map();
   rows.slice(1).forEach(([ts, original]) => {
     const date = `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}`;
@@ -614,20 +640,15 @@ async function recordAurora(){
   console.log(`Wayback has Aurora copies on ${days.length} day(s) between ${from} and ${to}; ` +
     `${done.size} already recorded, ${picked.length} to read (one every ${every} day${every === 1 ? '' : 's'}).`);
 
-  let saved = 0, failed = 0, refusedInARow = 0;
+  let saved = 0, failed = 0, refusedInARow = 0, tired = false;
   for (const date of picked){
+    if (Date.now() > stopAt){ console.log('Out of time for this run. Run "aurora" again and it carries on where it stopped.'); break; }
     let ok = false, why = 'could not download';
-    for (const c of byDay.get(date).slice(0, 3)){
+    for (const c of byDay.get(date).slice(0, 2)){
       let text = null;
-      for (let attempt = 1; attempt <= 3 && text === null; attempt++){
-        try {
-          const res = await fetch(`https://web.archive.org/web/${c.ts}id_/${c.original}`, { headers: { 'User-Agent': UA } });
-          if (res.ok) text = await res.text();
-          else if (res.status === 429 || res.status >= 500){ console.log(`${date}: HTTP ${res.status}, waiting…`); await sleep(60000 * attempt); }
-          else break;
-        } catch (_e){ await sleep(20000 * attempt); }
-      }
-      if (text === null){ await sleep(+process.env.GAP_MS || 4000); continue; }
+      try { text = await waybackGet(`https://web.archive.org/web/${c.ts}id_/${c.original}`); }
+      catch (e){ if (e instanceof WaybackTired){ tired = true; why = e.message; break; } throw e; }
+      if (text === null) continue;
       try {
         await storeAurora(date, JSON.parse(text), `${date}T${c.ts.slice(8, 10)}:${c.ts.slice(10, 12)}:${c.ts.slice(12, 14)}Z`);
         ok = true; refusedInARow = 0;
@@ -636,7 +657,10 @@ async function recordAurora(){
         why = e.message;
         if (e.worker){ refusedInARow++; break; }
       }
-      await sleep(+process.env.GAP_MS || 4000);
+    }
+    if (tired){
+      console.log(`Stopping: ${why}. Wait an hour or two, then run "aurora" again; it carries on where it stopped.`);
+      break;
     }
     if (ok) saved++;
     else { failed++; console.log(`${date}: skipped (${why})`); }
@@ -645,10 +669,9 @@ async function recordAurora(){
         'Run "aurora" again tomorrow and it carries on where it stopped.');
       break;
     }
-    await sleep(+process.env.GAP_MS || 8000);
   }
   console.log(`Done: ${saved} Aurora day(s) added, ${failed} skipped.`);
-  await auroraTileCheck(to).catch(e => console.log(`Could not check for Aurora map pictures: ${e.message}`));
+  if (!tired) await auroraTileCheck(to).catch(e => console.log(`Could not check for Aurora map pictures: ${e.message}`));
 }
 
 /* Counts the pieces of the Aurora map's own picture (the 512px tiles) that the
@@ -660,9 +683,9 @@ async function auroraTileCheck(to){
     output: 'json', fl: 'original', filter: 'mimetype:image/png', collapse: 'urlkey',
     from: '20240623', to: to.replace(/-/g, '') + '235959', limit: '200000',
   });
-  const res = await fetch(cdx, { headers: { 'User-Agent': UA } });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const rows = (await res.json()).slice(1);
+  const text = await waybackGet(cdx);
+  if (text === null) throw new Error('no answer');
+  const rows = JSON.parse(text).slice(1);
   const perZoom = {};
   rows.forEach(([u]) => { const m = /minecraft_overworld\/(\d)\/-?\d+_-?\d+\.png/.exec(u); if (m) perZoom[m[1]] = (perZoom[m[1]] || 0) + 1; });
   const list = Object.keys(perZoom).sort().map(z => `zoom ${z}: ${perZoom[z]}`).join(', ');

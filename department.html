@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="assets/ui-b.css?v=1">
 <link rel="stylesheet" href="assets/home-people.css?v=1">
 <link rel="stylesheet" href="assets/home-reclaim.css?v=1">
+<link rel="stylesheet" href="assets/home-newtowns.css?v=1">
 <script>document.documentElement.setAttribute('data-look','b');</script>
 
 <style>
@@ -124,11 +125,13 @@
     <button type="button" role="tab" data-tab="towns" aria-selected="true">Towns</button>
     <button type="button" role="tab" data-tab="people" aria-selected="false">People</button>
     <button type="button" role="tab" data-tab="shortlist" aria-selected="false">Shortlist</button>
+    <button type="button" role="tab" data-tab="newtowns" aria-selected="false">New towns</button>
     <button type="button" role="tab" data-tab="reclaim" aria-selected="false">Reclaim</button>
   </div>
   <div id="haPeople" data-hp hidden></div>
   <div id="haShortlist" hidden></div>
   <div id="haReclaim" hidden></div>
+  <div id="haNewTowns" hidden></div>
   <div id="haTowns">
 
   <div class="grid figs">
@@ -218,6 +221,11 @@
     <p class="empty" id="fNone" hidden>No requests waiting.</p>
   </div>
 
+  <div id="tNewWrap" hidden>
+  <div class="sec-head"><h2 class="h-sec">New towns</h2></div>
+  <div id="tNewTowns"></div>
+  </div>
+
   <div class="sec-head"><h2 class="h-sec">Tools</h2></div>
   <div class="grid ttools" id="tTools"></div>
 </template>
@@ -258,8 +266,9 @@
 </template>
 
 <script src="assets/shell.js?v=1"></script>
-<script src="assets/home-people.js?v=2"></script>
+<script src="assets/home-people.js?v=3"></script>
 <script src="assets/home-reclaim.js?v=1"></script>
+<script src="assets/home-newtowns.js?v=1"></script>
 <script>
 'use strict';
 var PROXY = ETH.PROXY, page = document.getElementById('page');
@@ -345,6 +354,7 @@ async function treasury(access){
   var canEdit = access === 'edit';
   $('accessPill').textContent = canEdit ? 'Can make changes' : 'View only';
   if (canEdit) $('accessPill').classList.add('edit');
+  if (canEdit && window.HomeNewTowns) { $('tNewWrap').hidden = false; HomeNewTowns.show($('tNewTowns'), { mode: 'treasury' }); }
 
   var since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
   var until = new Date(Date.now() + 86400000).toISOString().slice(0, 10);

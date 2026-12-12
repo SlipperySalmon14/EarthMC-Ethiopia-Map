@@ -7427,7 +7427,8 @@ function globeSkyBuild(gl){
       // The Sun: a small white-hot disc in a soft glare. Behind the ball, only
       // its glare round the edge shows, as in an eclipse.
       float sa = acos(clamp(dot(sd, uSunDir), -1.0, 1.0));
-      col += vec3(1.0, 0.97, 0.9) * (1.6 * (1.0 - smoothstep(0.0075, 0.0105, sa)) + 0.55 * exp(-sa / 0.012) + 0.12 * exp(-sa / 0.06) + 0.03 * exp(-sa / 0.25));
+      // (Its disc and close glare are drawn sharp, at full resolution, with the stars.)
+      col += vec3(1.0, 0.97, 0.9) * (0.12 * exp(-sa / 0.06) + 0.03 * exp(-sa / 0.25));
       if (uR > 0.0){
         float t = length(p - uC) / (1.25 * uR);
         vec4 g = t <= 0.79 ? uG0 : t < 0.84 ? mix(uG0, uG1, (t - 0.79) / 0.05) : t < 0.92 ? mix(uG1, uG2, (t - 0.84) / 0.08) : mix(uG2, vec4(uG2.rgb, 0.0), clamp((t - 0.92) / 0.08, 0.0, 1.0));
@@ -7627,8 +7628,28 @@ function globeSkyBuild(gl){
       float m = max(max(c.r, c.g), c.b);
       gl_FragColor = vec4(c, m);                         // premultiplied, like the canvas
     }`);
+  /* The Sun's disc and close glare: worked out for every screen pixel at
+     the device's own resolution, so it stays round and crisp on any phone
+     and moves smoothly with the sky. */
+  const sunP = program(`
+    attribute vec2 aQ; uniform vec2 uSunPx, uWH; uniform float uSunR;
+    void main(){ gl_Position = vec4((uSunPx + aQ * uSunR) / uWH * 2.0 - 1.0, 1.0, 1.0); }`, `
+    precision highp float;
+    uniform mat3 uRot; uniform vec2 uC; uniform float uHalf, uTan, uDpr, uPxA, uK; uniform vec3 uSunDir;
+    void main(){
+      vec2 p = gl_FragCoord.xy / uDpr;
+      vec3 sd = normalize(vec3((p - uC) / uHalf * uTan, -1.0) * uRot);
+      float sa = 2.0 * asin(clamp(length(sd - uSunDir) * 0.5, 0.0, 1.0));
+      const float R = 0.0095;
+      float disc = 1.0 - smoothstep(R - uPxA, R + uPxA, sa);
+      float mu = sqrt(max(0.0, 1.0 - (sa * sa) / (R * R)));
+      vec3 c = vec3(1.0, 0.985, 0.95) * disc * (0.74 + 0.26 * mu) * 1.15
+             + vec3(1.0, 0.93, 0.8) * (0.5 * exp(-sa / 0.011) + 0.16 * exp(-sa / 0.028));
+      c *= uK;
+      gl_FragColor = vec4(c, max(max(c.r, c.g), c.b));   // premultiplied, added
+    }`);
   globe.sky = {
-    ok: true, quad: B.quad, moonTex, starBuf, lineBuf, starCount: stars.length / 8, lineCount: nLines,
+    ok: true, sunP, sunL: B.locs(sunP, ['aQ', 'uSunPx', 'uWH', 'uSunR', 'uRot', 'uC', 'uHalf', 'uTan', 'uDpr', 'uPxA', 'uK', 'uSunDir']), quad: B.quad, moonTex, starBuf, lineBuf, starCount: stars.length / 8, lineCount: nLines,
     body: { earth: bodyEarth, moon: bodyMoon }, sunDir,
     cv, g2, low, lowL: A.locs(low, ['aQ', 'uGlowK', 'uSunDir', 'uSky', 'uRot', 'uC', 'uFocus', 'uHalf', 'uTan', 'uLow', 'uR', 'uG0', 'uG1', 'uG2', 'uWarp', 'uFlash']), lowQuad: A.quad, cube,
     bodyP, bodyL: B.locs(bodyP, ['aQ', 'uWH', 'uReach', 'uBodyTex', 'uMaria', 'uDpr', 'uBodyRot', 'uLight', 'uCapC', 'uG0', 'uG1', 'uG2', 'uBodyPx', 'uBodyRp', 'uKind', 'uSkin', 'uBright']),
@@ -7774,6 +7795,33 @@ function globeSkyDraw(gl, M, r){
     if (S.aEnd >= 0) gl.disableVertexAttribArray(S.aEnd);
   };
   if (warp < 0.98) pass(s.starBuf, 0, 32, gl.POINTS, s.starCount);
+  // The Sun, sharp, where it is in front of the camera and not behind the ball.
+  {
+    const d = s.sunDir;
+    const vx = RR[0] * d[0] + RR[1] * d[1] + RR[2] * d[2];
+    const vy = RR[3] * d[0] + RR[4] * d[1] + RR[5] * d[2];
+    const vz = RR[6] * d[0] + RR[7] * d[1] + RR[8] * d[2];
+    const k = 1 - warp;
+    if (vz < -0.2 && k > 0.01){
+      const ppr = F.f * F.half;                        // screen px per radian, near the middle
+      const px = F.cx + vx / -vz * ppr, py = (H - F.cyDown) + vy / -vz * ppr;
+      const R = 0.11 * ppr / Math.max(0.3, -vz);
+      if (px > -R && px < globe.w + R && py > -R && py < H + R){
+        const U = s.sunL;
+        gl.useProgram(s.sunP);
+        gl.blendFunc(gl.ONE, gl.ONE);
+        gl.uniformMatrix3fv(U.uRot, false, Rm);
+        gl.uniform3fv(U.uSunDir, d);
+        gl.uniform2f(U.uSunPx, px, py); gl.uniform1f(U.uSunR, R); gl.uniform2f(U.uWH, globe.w, H);
+        gl.uniform2f(U.uC, F.cx, H - F.cyDown); gl.uniform1f(U.uHalf, F.half); gl.uniform1f(U.uTan, 1 / F.f);
+        gl.uniform1f(U.uDpr, globe.dpr); gl.uniform1f(U.uPxA, 0.75 / (ppr * globe.dpr)); gl.uniform1f(U.uK, k);
+        gl.bindBuffer(gl.ARRAY_BUFFER, s.quad);
+        gl.enableVertexAttribArray(U.aQ); gl.vertexAttribPointer(U.aQ, 2, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.disableVertexAttribArray(U.aQ);
+      }
+    }
+  }
   if (warp > 0.02) pass(s.lineBuf, 1, 36, gl.LINES, s.lineCount * 2);
 
   // Leave the state as the rest of the frame expects it.
@@ -8271,6 +8319,35 @@ function globeBox(V, n){
     if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y;
   }
   return [a, b, c, d];
+}
+/* Rings ([[x, z], ...]) grouped into polygons with holes the even-odd way:
+   a ring inside an odd number of others is a hole in the smallest one round it. */
+function globeEvenOddPolys(rs){
+  const n = rs.length;
+  if (n === 1) return [[rs[0]]];
+  const A = rs.map(r => Math.abs(gpuRingArea(r)));
+  const box = rs.map(r => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of r){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } return [x0, z0, x1, z1]; });
+  const order = rs.map((_, i) => i).sort((a, b) => A[b] - A[a]);
+  const depth = new Array(n).fill(0), poly = new Array(n).fill(null), polys = [];
+  for (let oi = 0; oi < n; oi++){
+    const i = order[oi], r = rs[i], b = box[i];
+    let parent = -1;
+    for (let oj = oi - 1; oj >= 0; oj--){
+      const j = order[oj], c = box[j];
+      if (b[0] < c[0] || b[1] < c[1] || b[2] > c[2] || b[3] > c[3]) continue;
+      // a point of the ring that is not on the other one decides
+      let ins = 0, outs = 0;
+      for (let t = 0; t < r.length && ins + outs < 3; t += Math.max(1, Math.floor(r.length / 5))){
+        if (globeInRing(rs[j], r[t][0], r[t][1])) ins++; else outs++;
+      }
+      if (ins > outs){ parent = j; break; }
+    }
+    if (parent >= 0) depth[i] = depth[parent] + 1;
+    if (depth[i] % 2 === 0){ poly[i] = [r]; polys.push(poly[i]); }
+    else poly[parent].push(r);
+  }
+  return polys;
 }
 function globeInRing(xz, x, z){
   let inside = false;
@@ -9128,16 +9205,7 @@ function globeTerrBuild(gl, f){
     const fc = gpuRgb(histStyleOf(f, id).fill);
     const rs = rings.map(r => dense(r.p)).filter(r => r.length >= 3);
     if (!rs.length) return;
-    const A = rs.map(gpuRingArea);
-    let big = 0; A.forEach((a, i) => { if (Math.abs(a) > Math.abs(A[big])) big = i; });
-    const sg = Math.sign(A[big]);
-    const polys = [];
-    rs.forEach((r, i) => { if (Math.sign(A[i]) === sg) polys.push([r]); });
-    rs.forEach((r, i) => {
-      if (Math.sign(A[i]) === sg) return;
-      const home = polys.find(q => globeInRing(q[0], r[0][0], r[0][1]));
-      if (home) home.push(r); else polys.push([r]);
-    });
+    const polys = globeEvenOddPolys(rs);
     polys.forEach(poly => {
       const flat = [], holes = [], idx = [];
       poly.forEach((r, ri) => {
@@ -9158,16 +9226,7 @@ function globeTerrBuild(gl, f){
     const fc = gpuRgb(histStyleOf(f, sh.id).fill);
     const rs = histTownRings(sh).map(r => dense(r.p)).filter(r => r.length >= 3);
     if (!rs.length) continue;
-    const A = rs.map(gpuRingArea);
-    let big = 0; A.forEach((a, i) => { if (Math.abs(a) > Math.abs(A[big])) big = i; });
-    const sg = Math.sign(A[big]);
-    const polys = [];
-    rs.forEach((r, i) => { if (Math.sign(A[i]) === sg) polys.push([r]); });
-    rs.forEach((r, i) => {
-      if (Math.sign(A[i]) === sg) return;
-      const home = polys.find(q => globeInRing(q[0], r[0][0], r[0][1]));
-      if (home) home.push(r);
-    });
+    const polys = globeEvenOddPolys(rs);
     polys.forEach(poly => {
       const flat = [], holes = [], idx = [];
       poly.forEach((r, ri) => {
@@ -10658,16 +10717,19 @@ function histCompute(snap, land, reach, moon){
           if (l) for (const q of l) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= cellC) nb += Math.min(1, Math.sqrt(q.n / 64)) * q.af;
         }
         const own = Math.max(0.4, Math.min(1, Math.sqrt(p.n / 64)));
-        p.rel = Rc * Math.min(1, (Math.sqrt(p.n) * 1.6 + nb * 8) / rc) * own * boost * p.af * p.gf;
+        const act = 0.55 + 0.45 * p.af;
+        p.rel = Rc * Math.min(1, (Math.sqrt(p.n) * 1.6 + nb * 8) / rc) * own * boost * act * p.gf;
         // Under about a cell and a half the grown disc would be a plus sign
         // of cells: a tiny lone town keeps just its own claim instead.
         if (p.rel < 1.5) p.rel = 0;
         p.ring = Math.min(p.rel, 0.1 * Math.sqrt(p.n) * boost + 0.5 * (boost - 1));
         /* Every town keeps at least a small patch of land, so none sits outside its nation. */
-        p.ring *= p.af;
+        p.ring *= act;
         if (p.ring < 1.0 && p.af >= 0.35){ p.ring = 1.0; if (p.rel < 1.0) p.rel = 1.0; }
-        if (p.af < 0.35){ p.rel = Math.min(p.rel, p.ring); }   // a dead town keeps its chunks and little more
+        // (A quiet town is no longer cut back to its bare claims.)
         if (nb === 0) p.rel = Math.min(p.rel, p.ring + 1.5);    // alone: its claims and a margin, not a disc
+        // ...but never less than a margin: the border doesn't sit on the claim edge
+        p.ring = Math.max(p.ring, 1.0); p.rel = Math.max(p.rel, 2.0);
       }
     });
   }
@@ -10736,7 +10798,7 @@ function histCompute(snap, land, reach, moon){
   const site = (i) => claimed[i] && !free[i];
   let maxR = 0;
   for (let i = 0; i < N; i++) if (rr[i] > maxR) maxR = rr[i];
-  const cut2 = (maxR + 1) * (maxR + 1);
+  let cut2 = (maxR + 1) * (maxR + 1);
   const near = S.v;
   const edt = (isSite, want, take) => {
     near.fill(-1);
@@ -11023,6 +11085,112 @@ function histCompute(snap, land, reach, moon){
       }
       if (!changed) break;
       for (let i = 0; i < N; i++) if (put[i]) owner[i] = put[i] === HIST_WILD ? 0 : put[i];
+    }
+  }
+
+  // 3b2c. Wilderness between towns and nations, shared out by who is
+  //       nearest (like a Voronoi map):
+  //       - a gap narrower than about 2*Rg cells (about 800 blocks at the
+  //         Normal setting) between pieces of nation land: the land a disc
+  //         of radius Rg can't sit in without touching a nation (a closing);
+  //       - any pocket of wild land with nation land all round it (no sea,
+  //         no nationless town), up to about 600 cells.
+  //       Open country past a nation's outer edge stays wild, so nothing
+  //       bulges out.
+  {
+    const Rg = Math.max(4, Math.round(reach / HIST_CELL * 0.32)), R2 = Rg * Rg;
+    const keepCut = cut2;
+    cut2 = Math.max(cut2, (Rg + 2) * (Rg + 2));
+    const isNat = (i) => { const o = owner[i]; return o !== 0 && o !== HIST_NATIONLESS; };
+    const du = S.d2, who = S.dist, fill = S.seen;
+    du.fill(INF); who.fill(0); fill.fill(0);
+    edt(isNat, (i) => !isNat(i), (i, d, si) => { du[i] = d; who[i] = owner[si]; });
+    let any = false;
+    for (let i = 0; i < N; i++) if (!owner[i] && land[i] && !claimed[i] && du[i] <= R2 && who[i]){ fill[i] = 1; any = true; }
+    if (any){
+      edt((i) => !isNat(i) && du[i] > R2, (i) => fill[i] === 1, (i, d) => { if (d <= R2) fill[i] = 0; });
+      for (let i = 0; i < N; i++) if (fill[i] === 1) owner[i] = who[i];
+    }
+    cut2 = keepCut;
+    // enclosed pockets (who[] needs the distance for every cell: grown in rings)
+    const comp = S.q, mark = fill;
+    mark.fill(0);
+    for (let i0 = 0; i0 < N; i0++){
+      if (owner[i0] || !land[i0] || mark[i0]) continue;
+      let n = 0, head = 0, open = false;
+      comp[n++] = i0; mark[i0] = 1;
+      while (head < n){
+        const i = comp[head++], x = i % W;
+        for (let d = 0; d < 4; d++){
+          let j;
+          if (d === 0){ if (x === 0){ open = true; continue; } j = i - 1; }
+          else if (d === 1){ if (x === W - 1){ open = true; continue; } j = i + 1; }
+          else if (d === 2){ if (i < W){ open = true; continue; } j = i - W; }
+          else { if (i >= N - W){ open = true; continue; } j = i + W; }
+          const o = owner[j];
+          if (o === HIST_NATIONLESS) open = true;
+          else if (!o){ if (!land[j]) open = true; else if (!mark[j]){ mark[j] = 1; comp[n++] = j; } }
+        }
+        if (n > 600) open = true;
+      }
+      if (open) continue;
+      // nearest nation by growing inwards from the rim, a ring at a time
+      let left = n, guard = 0;
+      while (left > 0 && guard++ < 200){
+        const put = [];
+        for (let k = 0; k < n; k++){
+          const i = comp[k];
+          if (owner[i]) continue;
+          const x = i % W;
+          const a = x > 0 ? owner[i - 1] : 0, b = x < W - 1 ? owner[i + 1] : 0, c = owner[i - W], e = owner[i + W];
+          const o = (a && a !== HIST_NATIONLESS && a) || (b && b !== HIST_NATIONLESS && b) || (c && c !== HIST_NATIONLESS && c) || (e && e !== HIST_NATIONLESS && e);
+          if (o) put.push(i, o);
+        }
+        if (!put.length) break;
+        for (let k = 0; k < put.length; k += 2) owner[put[k]] = put[k + 1];
+        left -= put.length / 2;
+      }
+    }
+  }
+
+  // 3b2d. A small piece of one nation's land with only one other nation all
+  //       round it (a lone town inside a neighbour) keeps just its claims:
+  //       the town is drawn tight, not as a bubble.
+  {
+    const comp = S.q, mark = S.seen;
+    mark.fill(0);
+    for (let i0 = 0; i0 < N; i0++){
+      const o = owner[i0];
+      if (!o || o === HIST_NATIONLESS || mark[i0]) continue;
+      let n = 0, head = 0, round = 0, mixed = false;
+      comp[n++] = i0; mark[i0] = 1;
+      while (head < n){
+        const i = comp[head++], x = i % W;
+        for (let d = 0; d < 4; d++){
+          let j;
+          if (d === 0){ if (x === 0){ mixed = true; continue; } j = i - 1; }
+          else if (d === 1){ if (x === W - 1){ mixed = true; continue; } j = i + 1; }
+          else if (d === 2){ if (i < W){ mixed = true; continue; } j = i - W; }
+          else { if (i >= N - W){ mixed = true; continue; } j = i + W; }
+          const q = owner[j];
+          if (q === o){ if (!mark[j]){ mark[j] = 1; comp[n++] = j; } continue; }
+          if (!q || q === HIST_NATIONLESS || (round && round !== q)) mixed = true;
+          else round = q;
+        }
+      }
+      if (mixed || !round || n > 48) continue;
+      // keep the claims and one cell round them (claims can run along a cell's edge)
+      for (let k = 0; k < n; k++){
+        const i = comp[k], x = i % W;
+        if (claimed[i]) continue;
+        let near = false;
+        for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++){
+          const j = i + dy * W + dx;
+          if (x + dx < 0 || x + dx >= W || j < 0 || j >= N) continue;
+          if (claimed[j] && owner[j] === o){ near = true; break; }
+        }
+        if (!near) owner[i] = round;
+      }
     }
   }
 

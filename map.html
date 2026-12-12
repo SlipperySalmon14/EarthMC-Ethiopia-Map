@@ -2367,6 +2367,15 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
 .al-member{display:inline-flex;gap:.4rem;align-items:center;border:0;cursor:pointer;font:inherit;font-size:.8rem;color:inherit;background:rgba(127,127,127,.14);border-radius:999px;padding:.18rem .6rem}
 .al-member:hover{background:rgba(127,127,127,.26)}
 .al-member span{opacity:.6;font-variant-numeric:tabular-nums}
+.al-member i{width:.6rem;height:.6rem;border-radius:2px;flex:none}
+.al-member.on{background:rgba(127,127,127,.34);box-shadow:inset 0 0 0 1px currentColor}
+.al-split{display:flex;align-items:center;gap:.15rem;margin-top:.6rem;font-size:.78rem}
+.al-split span{opacity:.65;margin-right:.35rem}
+.al-split button{border:0;cursor:pointer;font:inherit;color:inherit;background:rgba(127,127,127,.12);padding:.2rem .55rem}
+.al-split button:first-of-type{border-radius:999px 0 0 999px}
+.al-split button:last-of-type{border-radius:0 999px 999px 0}
+.al-split button:hover{background:rgba(127,127,127,.22)}
+.al-split button.on{background:var(--accent, #2f8f5b);color:#fff}
 .nl-row-none{cursor:default}
 .nl-name em{font-style:normal;opacity:.55;font-size:.78em;margin-left:.35rem}
 /* Alliance chips (town popup, nation popup, nation card) */
@@ -6687,7 +6696,7 @@ const GLOBE_FOV = 30 * Math.PI / 180;
    64 screen pixels, a couple of dozen blocks up. It used to hand over to the
    flat map at a block and a half per pixel; there is no need, the globe now
    carries the same pictures all the way down. Flat is one click away. */
-const GLOBE_DEEPEST_BPP = Math.pow(2, -MAP_MAX_ZOOM), GLOBE_MAX_DIST = 6.5;
+const GLOBE_DEEPEST_BPP = Math.pow(2, -MAP_MAX_ZOOM), GLOBE_MAX_DIST = 12;
 /* Sharper pictures as you come closer. The ball's own skin is squaremap's
    coarsest folder; nearer in, the folders above it are fetched for just the
    part on screen and laid over it, the way a flat map swaps tiles. */
@@ -6826,7 +6835,7 @@ function globeEnsureBuilt(){
   if (!globe.el || !globe.glCanvas) return false;
   globe.ctx = globe.ovCanvas.getContext('2d');
 
-  const gl = globe.glCanvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
+  const gl = globe.glCanvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, stencil: true });
   if (!gl){
     globeStatus('This browser cannot draw the globe (no WebGL). The flat map still works.');
     return false;
@@ -6852,13 +6861,23 @@ function globeEnsureBuilt(){
     precision highp float;
     uniform sampler2D uTex; uniform float uHasTex; uniform float uBright; uniform float uTile; uniform float uMoon; uniform vec3 uCap;
     uniform vec3 uLight; uniform sampler2D uMoonTex; uniform float uMoonMod; uniform float uShade;
+    uniform sampler2D uSkinTex, uDetail; uniform float uDetailK, uDetailW;
     varying vec2 vUv; varying vec3 vN; varying vec3 vView; varying float vLat; varying vec3 vSph;
     void main(){
       vec3 n = normalize(vN);
       vec4 t = texture2D(uTex, vUv);
-      vec3 base = uHasTex > 0.5 ? t.rgb : vec3(0.09, 0.15, 0.30);
+      vec3 base = uHasTex > 0.5 ? (uTile > 0.5 ? t.rgb / max(t.a, 0.004) : t.rgb) : vec3(0.09, 0.15, 0.30);
       // The moon's poles: its map eases into a plain cap from 66 to 80 degrees.
-      if (uMoon > 0.5) base = mix(base, uCap, smoothstep(0.9135, 0.9848, abs(vLat)));
+      if (uMoon > 0.5){
+        vec3 q = normalize(vSph);
+        float w = smoothstep(0.883, 0.951, abs(q.y));
+        if (uHasTex < 0.5) base = mix(base, uCap, smoothstep(0.9135, 0.9848, abs(vLat)));
+        else if (w > 0.0){
+          vec3 pc = texture2D(uSkinTex, vec2((q.y > 0.0 ? 0.25 : 0.75) + q.x / 6.2831853, 0.5 + q.z / 3.1415927)).rgb;
+          if (uDetailW > 0.0) pc = mix(pc, texture2D(uDetail, q.xz * uDetailK).rgb, uDetailW);
+          base = mix(base, pc, w);
+        }
+      }
       if (uMoon > 0.5 && uMoonMod > 0.0){
         vec3 q = normalize(vSph);
         vec2 mu = vec2(atan(q.x, q.z) / 6.2831853 + 0.5, 0.5 - asin(clamp(q.y, -1.0, 1.0)) / 3.1415927);
@@ -6883,6 +6902,8 @@ function globeEnsureBuilt(){
     uMoon: gl.getUniformLocation(prog, 'uMoon'), uCap: gl.getUniformLocation(prog, 'uCap'),
     uLight: gl.getUniformLocation(prog, 'uLight'), uMoonTex: gl.getUniformLocation(prog, 'uMoonTex'),
     uMoonMod: gl.getUniformLocation(prog, 'uMoonMod'), uShade: gl.getUniformLocation(prog, 'uShade'),
+    uSkinTex: gl.getUniformLocation(prog, 'uSkinTex'), uDetail: gl.getUniformLocation(prog, 'uDetail'),
+    uDetailK: gl.getUniformLocation(prog, 'uDetailK'), uDetailW: gl.getUniformLocation(prog, 'uDetailW'),
   };
 
   // A latitude/longitude mesh. The seam column is doubled (u = 0 and u = 1)
@@ -7047,64 +7068,19 @@ async function globeBuildTexture(){
      those caps are now the map's own open-sea colour, eased in over a
      couple of degrees so the edge does not show as a line. */
   const sea = globeSeaColor(mos) || [28, 44, 92];
-  /* Past the map's edge each cap is the map mirrored back on itself, so
-     the polar sea and ice carry on with the same grain right up to the
-     pole, where they ease into their own average colour. No disc, no rim. */
-  let capAvg = sea;
-  try {
-    // The typical colour of the map's edge (its median, so ice floes do not lighten it).
-    const c1 = document.createElement('canvas'); c1.width = 256; c1.height = 2;
-    const x1 = c1.getContext('2d', { willReadFrequently: true });
-    x1.imageSmoothingEnabled = false;
-    x1.drawImage(mos, sx, top + 2, sw, 1, 0, 0, 256, 1);
-    x1.drawImage(mos, sx, Math.max(top, bottom - 2), sw, 1, 0, 1, 256, 1);
-    const d = x1.getImageData(0, 0, 256, 2).data;
-    const med = (o) => {
-      const px = [];
-      for (let i = o; i < o + 1024; i += 4) if (d[i + 3] > 200) px.push([d[i], d[i + 1], d[i + 2]]);
-      if (!px.length) return sea;
-      px.sort((p, q) => (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) - (q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11));
-      return px[Math.floor(px.length / 2)];
-    };
-    capAvg = [med(0), med(1024)];
-  } catch (_e){ capAvg = [sea, sea]; }
   ectx.fillStyle = `rgb(${sea.join(',')})`;
   ectx.fillRect(0, 0, W, H);
-  /* Each row is first squeezed to the width it really has on the ball (it
-     shrinks toward the pole), so detail cannot pinch into a starburst. */
-  const edgeN = globeLonLat(0, z0 + top * bpp)[1], edgeS = -globeLonLat(0, z0 + bottom * bpp)[1];
-  const row = document.createElement('canvas'); row.width = W; row.height = 1;
-  const rctx = row.getContext('2d');
+  try { globePolarSea(ectx, mos, W, H, sx, sw, top, bottom, z0, bpp, sea); } catch (_e){}
+  const fadeRows = Math.max(2, Math.round(H / 180 * 1.5));
   for (let j = 0; j < H; j++){
     const lat = 90 - (j + 0.5) / H * 180;
     const sy = (irlToMc(0, lat)[1] - z0) / bpp;
-    if (sy >= top + 0.5 && sy <= bottom - 0.5) continue;
-    const north = sy < top + 0.5;
-    const my = north ? Math.min(bottom - 1, 2 * top - sy) : Math.max(top + 1, 2 * bottom - sy);
-    const nw = Math.max(4, Math.round(W * Math.cos(lat * GLOBE_D2R)));
-    rctx.clearRect(0, 0, W, 1);
-    rctx.drawImage(mos, sx, my, sw, 1, 0, 0, nw, 1);
-    ectx.globalAlpha = 1;
-    ectx.drawImage(row, 0, 0, nw, 1, 0, j, W, 1);
-    // and toward the pole, more and more of the cap's own average colour
-    const edge = north ? edgeN : edgeS;
-    const t = Math.max(0, Math.min(1, (Math.abs(lat) - edge) / Math.max(1, 86.5 - edge)));   // all one colour over the ball's last ring
-    ectx.globalAlpha = Math.pow(t, 0.8);
-    ectx.fillStyle = `rgb(${capAvg[north ? 0 : 1].join(',')})`;
-    ectx.fillRect(0, j, W, 1);
-  }
-  ectx.globalAlpha = 1;
-  const fadeRows = Math.max(2, Math.round(H / 180 * 0.8));
-  for (let j = 0; j < H; j++){
-    const lat = 90 - (j + 0.5) / H * 180;
-    const sy = (irlToMc(0, lat)[1] - z0) / bpp;
-    if (sy >= top + 0.5 && sy <= bottom - 0.5){ ectx.drawImage(mos, sx, sy, sw, 1, 0, j, W, 1); continue; }
-    // Just past the edge: the edge row, fading into the sea.
-    const rows = Math.abs(j - globeRowOfZ(sy < top + 0.5 ? top : bottom, z0, bpp, H));
-    if (rows > fadeRows) continue;
-    ectx.globalAlpha = 1 - rows / fadeRows;
-    ectx.drawImage(mos, sx, sy < top + 0.5 ? top + 0.5 : bottom - 0.5, sw, 1, 0, j, W, 1);
-    ectx.globalAlpha = 1;
+    if (sy >= top + 0.5 && sy <= bottom - 0.5){
+      const rows = Math.min(Math.abs(j - globeRowOfZ(top, z0, bpp, H)), Math.abs(j - globeRowOfZ(bottom, z0, bpp, H)));
+      ectx.globalAlpha = Math.min(1, rows / fadeRows);
+      ectx.drawImage(mos, sx, sy, sw, 1, 0, j, W, 1);
+      ectx.globalAlpha = 1;
+    }
   }
   mos.width = mos.height = 0;            // free the mosaic
 
@@ -7599,7 +7575,8 @@ function globeSkyBuild(gl){
         vec3 alb;
         if (moon){
           alb = uSkin > 0.5 ? texture2D(uBodyTex, uv).rgb : uCapC;
-          alb = mix(alb, uCapC, smoothstep(0.9135, 0.9848, abs(bp.y)));
+          if (uSkin > 0.5) alb = mix(alb, texture2D(uBodyTex, vec2((bp.y > 0.0 ? 0.25 : 0.75) + bp.x / 6.2831853, 0.5 + bp.z / 3.1415927)).rgb, smoothstep(0.883, 0.951, abs(bp.y)));
+          else alb = mix(alb, uCapC, smoothstep(0.9135, 0.9848, abs(bp.y)));
           alb *= texture2D(uMaria, uv).a * 2.0;
         } else alb = uSkin > 0.5 ? texture2D(uBodyTex, uv).rgb : vec3(0.09, 0.15, 0.30);
         // Exactly as the globe itself is lit, so arriving changes nothing.
@@ -7610,7 +7587,7 @@ function globeSkyBuild(gl){
         float a = clamp((1.0 - o) * uBodyRp + 0.5, 0.0, 1.0);
         out4 = vec4(mix(g.rgb, lit, a), max(out4.a, a));
       }
-      gl_FragColor = out4;
+      gl_FragColor = vec4(out4.rgb * out4.a, out4.a);   // premultiplied, like the canvas
     }`);
   const st = program(`
     attribute vec3 aDir; attribute vec2 aBS; attribute vec3 aCol; attribute float aEnd;
@@ -7645,10 +7622,10 @@ function globeSkyBuild(gl){
     void main(){
       vec2 q = gl_PointCoord - 0.5;
       float a = vL > 0.5 ? 1.0 : exp(-dot(q, q) * 16.0);
-      // Plain colour and alpha (the canvas is not premultiplied): shown as vCol * a over the sky.
+      // Premultiplied (so is the canvas): shown as vCol * a over the sky.
       vec3 c = vCol * a;
       float m = max(max(c.r, c.g), c.b);
-      gl_FragColor = vec4(c / max(m, 1e-4), m);
+      gl_FragColor = vec4(c, m);                         // premultiplied, like the canvas
     }`);
   globe.sky = {
     ok: true, quad: B.quad, moonTex, starBuf, lineBuf, starCount: stars.length / 8, lineCount: nLines,
@@ -7921,6 +7898,91 @@ function globeJumpStep(now){
   globeRequestDraw();
 }
 
+/* --- Earth's poles -----------------------------------------------------------
+   The map ends before the poles. Past its edge each cap gets a patch of real
+   open sea from near that edge (the stretch of edge with the least land),
+   laid flat round the pole and mirrored to repeat, at the skin's own scale.
+   So the grain carries on to the pole with no pinching, no disc and no
+   copied coastline. */
+function globePolarSea(ectx, mos, W, H, sx, sw, top, bottom, z0, bpp, sea){
+  const mctx = mos.getContext('2d', { willReadFrequently: true });
+  const N = Math.min(256, Math.max(32, Math.floor((bottom - top) / 6)));
+  const bx = Math.max(0, Math.round(sx)), bw = Math.min(mos.width - bx, Math.round(sw));
+  const patch = (north) => {
+    const y0 = north ? top + 4 : bottom - 4 - N;
+    const band = mctx.getImageData(bx, y0, bw, N).data;
+    // the band's typical colour (median by brightness), to find open sea
+    const px = [];
+    for (let i = 0; i < band.length; i += 4 * 97) if (band[i + 3] > 200) px.push([band[i], band[i + 1], band[i + 2]]);
+    px.sort((p, q) => (p[0] * 3 + p[1] * 6 + p[2]) - (q[0] * 3 + q[1] * 6 + q[2]));
+    const m = px.length ? px[px.length >> 1] : sea;
+    let best = 0, bs = Infinity;
+    for (let x = 0; x + N <= bw; x += 16){
+      let s = 0;
+      for (let y = 0; y < N; y += 4) for (let k = 0; k < N; k += 4){
+        const i = (y * bw + x + k) * 4;
+        if (band[i + 3] < 200){ s += 3e4; continue; }
+        const dr = band[i] - m[0], dg = band[i + 1] - m[1], db = band[i + 2] - m[2];
+        s += Math.min(3e4, dr * dr + dg * dg + db * db);
+      }
+      if (s < bs){ bs = s; best = x; }
+    }
+    const P = new Uint8ClampedArray(N * N * 4);
+    for (let y = 0; y < N; y++) P.set(band.subarray((y * bw + best) * 4, (y * bw + best + N) * 4), y * N * 4);
+    for (let i = 3; i < P.length; i += 4) if (P[i] < 200){ P[i - 3] = m[0]; P[i - 2] = m[1]; P[i - 1] = m[2]; }
+    return P;
+  };
+  const rowOf = (lat) => (irlToMc(0, lat)[1] - z0) / bpp;
+  let jN = 0, jS = H;
+  while (jN < H && rowOf(90 - (jN + 0.5) / H * 180) < top + 0.5) jN++;
+  while (jS > 0 && rowOf(90 - (jS - 0.5) / H * 180) > bottom - 0.5) jS--;
+  const K = W / (2 * Math.PI), N2 = 2 * N;
+  const cs = new Float32Array(W), sn = new Float32Array(W);
+  for (let x = 0; x < W; x++){ const lon = (x + 0.5) / W * 2 * Math.PI - Math.PI; cs[x] = Math.cos(lon); sn[x] = Math.sin(lon); }
+  const mir = (t) => { t = ((Math.floor(t) % N2) + N2) % N2; return t < N ? t : N2 - 1 - t; };
+  const fill = (j0, j1, north) => {
+    if (j1 <= j0) return;
+    const P = patch(north);
+    const img = ectx.createImageData(W, j1 - j0), d = img.data;
+    for (let j = j0; j < j1; j++){
+      const lat = 90 - (j + 0.5) / H * 180;
+      const R = (90 - Math.abs(lat)) * GLOBE_D2R * K;
+      let o = (j - j0) * W * 4;
+      for (let x = 0; x < W; x++, o += 4){
+        const i = (mir(R * cs[x] + N / 2) * N + mir(R * sn[x] + (north ? N / 2 : N))) * 4;
+        d[o] = P[i]; d[o + 1] = P[i + 1]; d[o + 2] = P[i + 2]; d[o + 3] = 255;
+      }
+    }
+    ectx.putImageData(img, 0, j0);
+  };
+  const ext = Math.ceil(H / 180 * 1.6);     // under the map's last rows too, which fade into it
+  fill(0, Math.min(jN + ext, H), true);
+  fill(Math.max(jS - ext, 0), H, false);
+}
+
+/* One sharp Moon picture, repeated over the poles when you are close. */
+function globeMoonDetail(){
+  globe.moonDetailAsked = true;
+  const b = moonGeo.box, f = globeMaxFolder(), S = globeTileSpan(f);
+  const tx = Math.floor(b.x1 * 0.37 / S), tz = Math.floor(b.z1 * 0.55 / S);
+  globeLoadImage(globeTileSrc(f, tx, tz)).then(img => {
+    const gl = globe.gl;
+    if (!img || !gl || img.width !== img.height || (img.width & (img.width - 1))) return;
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    globe.moonDetail = tex; globe.moonDetailSpan = S;
+    globeRequestDraw();
+  }).catch(() => null);
+}
+
 /* --- drawing -------------------------------------------------------------- */
 function globeRequestDraw(){
   if (!globe.on || globe.queued) return;
@@ -7982,6 +8044,14 @@ function globeFrame(){
     gl.uniform1f(globe.loc.uMoonMod, sk && sk.mariaTex ? Math.max(0, Math.min(1, (globe.dist - 1.15) / 0.8)) : 0);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, sk ? sk.mariaTex : null);
     gl.uniform1i(globe.loc.uMoonTex, 3);
+    const moon = globeOnMoon();
+    if (moon && !globe.moonDetailAsked && globe.texState === 'ready' && moonGeo.box) globeMoonDetail();
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, globe.hasTex ? globe.tex : null);
+    gl.uniform1i(globe.loc.uSkinTex, 2);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, globe.moonDetail || null);
+    gl.uniform1i(globe.loc.uDetail, 4);
+    gl.uniform1f(globe.loc.uDetailW, moon && globe.moonDetail ? 1 - Math.max(0, Math.min(1, (globe.dist - 1.1) / 0.2)) : 0);
+    gl.uniform1f(globe.loc.uDetailK, globe.moonDetailSpan ? globeBlocksPerRad() / globe.moonDetailSpan : 1);
     gl.activeTexture(gl.TEXTURE0);
   }
   /* The coarse ball sits a little under the surface (ten blocks far out, a
@@ -9080,6 +9150,34 @@ function globeTerrBuild(gl, f){
       for (let i = 0; i < ix.length; i++) tri.push(idx[ix[i]]);
     });
   });
+  // Each town's claim filled in its nation's colour (drawn first; see globeTerrDraw).
+  const ttri = [];
+  for (const sh of f.shapes || []){
+    if (only !== null && sh.id !== only) continue;
+    if (sh.id === HIST_NATIONLESS) continue;
+    const fc = gpuRgb(histStyleOf(f, sh.id).fill);
+    const rs = histTownRings(sh).map(r => dense(r.p)).filter(r => r.length >= 3);
+    if (!rs.length) continue;
+    const A = rs.map(gpuRingArea);
+    let big = 0; A.forEach((a, i) => { if (Math.abs(a) > Math.abs(A[big])) big = i; });
+    const sg = Math.sign(A[big]);
+    const polys = [];
+    rs.forEach((r, i) => { if (Math.sign(A[i]) === sg) polys.push([r]); });
+    rs.forEach((r, i) => {
+      if (Math.sign(A[i]) === sg) return;
+      const home = polys.find(q => globeInRing(q[0], r[0][0], r[0][1]));
+      if (home) home.push(r);
+    });
+    polys.forEach(poly => {
+      const flat = [], holes = [], idx = [];
+      poly.forEach((r, ri) => {
+        if (ri) holes.push(flat.length / 2);
+        r.forEach(([x, z]) => { flat.push(x, z); idx.push(push(x, z, fc, edge)); });
+      });
+      const ix = earcut(flat, holes.length ? holes : null, 2);
+      for (let i = 0; i < ix.length; i++) ttri.push(idx[ix[i]]);
+    });
+  }
   // Each town's own claim, outlined all the way round, for close in.
   for (const sh of f.shapes || []){
     if (only !== null && sh.id !== only) continue;
@@ -9100,8 +9198,9 @@ function globeTerrBuild(gl, f){
     tri: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(tri), B.tri),
     lin: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(lin), B.lin),
     town: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(townLin), B.town),
+    ttri: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(ttri), B.ttri),
   };
-  globeTerr.tri = tri.length; globeTerr.lin = lin.length; globeTerr.town = townLin.length;
+  globeTerr.tri = tri.length; globeTerr.lin = lin.length; globeTerr.town = townLin.length; globeTerr.ttri = ttri.length;
 }
 let globeTerrFrameIds = new WeakMap(), globeTerrFrameN = 0;
 function globeTerrDraw(gl){
@@ -9134,8 +9233,18 @@ function globeTerrDraw(gl){
   gl.enableVertexAttribArray(L.aCol);
   gl.bindBuffer(gl.ARRAY_BUFFER, B.fill); gl.vertexAttribPointer(L.aCol, 4, gl.UNSIGNED_BYTE, true, 0, 0);
   gl.uniform1f(L.uAlpha, HIST_FILL_ALPHA);
+  const sten = !!(gl.getContextAttributes() || {}).stencil;
+  if (sten){
+    gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); gl.enable(gl.STENCIL_TEST);
+    // claims: each pixel once, marked 2
+    gl.stencilFunc(gl.NOTEQUAL, 2, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+    if (globeTerr.ttri){ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.ttri); gl.drawElements(gl.TRIANGLES, globeTerr.ttri, gl.UNSIGNED_INT, 0); }
+    // land: only where nothing is yet, marked 1
+    gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+  }
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.tri);
   gl.drawElements(gl.TRIANGLES, globeTerr.tri, gl.UNSIGNED_INT, 0);
+  if (sten){ gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.stencilFunc(gl.NOTEQUAL, 2, 0xff); }
   gl.bindBuffer(gl.ARRAY_BUFFER, B.line); gl.vertexAttribPointer(L.aCol, 4, gl.UNSIGNED_BYTE, true, 0, 0);
   gl.uniform1f(L.uAlpha, HIST_LINE_ALPHA);
   const k = 1 / (globeBlocksPerRad() * (globe.dist - 1) / (fv * s));
@@ -9151,6 +9260,12 @@ function globeTerrDraw(gl){
     gl.uniform2f(L.uNudge, 0, 0);
   };
   lines(B.lin, globeTerr.lin);
+  if (sten){
+    // a claim's own edge where it meets open ground
+    gl.stencilFunc(gl.EQUAL, 0, 0xff);
+    if (globeTerr.town) lines(B.town, globeTerr.town);
+    gl.disable(gl.STENCIL_TEST);
+  }
   if (showClaims && k >= HIST_TOWNS_FROM_K && globeTerr.town) lines(B.town, globeTerr.town);
   gl.disableVertexAttribArray(L.aCol);
   gl.disable(gl.BLEND);
@@ -9358,7 +9473,7 @@ function globeSelectTiles(V){
     if (x0 >= worldX || x0 + S <= worldX0 || z0 >= worldZ || z0 + S <= worldZ0) return null;
     if (mb){
       const latA = Math.abs(globeLonLat(x0, z0)[1]), latB = Math.abs(globeLonLat(x0, z0 + S)[1]);
-      if (Math.min(latA, latB) > 80 && (z0 + S <= (mb.z0 + mb.z1) / 2 || z0 >= (mb.z0 + mb.z1) / 2)) return null;
+      if (Math.min(latA, latB) > 72 && (z0 + S <= (mb.z0 + mb.z1) / 2 || z0 >= (mb.z0 + mb.z1) / 2)) return null;
     }
     let best = null, bestD = Infinity, seen = false;
     for (let i = 0; i <= 2; i++) for (let j = 0; j <= 2; j++){
@@ -9530,7 +9645,7 @@ function globeDrawTiles(gl, V){
     gl.uniform1f(globe.loc.uTile, 1);
     gl.uniform1f(globe.loc.uHasTex, 1);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     // Tested against the ball only (so nothing round the back shows), never
     // against each other: coarse first, fine last, fine wins.
     gl.depthFunc(gl.LEQUAL);
@@ -9930,7 +10045,8 @@ function setLandReach(i){
   if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
 }
 const HIST_SPEEDS = [2, 4, 8];                                          // days a second on screen
-const HIST_TOWNS_FROM_K = 1 / 6;                                        // screen px per block from which towns are drawn
+const HIST_TOWNS_FROM_K = 1 / 6;
+const HIST_UNION_FROM_K = 1 / 48;                                       // from here a nation's land is drawn joined with its claims                                        // screen px per block from which towns are drawn
 const HIST_DOTS_FROM_K = 1 / 72;                                        // ... and town markers
 const HIST_FILL_ALPHA = 0.74;                                           // how strongly the land is tinted, all of it alike
 const HIST_LINE_ALPHA = 0.92;                                           // ... and the borders
@@ -10534,7 +10650,7 @@ function histCompute(snap, land, reach, moon){
       /* Bigger nations (and alliances) leave a bigger mark: x1 at 6 towns,
          about x2 at 100, at most x2.4. */
       for (const p of list){
-        const boost = 1.3 * Math.min(1.6, 1 + 0.11 * Math.log2(Math.max(1, natSize.get(p.ni) / 6)));
+        const boost = 1.3 * Math.min(1.25, 1 + 0.06 * Math.log2(Math.max(1, natSize.get(p.ni) / 6)));
         const gx = Math.floor(p.x / cellC), gz = Math.floor(p.z / cellC);
         let nb = 0;
         for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){
@@ -10551,6 +10667,7 @@ function histCompute(snap, land, reach, moon){
         p.ring *= p.af;
         if (p.ring < 1.0 && p.af >= 0.35){ p.ring = 1.0; if (p.rel < 1.0) p.rel = 1.0; }
         if (p.af < 0.35){ p.rel = Math.min(p.rel, p.ring); }   // a dead town keeps its chunks and little more
+        if (nb === 0) p.rel = Math.min(p.rel, p.ring + 1.5);    // alone: its claims and a margin, not a disc
       }
     });
   }
@@ -10695,6 +10812,31 @@ function histCompute(snap, land, reach, moon){
     }
     if (!drop.length) break;
     for (const i of drop) owner[i] = free[i] ? HIST_NATIONLESS : 0;
+  }
+
+  // 2b. Necks into a neighbour (drips, fingers): opened with a radius of 3
+  //     cells, measured from other nations only (the sea and wild land do
+  //     not count, so coasts and lone nations keep their shape).
+  {
+    const R = 3, R2 = R * R;
+    const foreign = (i) => { const o = owner[i]; if (!o || o === HIST_NATIONLESS) return false;
+      const x = i % W;
+      return (x > 0 && owner[i - 1] && owner[i - 1] !== o && owner[i - 1] !== HIST_NATIONLESS) ||
+             (x < W - 1 && owner[i + 1] && owner[i + 1] !== o && owner[i + 1] !== HIST_NATIONLESS) ||
+             (i >= W && owner[i - W] && owner[i - W] !== o && owner[i - W] !== HIST_NATIONLESS) ||
+             (i < N - W && owner[i + W] && owner[i + W] !== o && owner[i + W] !== HIST_NATIONLESS); };
+    const cut = S.seen; cut.fill(0);
+    let any = false;
+    edt(foreign, (i) => owner[i] && owner[i] !== HIST_NATIONLESS && !claimed[i], (i, d) => { if (d < R2){ cut[i] = 1; any = true; } });
+    if (any){
+      const keepOwner = S.d2;
+      for (let i = 0; i < N; i++) keepOwner[i] = owner[i];
+      // grown back from what stayed, within the same nation's land
+      edt((i) => owner[i] && owner[i] !== HIST_NATIONLESS && !cut[i], (i) => cut[i] === 1, (i, d, si) => {
+        if (d <= R2 + 0.5 && keepOwner[si] === keepOwner[i]) cut[i] = 0;
+      });
+      for (let i = 0; i < N; i++) if (cut[i] === 1) owner[i] = free[i] ? HIST_NATIONLESS : 0;
+    }
   }
 
   // 3. Only what joins up with the nation's own towns over its own land.
@@ -10904,13 +11046,13 @@ function histCompute(snap, land, reach, moon){
     edges.forEach((m, o) => {
       let all = 0, top = 0, who = 0;
       m.forEach((c, q) => { all += c; if (q && c > top){ top = c; who = q; } });
-      if (who && all >= 8 && top >= all * 0.75) ringBy.set(o, who);
+      // (No longer cut back: land goes to whoever is nearest, small nations too.)
       /* A small nation mostly hemmed in by one bigger one (60% of its border
          with other nations, which is at least half its whole border) keeps
          only the land its own claims stand on; the bigger nation's towns
          around it take the rest. */
       const nat = all - (m.get(0) || 0), A = nations[o - 1], B = nations[who - 1];
-      if (who && nat >= 6 && nat >= all * 0.5 && top >= nat * 0.6 && A && B && A.chunks < B.chunks) ringBy.set(o, who);
+      void nat; void A; void B;
     });
     /* What it keeps: only the cells its own towns claim in; the bigger
        nation's towns around it take the rest. */
@@ -11210,7 +11352,7 @@ function histLayer(ctx, alpha, draw, shadow){
   ctx.restore();
 }
 /* list: [style, fill path, line path or null, size in px] per nation. */
-function histPaintLand(ctx, list, k, towns, quick){
+function histPaintLand(ctx, list, k, towns, quick, edgesOnly){
   const { edge } = histLineWidths(k);
   const band = quick ? 0 : histLineWidths(k).band;
   histLayer(ctx, HIST_FILL_ALPHA, (c) => {
@@ -11226,16 +11368,39 @@ function histPaintLand(ctx, list, k, towns, quick){
     }
     // A town always sits inside its own nation's colour, all of it.
     if (towns) towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE){ c.fillStyle = st.fill; c.fill(p, 'evenodd'); } });
+    // and a town with no nation is nobody's land
+    const grey = towns && towns.get(HIST_GREY_STYLE);
+    if (grey){ c.globalCompositeOperation = 'destination-out'; c.fill(grey, 'evenodd'); c.globalCompositeOperation = 'source-over'; }
   });
   histLayer(ctx, HIST_LINE_ALPHA, (c) => {
     c.strokeStyle = 'rgb(14,16,15)'; c.lineWidth = edge;
     for (const [, , lp] of list) if (lp) c.stroke(lp);
     if (towns){
       c.globalCompositeOperation = 'destination-out';
-      towns.forEach((p) => c.fill(p, 'evenodd'));
+      towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE) c.fill(p, 'evenodd'); });
       c.globalCompositeOperation = 'source-over';
-      c.lineWidth = Math.max(1, edge * 0.85);
-      towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE) c.stroke(p); });
+      if (!edgesOnly){
+        c.lineWidth = Math.max(1, edge * 0.85);
+        towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE) c.stroke(p); });
+      } else {
+        /* Only where a claim reaches past its nation's smooth land does its
+           own edge become the border. */
+        c.lineWidth = edge;
+        const land = new Map(list.map(([st, fp]) => [st, fp]));
+        towns.forEach((p, st) => {
+          if (st === HIST_GREY_STYLE) return;
+          c.save();
+          const out = new Path2D();
+          const T = c.getTransform(), inv = T.inverse();
+          const a = inv.transformPoint(new DOMPoint(-10, -10)), b = inv.transformPoint(new DOMPoint(c.canvas.width + 10, c.canvas.height + 10));
+          out.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+          const fp = land.get(st);
+          if (fp) out.addPath(fp);
+          c.clip(out, 'evenodd');
+          c.stroke(p);
+          c.restore();
+        });
+      }
     }
   });
 }
@@ -11528,9 +11693,9 @@ function histRender2D(ctx, f, view, opts){
     if (fp) list.push([histStyleOf(f, id), fp, lp, size]);
   });
   let groups = null, looks = null;
-  if (showClaims && (k >= HIST_TOWNS_FROM_K || !terr)){
+  if ((showClaims && (k >= HIST_TOWNS_FROM_K || !terr)) || (terr && k >= HIST_UNION_FROM_K)){
     groups = new Map();
-    looks = o.towns !== false && showClaims ? new Map() : null;
+    looks = o.towns !== false && showClaims && (k >= HIST_TOWNS_FROM_K || !terr) ? new Map() : null;
     for (const s of f.shapes){
       if (only !== null && s.id !== only) continue;
       if (s.x1 < vx0 || s.x0 > vx1 || s.z1 < vz0 || s.z0 > vz1) continue;
@@ -11540,7 +11705,7 @@ function histRender2D(ctx, f, view, opts){
     }
   }
   ctx.save();
-  if (terr) histPaintLand(ctx, list, k, groups);
+  if (terr) histPaintLand(ctx, list, k, groups, false, !(showClaims && k >= HIST_TOWNS_FROM_K));
   histPaintTowns(ctx, looks, k);
   ctx.restore();
   if (o.towns !== false) histPaintDots(ctx, f, (x, z) => [(x - ox) * k, (z - oz) * k], k);
@@ -11931,6 +12096,11 @@ function allianceSnap(snap, mode){
   const remap = (snap.nations || []).map(([name]) => {
     const a = allianceGroupFor(name, mode);
     if (!a) return -1;
+    if (allianceSplitOn(a, 'borders')){
+      const k = 'n:' + allianceKey(name);
+      if (!at.has(k)){ const c = allianceMemberColour(name); at.set(k, groups.length); groups.push([name, c.fill, c.outline]); }
+      return at.get(k);
+    }
     if (!at.has(a)){ const c = allianceColour(a); at.set(a, groups.length); groups.push([a.name, c.fill, c.outline]); }
     return at.get(a);
   });
@@ -11938,6 +12108,7 @@ function allianceSnap(snap, mode){
 }
 function setAllianceMode(mode){
   allianceMode = mode || '';
+  allianceSplit.a = null; allianceSplit.how = ''; allianceSplit.only = '';
   /* With neither borders layer on there would be nothing to colour: the
      town claims come on, in their alliance's colours. */
   if (allianceMode && !showLiveBorders && !showClaims) showClaims = true;
@@ -11950,6 +12121,30 @@ function setAllianceMode(mode){
   };
   if (allianceMode && !alliances.list) alliancesLoad().then(redo);
   redo();
+}
+/* An alliance opened into its members: 'borders', 'towns' or 'both', and
+   optionally one member picked out (the others in the alliance fade). */
+const allianceSplit = { a: null, how: '', only: '' };
+function allianceSplitOn(a, part){
+  return !!(a && allianceSplit.a === a && allianceSplit.how && (allianceSplit.how === 'both' || allianceSplit.how === part));
+}
+function allianceMemberColour(nation){
+  if (allianceSplit.only && allianceKey(nation) !== allianceKey(allianceSplit.only)) return { fill: COLORS.muted, outline: COLORS.muted };
+  return mapNationColour(nation) || nationColors(nation);
+}
+function allianceSplitKey(){
+  return allianceSplit.a && allianceSplit.how ? '|m' + allianceSplit.a.id + allianceSplit.how + allianceSplit.only : '';
+}
+function setAllianceSplit(a, how, only){
+  const was = allianceSplitKey();
+  allianceSplit.a = how ? a : null; allianceSplit.how = how || ''; allianceSplit.only = how ? (only || '') : '';
+  if (allianceSplitKey() === was) return;
+  if ((how === 'borders' || how === 'both') && !showLiveBorders){ showLiveBorders = true; }
+  if ((how === 'towns' || how === 'both') && !showClaims){ showClaims = true; }
+  liveBordersUpdate();
+  refreshMapLayers();
+  if (mapController) mapController.syncLayerToggles();
+  if (typeof renderNationCard === 'function') renderNationCard();
 }
 /* The alliance a town is drawn in while Meganations or Pacts is on. */
 function allianceOfTown(t){ return allianceMode && alliances.list && t ? allianceGroupFor(t.nationName, allianceMode) : null; }
@@ -12059,7 +12254,7 @@ async function liveBordersUpdate(){
     if (live0) await liveBordersTrend(live0);
     const live = planBordersApply(live0);
     const snap = live && amode ? allianceSnap(live, amode) : live;
-    const atag = (amode ? '|a' + amode + alliances.ver : '') + planBordersKey() + planLandKey();
+    const atag = (amode ? '|a' + amode + alliances.ver + allianceSplitKey() : '') + planBordersKey() + planLandKey();
     let sig, make, source;
     if (snap){
       sig = 'live|' + worldCache.fetchedAt + '|' + snap.towns.length + '|' + hist.reachI + atag;
@@ -12250,9 +12445,9 @@ function globeDrawHistory(ctx, V, part, frame, opts){
     if (fp) list.push([histStyleOf(f, id), fp, lp, size]);
   });
   let groups = null, looks = null;
-  if (showClaims && (k >= HIST_TOWNS_FROM_K || !terr)){
+  if ((showClaims && (k >= HIST_TOWNS_FROM_K || !terr)) || (terr && k >= HIST_UNION_FROM_K)){
     groups = new Map();
-    looks = o.towns !== false && showClaims ? new Map() : null;
+    looks = o.towns !== false && showClaims && (k >= HIST_TOWNS_FROM_K || !terr) ? new Map() : null;
     for (const s of f.shapes){
       if (only !== null && s.id !== only) continue;
       const c = globeVecOfBlock((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2);
@@ -12270,7 +12465,7 @@ function globeDrawHistory(ctx, V, part, frame, opts){
     }
   }
   ctx.save();
-  if (terr) histPaintLand(ctx, list, k, groups, globe.quick);
+  if (terr) histPaintLand(ctx, list, k, groups, globe.quick, !(showClaims && k >= HIST_TOWNS_FROM_K));
   histPaintTowns(ctx, looks, k);
   ctx.restore();
   if (o.towns !== false) histPaintDots(ctx, f, (x, z) => { const p = globeProject(V.M, globeVecOfBlock(x, z)); return p ? [p[0], p[1]] : null; }, k);
@@ -14837,6 +15032,7 @@ function townColors(town){
   /* Meganations / Pacts on: every town in its alliance's colour, the rest grey. */
   if (allianceMode && alliances.list){
     const a = allianceOfTown(town);
+    if (allianceSplitOn(a, 'towns')) return allianceMemberColour(town.nationName);
     return a ? allianceColour(a) : { fill: COLORS.muted, outline: COLORS.muted };
   }
   /* Exactly what EarthMC's map paints this town, when its map file is loaded
@@ -19990,6 +20186,7 @@ function renderAllianceCard(host, a){
   const subs = (alliances.list || []).filter(x => x.root === a && x !== a);
   const fig = (n, k) => `<div><b>${n}</b><span>${k}</span></div>`;
   const alone = nationFocus.alone && nationFocus.alliance === a;
+  const split = allianceSplit.a === a ? allianceSplit.how : '';
   host.innerHTML = `
     <div class="ncard-head">
       <span class="ncard-sw" style="background:${escapeHtml(c.fill)}"></span>
@@ -20004,16 +20201,30 @@ function renderAllianceCard(host, a){
       ${fig(fmt(people), 'residents')}
       ${fig(fmt(chunks), 'chunks')}
     </div>
-    <div class="al-members">${members.map(m => `<button type="button" class="al-member" data-n="${escapeHtml(m.name)}">${escapeHtml(histNice(m.name))}<span>${m.towns ? fmt(m.towns) : '—'}</span></button>`).join('')}</div>
+    <div class="al-split" role="group" aria-label="Show the members">
+      <span>Members</span>
+      ${[['', 'Off'], ['borders', 'Borders'], ['towns', 'Towns'], ['both', 'Both']].map(([k, l]) =>
+        `<button type="button" data-how="${k}" aria-pressed="${split === k}"${split === k ? ' class="on"' : ''}>${l}</button>`).join('')}
+    </div>
+    <div class="al-members">${members.map(m => {
+      const mc = split ? (mapNationColour(m.name) || nationColors(m.name)).fill : '';
+      const on = split && allianceSplit.only && allianceKey(allianceSplit.only) === allianceKey(m.name);
+      return `<button type="button" class="al-member${on ? ' on' : ''}" data-n="${escapeHtml(m.name)}" aria-pressed="${!!on}">${mc ? `<i style="background:${escapeHtml(mc)}"></i>` : ''}${escapeHtml(histNice(m.name))}<span>${m.towns ? fmt(m.towns) : '—'}</span></button>`;
+    }).join('')}</div>
     ${rangeBoxHtml(a.name)}`;
   host.hidden = false;
   rangeBoxWire(host);
   host.querySelector('[data-act="zoom"]').addEventListener('click', () => focusNationTowns(a.name));
   host.querySelector('[data-act="alone"]').addEventListener('click', () => setNationFocus(a.name, { alliance: a, alone: !alone }));
+  host.querySelectorAll('.al-split button').forEach(b => b.addEventListener('click', () => setAllianceSplit(a, b.dataset.how, '')));
+  /* A member: with the members shown, picks it out (again to let go) and
+     goes to it; otherwise opens that nation, as before. */
   host.querySelectorAll('.al-member').forEach(b => b.addEventListener('click', () => {
     const n = b.dataset.n;
-    setNationFocus(null);
-    focusNationTowns(n);
+    if (!split){ setNationFocus(null); focusNationTowns(n); return; }
+    const picked = allianceSplit.only && allianceKey(allianceSplit.only) === allianceKey(n);
+    setAllianceSplit(a, split, picked ? '' : n);
+    if (!picked) focusNationTowns(n);
   }));
 }
 function renderNationCard(){
@@ -24822,6 +25033,10 @@ function setNationFocus(name, opts){
   if (next !== nationFocus.name && !o.keepAlone) nationFocus.alone = false;
   const wasAl = nationFocus.alliance;
   nationFocus.alliance = next && o.alliance ? o.alliance : (next && next === wasName ? nationFocus.alliance : null);
+  if (allianceSplit.a && allianceSplit.a !== nationFocus.alliance){
+    allianceSplit.a = null; allianceSplit.how = ''; allianceSplit.only = '';
+    liveBordersUpdate(); refreshMapLayers();
+  }
   nationFocus.name = next;
   if (o.alone != null) nationFocus.alone = !!o.alone;
   if (!next) nationFocus.alone = false;

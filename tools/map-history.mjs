@@ -28,6 +28,9 @@
  *                                              Apr 2026), for the Record page
  *     --every 3        one day in every 3 (default); 1 = every saved day
  *     --from 2025-02-20 --to 2025-03-10   only these dates
+ *     --area africa-middle-east (default), africa, east-africa, everything,
+ *            or x0,z0,x1,z1 in Aurora blocks
+ *     --nations "Nubia, Egypt"   only these nations in the area (and ours)
  *   node tools/map-history.mjs --file f.json --date 2026-06-29
  *                                              record a copy you have
  *   add --out somefolder to write files locally instead of uploading
@@ -473,7 +476,33 @@ async function recordWayback(){
 const AURORA_FROM = '2024-08-01';
 const AURORA_TO = '2026-04-16';
 /* Chunk coordinates. Aurora was half Nostra's size: x -33280..33080 blocks. */
-const AURORA_BOX = { x0: 3500 / 16, x1: 11500 / 16, z0: -5000 / 16, z1: 7000 / 16 };
+/* Which part of the old map to keep (--area), in Aurora blocks:
+   x0, z0, x1, z1. Aurora was the Earth at about 1 block to 600 m, with the
+   prime meridian near x = -100 and the equator near z = 66. Each box is a
+   little bigger than its name, so towns on its edges are not cut off. */
+const AURORA_AREAS = {
+  'africa-middle-east': [-4000, -8500, 12500, 7500],   // Africa, Arabia, the Levant, Turkey, Iran
+  'africa':             [-4000, -7000, 10000, 7500],
+  'east-africa':        [3500, -5000, 11500, 7000],    // the Horn, Nile, Great Lakes and Arabia
+  'everything':         [-40000, -20000, 40000, 20000],
+};
+function auroraBox(){
+  const a = String(arg('--area') || process.env.AURORA_AREA || 'africa-middle-east').trim().toLowerCase();
+  let b = AURORA_AREAS[a];
+  if (!b){
+    const n = a.split(/[\s,]+/).map(Number);
+    if (n.length !== 4 || n.some(v => !Number.isFinite(v))) throw new Error(`--area must be one of ${Object.keys(AURORA_AREAS).join(', ')}, or x0,z0,x1,z1`);
+    b = [Math.min(n[0], n[2]), Math.min(n[1], n[3]), Math.max(n[0], n[2]), Math.max(n[1], n[3])];
+  }
+  return { name: a, x0: b[0] / 16, z0: b[1] / 16, x1: b[2] / 16, z1: b[3] / 16 };
+}
+const AURORA_BOX = auroraBox();
+/* --nations "Nubia, Egypt": keep only these nations (and ours) inside the
+   area, for the smallest files. Left out: every town in the area. */
+const AURORA_ONLY = (() => {
+  const v = String(arg('--nations') || process.env.AURORA_NATIONS || '').trim();
+  return v ? new Set(v.split(',').map(x => x.trim().replace(/\s+/g, '_').toLowerCase()).filter(Boolean)) : null;
+})();
 const FOLLOW = /ethiop|abyssin|orientale|addis|holeta|habesha|amhara|tigray|oromia/i;
 
 function inBox(runs){
@@ -488,7 +517,9 @@ function auroraSnapshot(data, date, taken){
   const { file, summary } = snapshot(data, date, taken, 'wayback', null);
   if (file.towns.length < 300) throw new Error(`only ${file.towns.length} towns read — not a full map file`);
   const nationName = (i) => (i >= 0 && file.nations[i] ? file.nations[i][0] : '');
-  const keep = file.towns.filter(r => inBox(r[5]) || FOLLOW.test(r[0]) || FOLLOW.test(nationName(r[1])));
+  const ours = (r) => FOLLOW.test(r[0]) || FOLLOW.test(nationName(r[1]));
+  const wanted = (r) => !AURORA_ONLY || AURORA_ONLY.has(nationName(r[1]).toLowerCase());
+  const keep = file.towns.filter(r => ours(r) || (inBox(r[5]) && wanted(r)));
   const nations = [], idx = new Map();
   const rows = keep.map(r => {
     let ni = -1;
@@ -579,6 +610,7 @@ async function recordAurora(){
     if (done.has(d)){ last = d; continue; }
     if (!last || (Date.parse(d) - Date.parse(last)) / 86400000 >= every){ picked.push(d); last = d; }
   }
+  console.log(`Keeping ${AURORA_BOX.name}${AURORA_ONLY ? ', only ' + [...AURORA_ONLY].join(', ') : ''}, plus Ethiopia wherever it is.`);
   console.log(`Wayback has Aurora copies on ${days.length} day(s) between ${from} and ${to}; ` +
     `${done.size} already recorded, ${picked.length} to read (one every ${every} day${every === 1 ? '' : 's'}).`);
 
@@ -616,6 +648,25 @@ async function recordAurora(){
     await sleep(+process.env.GAP_MS || 8000);
   }
   console.log(`Done: ${saved} Aurora day(s) added, ${failed} skipped.`);
+  await auroraTileCheck(to).catch(e => console.log(`Could not check for Aurora map pictures: ${e.message}`));
+}
+
+/* Counts the pieces of the Aurora map's own picture (the 512px tiles) that the
+   Wayback Machine kept, per zoom level. Nothing is downloaded; this only says
+   whether showing the old map behind the old borders is possible. */
+async function auroraTileCheck(to){
+  const cdx = 'https://web.archive.org/cdx/search/cdx?' + new URLSearchParams({
+    url: 'map.earthmc.net/tiles/minecraft_overworld/', matchType: 'prefix',
+    output: 'json', fl: 'original', filter: 'mimetype:image/png', collapse: 'urlkey',
+    from: '20240623', to: to.replace(/-/g, '') + '235959', limit: '200000',
+  });
+  const res = await fetch(cdx, { headers: { 'User-Agent': UA } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const rows = (await res.json()).slice(1);
+  const perZoom = {};
+  rows.forEach(([u]) => { const m = /minecraft_overworld\/(\d)\/-?\d+_-?\d+\.png/.exec(u); if (m) perZoom[m[1]] = (perZoom[m[1]] || 0) + 1; });
+  const list = Object.keys(perZoom).sort().map(z => `zoom ${z}: ${perZoom[z]}`).join(', ');
+  console.log(`Aurora map pictures kept by the Wayback Machine: ${list || 'none'}.`);
 }
 
 async function recordAuroraFile(){

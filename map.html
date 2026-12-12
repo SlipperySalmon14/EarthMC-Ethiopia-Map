@@ -2145,6 +2145,8 @@ body.mv2 .btn{ border-radius:999px; font-family:var(--font-body); font-weight:70
 /* Citizens' view: town risk lives in Home Affairs now, and each mayor sees
    their own town's alerts on their account page. */
 body.mv2 #ethAlerts, body.mv2 #panel-eth-health, body.mv2 .sidebar > section.public-only.view-ethiopia:first-of-type{ display:none !important; }
+/* Home Affairs keeps the Activity panel (Town Activity colouring, towns at risk). */
+body.mv2.dept-home #panel-eth-health:not([hidden]){ display:block !important; }
 
 /* --- tools strip, right ----------------------------------------------------- */
 .mv2-rail{ position:absolute; z-index:1450; right:16px; top:16px; display:flex; flex-direction:column; gap:8px; align-items:flex-end; font-family:var(--font-body); }
@@ -2415,6 +2417,184 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
 .spot-pop .mono{ display:inline-block; margin-top:.3rem; color:var(--muted); font-size:.78rem; user-select:all; }
 .pl-macc{ font:inherit; font-size:.72rem; background:var(--panel-2, #1b1d21); color:inherit; border:1px solid var(--line); border-radius:6px; padding:.15rem .3rem; margin-right:.25rem; }
 </style>
+
+<style id="eth-history">
+/* ---- Ethiopia view: header ------------------------------------------------ */
+body.mv2 .eth-hero{ position:relative; margin:-.2rem -.9rem 0; padding:1rem 1.1rem 1rem;
+  background:linear-gradient(180deg, rgba(31,160,85,.42) 0%, rgba(31,160,85,.12) 60%, rgba(16,20,18,0) 100%); }
+body.mv2 .eth-hero[hidden]{ display:none; }
+body.mv2 .eth-hero::before{ content:''; position:absolute; left:0; right:0; top:0; height:3px;
+  background:linear-gradient(90deg,#1fa055 0 33.3%,#f2c94c 33.3% 66.6%,#e5484d 66.6%); opacity:.9; }
+.eh-row{ display:flex; align-items:flex-end; gap:.85rem; }
+.eh-flag{ width:76px; height:76px; flex:none; border-radius:10px; position:relative; overflow:hidden; box-shadow:0 10px 28px rgba(0,0,0,.45);
+  background:linear-gradient(180deg,#1fa055 0 33.3%,#f2c94c 33.3% 66.6%,#e5484d 66.6%); }
+.eh-flag svg{ position:absolute; inset:0; margin:auto; width:48px; height:48px; }
+.eh-name small{ display:block; font:700 .72rem var(--font-body); color:#e3ebe6; }
+.eh-name h2{ margin:.05rem 0 0; font:900 2.2rem/1 var(--font-body) !important; letter-spacing:-.035em !important; color:#fff; }
+.eh-sub{ margin:.6rem 0 0; font:500 .86rem var(--font-body); color:#d5dcd8; }
+.eh-sub b{ color:#fff; font-weight:700; }
+.eh-acts{ display:flex; align-items:center; gap:.65rem; margin-top:.85rem; }
+.eh-play{ width:46px; height:46px; flex:none; border:0; border-radius:50%; background:#2bd06d; color:#000; display:grid; place-items:center; cursor:pointer;
+  box-shadow:0 8px 20px rgba(0,0,0,.35); transition:transform .12s ease, background .12s ease; }
+.eh-play:hover{ transform:scale(1.05); background:#3ee07d; }
+.eh-play svg{ width:19px; height:19px; margin-left:3px; fill:currentColor; }
+.eh-play:focus-visible, .eh-ghost:focus-visible, .eth-chips button:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+.eh-lbl{ min-width:0; line-height:1.25; }
+.eh-lbl b{ display:block; font:700 .88rem var(--font-body); color:#fff; }
+.eh-lbl span{ font:500 .76rem var(--font-body); color:#a7b0ab; }
+.eh-ghost{ margin-left:auto; flex:none; border:1px solid rgba(255,255,255,.28); background:none; color:#fff; border-radius:999px;
+  padding:.38rem .8rem; font:700 .76rem var(--font-body); cursor:pointer; }
+.eh-ghost:hover{ border-color:#fff; }
+
+/* ---- overview: one big number, then the biggest towns --------------------- */
+body.mv2 #panel-eth-overview .panel-head{ display:none; }
+body.mv2 #panel-eth-overview .stat-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+body.mv2 #panel-eth-overview .stat-grid dd{ font-size:1.15rem !important; white-space:nowrap; }
+body.mv2 #panel-eth-overview .stat-grid > div{ background:rgba(255,255,255,.05) !important; border-radius:10px !important; padding:.7rem .8rem !important; }
+body.mv2 #panel-eth-overview .stat-grid > div:first-child{ grid-column:1 / -1; }
+body.mv2 #panel-eth-overview .stat-grid > div:first-child dd{ font-size:2.2rem !important; }
+body.mv2 #panel-eth-overview .stat-grid dd{ margin:0; }
+body.mv2 #panel-eth-overview .eth-capital{ margin-top:.6rem; }
+.eh-towns{ margin-top:1rem; }
+.eh-town{ display:grid; grid-template-columns:20px 34px 1fr auto; gap:.6rem; align-items:center; padding:.35rem; margin:0 -.35rem; border-radius:6px; cursor:pointer; border:0; background:none; color:inherit; width:calc(100% + .7rem); text-align:left; font:inherit; }
+.eh-town:hover, .eh-town:focus-visible{ background:rgba(255,255,255,.06); outline:none; }
+.eh-town .n{ font:600 .84rem var(--font-body); color:#a7b0ab; text-align:right; font-variant-numeric:tabular-nums; }
+.eh-town img{ width:34px; height:34px; border-radius:4px; image-rendering:pixelated; background:#1c221f; }
+.eh-town b{ display:block; font:700 .88rem var(--font-body); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.eh-town span{ display:block; font:500 .76rem var(--font-body); color:#a7b0ab; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.eh-town .r{ font:600 .8rem var(--font-body); color:#a7b0ab; font-variant-numeric:tabular-nums; }
+.eh-town b .eh-cap{ display:inline-block; width:auto; margin-left:.35rem; padding:0 .3rem; border-radius:3px; background:#f2c94c; color:#151200; font:800 .6rem/1.5 var(--font-body); vertical-align:2px; }
+
+/* ---- chips ---------------------------------------------------------------- */
+body.mv2 .eth-chips{ display:flex; gap:.35rem; padding:.2rem 0 .55rem; flex-wrap:wrap; }
+body.mv2 .eth-chips[hidden]{ display:none; }
+.eth-chips button{ border:0; border-radius:999px; padding:.38rem .78rem; background:rgba(255,255,255,.08); color:#e6eae8;
+  font:600 .8rem var(--font-body); cursor:pointer; }
+.eth-chips button:hover{ background:rgba(255,255,255,.14); }
+.eth-chips button[aria-selected="true"]{ background:#eef1ef; color:#0b0e0d; }
+body.mv2 .sidebar[data-ethchip="overview"] .view-ethiopia[data-chip]:not([data-chip="overview"]),
+body.mv2 .sidebar[data-ethchip="history"] .view-ethiopia[data-chip]:not([data-chip="history"]),
+body.mv2 .sidebar[data-ethchip="wealth"] .view-ethiopia[data-chip]:not([data-chip="wealth"]),
+body.mv2 .sidebar[data-ethchip="regions"] .view-ethiopia[data-chip]:not([data-chip="regions"]){ display:none !important; }
+
+/* ---- History -------------------------------------------------------------- */
+body.mv2 .eth-history{ border-bottom:0; padding-top:.2rem; }
+.eh-h{ display:flex; align-items:baseline; gap:.5rem; margin:.3rem 0 .65rem; font:800 1.08rem var(--font-body); color:#fff; letter-spacing:-.01em; }
+.eh-h small{ margin-left:auto; font:600 .74rem var(--font-body); color:#a7b0ab; }
+.eh-empty{ font:500 .84rem var(--font-body); color:#a7b0ab; margin:.4rem 0; }
+.eh-shelf{ display:flex; gap:.7rem; overflow-x:auto; margin:0 -.9rem; padding:0 .9rem .5rem; scrollbar-width:none; scroll-snap-type:x proximity; }
+.eh-shelf::-webkit-scrollbar{ display:none; }
+.eh-era{ flex:none; width:122px; border:0; background:none; color:inherit; text-align:left; padding:6px; margin:-6px 0 0 -6px; border-radius:8px; cursor:pointer;
+  scroll-snap-align:start; font:inherit; }
+.eh-era:hover, .eh-era:focus-visible{ background:rgba(255,255,255,.07); outline:none; }
+.eh-era b{ display:block; margin-top:.45rem; font:700 .84rem var(--font-body); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.eh-era span{ display:block; font:500 .74rem var(--font-body); color:#a7b0ab; }
+.eh-cover{ position:relative; width:110px; height:110px; border-radius:6px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,.4); }
+.eh-cover .w{ position:absolute; left:8px; top:7px; font:800 .6rem var(--font-body); letter-spacing:.06em; text-transform:uppercase; color:rgba(255,255,255,.85); }
+.eh-cover .y{ position:absolute; left:8px; bottom:19px; font:900 1.55rem/.9 var(--font-body); letter-spacing:-.04em; color:#fff; text-shadow:0 2px 10px rgba(0,0,0,.25); }
+.eh-cover .t{ position:absolute; left:0; right:0; bottom:0; height:11px; opacity:.9;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,0) 0 5px,rgba(255,255,255,.28) 5px 7px),linear-gradient(90deg,#1fa055 0 33.3%,#f2c94c 33.3% 66.6%,#e5484d 66.6%); }
+.eh-cover.grey{ filter:saturate(.25) brightness(.75); }
+.eh-year{ display:flex; align-items:center; gap:.6rem; margin:.9rem 0 .2rem; font:800 .92rem var(--font-body); color:#fff; }
+.eh-year::after{ content:''; flex:1; height:1px; background:rgba(255,255,255,.08); }
+.eh-ev{ display:grid; grid-template-columns:44px 16px 1fr auto; align-items:start; gap:0 .1rem; padding:.42rem .35rem; margin:0 -.35rem; border-radius:6px; cursor:pointer; }
+.eh-ev:hover, .eh-ev:focus-visible{ background:rgba(255,255,255,.06); outline:none; }
+.eh-ev.on{ background:rgba(255,255,255,.1); }
+.eh-ev .d{ font:600 .72rem var(--font-body); color:#717b76; padding-top:.15rem; font-variant-numeric:tabular-nums; }
+.eh-ev .k{ width:9px; height:9px; margin-top:.32rem; border-radius:50%; background:#5b6560; }
+.eh-ev .k.found{ background:#f2c94c; } .eh-ev .k.gov{ background:#7fb0ff; }
+.eh-ev .k.war{ background:#e5484d; border-radius:2px; transform:rotate(45deg); }
+.eh-ev .k.end{ background:transparent; box-shadow:inset 0 0 0 2px #8a938e; }
+.eh-ev b{ display:block; font:700 .88rem/1.25 var(--font-body); color:#fff; }
+.eh-ev p{ margin:.12rem 0 0; font:500 .78rem/1.35 var(--font-body); color:#a7b0ab; white-space:pre-line; }
+.eh-ev .span{ display:flex; align-items:center; gap:.5rem; margin-top:.35rem; font:700 .7rem var(--font-body); color:#ff7b80; }
+.eh-ev .span i{ flex:0 1 140px; height:4px; border-radius:2px; background:rgba(229,72,77,.25); position:relative; overflow:hidden; }
+.eh-ev .span i::before{ content:''; position:absolute; inset:0 auto 0 0; width:var(--w); background:#e5484d; }
+.eh-ev .ed{ border:0; background:none; color:#717b76; font:700 .72rem var(--font-body); padding:.15rem .3rem; border-radius:5px; cursor:pointer; visibility:hidden; }
+.eh-ev:hover .ed, .eh-ev:focus-within .ed{ visibility:visible; }
+.eh-ev .ed:hover{ color:#fff; background:rgba(255,255,255,.08); }
+.eh-add{ margin-top:.9rem; border:1px dashed rgba(255,255,255,.2); background:none; color:#d5dcd8; width:100%; border-radius:8px; padding:.55rem; font:700 .8rem var(--font-body); cursor:pointer; }
+.eh-add:hover{ border-color:rgba(255,255,255,.45); color:#fff; }
+.eh-form{ display:grid; gap:.5rem; margin:.5rem 0 .4rem; padding:.75rem; border-radius:10px; background:rgba(255,255,255,.05); }
+.eh-form .row{ display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+.eh-form label{ display:flex; flex-direction:column; gap:.2rem; font:700 .7rem var(--font-body); color:#a7b0ab; }
+.eh-form input, .eh-form select, .eh-form textarea{ font:500 .84rem var(--font-body); color:#fff; background:#0d110f; border:1px solid #2a332e; border-radius:7px; padding:.42rem .5rem; min-width:0; }
+.eh-form input:focus, .eh-form select:focus, .eh-form textarea:focus{ outline:none; border-color:#2bd06d; }
+.eh-form .acts{ display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
+.eh-form .acts button{ border:0; border-radius:999px; padding:.4rem .85rem; font:700 .78rem var(--font-body); cursor:pointer; background:rgba(255,255,255,.08); color:#fff; }
+.eh-form .acts .go{ background:#2bd06d; color:#000; }
+.eh-form .acts .del{ margin-left:auto; color:#ff7b80; background:none; }
+.eh-form .acts .del.sure{ background:#e5484d; color:#fff; }
+.eh-form .msg{ font:600 .74rem var(--font-body); color:#ff7b80; min-height:1em; }
+
+/* ---- the timelapse as a player bar --------------------------------------- */
+body.mv2 .hist-bar{ display:grid !important; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important; grid-template-rows:auto auto !important;
+  align-items:center; column-gap:1rem !important; row-gap:.35rem !important; padding:.7rem 1rem .5rem !important;
+  border-radius:14px !important; background:rgba(14,17,15,.96) !important; border:1px solid rgba(255,255,255,.07) !important; }
+body.mv2 .hist-bar[hidden]{ display:none !important; }
+body.mv2 .hist-now{ grid-row:1; grid-column:1; display:flex; align-items:center; gap:.7rem; min-width:0; }
+body.mv2 .hist-cover{ width:50px; height:50px; flex:none; border-radius:5px; position:relative; overflow:hidden; }
+body.mv2 .hist-cover .y{ position:absolute; left:5px; bottom:9px; font:900 .86rem var(--font-body); letter-spacing:-.03em; color:#fff; }
+body.mv2 .hist-cover .t{ position:absolute; left:0; right:0; bottom:0; height:6px;
+  background:linear-gradient(90deg,#1fa055 0 33.3%,#f2c94c 33.3% 66.6%,#e5484d 66.6%); }
+body.mv2 .hist-cover.grey{ filter:saturate(.25) brightness(.75); }
+body.mv2 .hist-when{ grid-row:auto !important; grid-column:auto !important; min-width:0; display:flex; flex-direction:column; line-height:1.2; }
+body.mv2 .hist-when b{ font:800 1.08rem var(--font-body) !important; letter-spacing:-.01em !important; color:#fff; white-space:nowrap; }
+body.mv2 .hist-when .hist-world{ font:500 .76rem var(--font-body) !important; letter-spacing:0 !important; text-transform:none !important; color:#a7b0ab !important;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body.mv2 .hist-when .hist-source{ font:500 .68rem var(--font-body) !important; color:#717b76 !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body.mv2 .hist-ctrl{ grid-row:1 !important; grid-column:2 !important; gap:.9rem !important; justify-content:center; }
+body.mv2 .hist-step{ border:0 !important; background:none !important; color:#cfd5d2 !important; width:30px; height:30px; display:grid; place-items:center; cursor:pointer; padding:0 !important; }
+body.mv2 .hist-step:hover{ color:#fff !important; }
+body.mv2 .hist-step svg{ width:17px; height:17px; }
+body.mv2 .hist-play{ width:38px !important; height:38px !important; }
+body.mv2 .hist-play::before{ left:14px !important; top:11px !important; }
+body.mv2 .hist-play.playing::before{ left:13px !important; top:12px !important; }
+body.mv2 .hist-right{ grid-row:1; grid-column:3; justify-self:end; display:flex; align-items:center; gap:.9rem; min-width:0; }
+body.mv2 .hist-figs{ grid-row:auto !important; grid-column:auto !important; gap:.9rem !important; }
+body.mv2 .hist-figs div{ padding:0 !important; background:none !important; text-align:right; }
+body.mv2 .hist-figs div:nth-child(n+3){ display:none; }
+body.mv2 .hist-opts{ grid-row:auto !important; grid-column:auto !important; }
+body.mv2 .hist-opts #histNations, body.mv2 .hist-opts #histReach{ display:none; }
+body.mv2 .hist-track{ grid-row:2 !important; grid-column:1 / -1 !important; height:40px !important; margin:0 !important; }
+body.mv2 .hist-spark{ top:0 !important; height:22px !important; opacity:.8; }
+body.mv2 .hist-needle{ height:24px !important; }
+body.mv2 .hist-track input[type=range]{ height:26px !important; }
+body.mv2 .hist-months{ height:14px; }
+.hist-marks{ position:absolute; left:0; right:0; top:22px; height:4px; pointer-events:none; }
+.hist-marks i{ position:absolute; top:0; height:4px; border-radius:2px; background:#3a433e; }
+.hist-marks i.past{ background:#cfd5d2; }
+.hist-marks .war{ top:-3px; height:10px; background:rgba(229,72,77,.32); box-shadow:inset 0 0 0 1px rgba(229,72,77,.7); }
+.hist-marks .tick{ top:-5px; width:2px; height:14px; border-radius:1px; background:#f2c94c; transform:translateX(-1px); }
+.hist-marks .tick.end{ background:#8a938e; }
+.hist-marks .reset{ top:-7px; width:2px; height:18px; background:#eef1ef; opacity:.6; transform:translateX(-1px); }
+.hist-eras{ position:absolute; left:0; right:0; bottom:0; height:14px; display:none; }
+.hist-eras span{ position:absolute; top:0; font:700 .64rem var(--font-body); color:#717b76; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hist-eras span.on{ color:#fff; }
+body.hist-eth .hist-eras{ display:block; }
+body.hist-eth .hist-months{ display:none !important; }
+body.hist-eth .hist-spark .hs-area{ fill:rgba(242,201,76,.14) !important; }
+body.hist-eth .hist-spark .hs-line{ stroke:#f2c94c !important; }
+
+/* the date over the map while our history plays */
+.hist-stamp{ position:absolute; left:416px; top:18px; z-index:1400; pointer-events:none; max-width:min(560px, calc(100% - 520px)); }
+body.mv2.panel-folded .hist-stamp{ left:24px; }
+.hist-stamp[hidden]{ display:none; }
+.hist-stamp b{ display:block; font:900 2.5rem/1 var(--font-body); letter-spacing:-.04em; color:#fff; text-shadow:0 3px 18px rgba(0,0,0,.65); }
+.hist-stamp span{ display:block; margin-top:.3rem; font:700 .9rem var(--font-body); color:#eef1ef; text-shadow:0 2px 10px rgba(0,0,0,.8); }
+.hist-stamp em{ display:block; margin-top:.15rem; font:700 .9rem var(--font-body); font-style:normal; color:#f2c94c; text-shadow:0 2px 10px rgba(0,0,0,.8); }
+.hist-stamp em:empty{ display:none; }
+
+@media (max-width: 820px){
+  body.mv2 .eth-hero{ margin:0 -1rem; }
+  body.mv2 .hist-bar{ grid-template-columns:minmax(0,1fr) auto !important; }
+  body.mv2 .hist-figs{ display:none !important; }
+  body.mv2 .hist-right{ grid-row:3; grid-column:1 / -1; justify-self:stretch; }
+  body.mv2 .hist-track{ grid-row:2 !important; }
+  .hist-stamp{ left:12px; top:64px; max-width:calc(100% - 90px); }
+  .hist-stamp b{ font-size:1.8rem; }
+}
+</style>
 </head>
 <body class="mv2">
 
@@ -2460,31 +2640,37 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
       <div class="focus-chip" id="focusChip" hidden role="status"></div>
       <!-- The globe: drawn over the flat map, which keeps its place underneath. -->
       <div class="hist-tip" id="histTip" hidden></div>
+      <div class="hist-stamp" id="histStamp" hidden aria-live="polite"><b></b><span></span><em></em></div>
       <div class="hist-bar" id="histBar" hidden>
-        <div class="hist-ctrl">
-          <button type="button" class="hist-step" id="histPrev" aria-label="Day before">&lsaquo;</button>
-          <button type="button" class="hist-play" id="histPlay" aria-label="Play"></button>
-          <button type="button" class="hist-step" id="histNext" aria-label="Day after">&rsaquo;</button>
+        <div class="hist-now">
+          <div class="hist-cover" id="histCover" aria-hidden="true"></div>
+          <div class="hist-when">
+            <b id="histDate">—</b>
+            <span class="hist-world" id="histWorld">Terra Nostra</span>
+            <span class="hist-source" id="histSource"></span>
+          </div>
         </div>
-        <div class="hist-when">
-          <span class="hist-eyebrow">Terra Nostra</span>
-          <b id="histDate">—</b>
-          <span class="hist-source" id="histSource"></span>
+        <div class="hist-ctrl">
+          <button type="button" class="hist-step" id="histPrev" aria-label="Day before" title="Day before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/></svg></button>
+          <button type="button" class="hist-play" id="histPlay" aria-label="Play"></button>
+          <button type="button" class="hist-step" id="histNext" aria-label="Day after" title="Day after"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z" fill="currentColor"/></svg></button>
         </div>
         <div class="hist-track">
+          <div class="hist-marks" id="histMarks" aria-hidden="true"></div>
           <svg class="hist-spark" id="histSpark" aria-hidden="true" preserveAspectRatio="none"></svg>
           <i class="hist-needle" id="histNeedle" aria-hidden="true"></i>
-          <input type="range" id="histRange" min="0" max="0" value="0" step="1" aria-label="Day to show">
+          <input type="range" id="histRange" min="0" max="1000" value="0" step="1" aria-label="Day to show">
           <div class="hist-months" id="histMonths" aria-hidden="true"></div>
+          <div class="hist-eras" id="histEras" aria-hidden="true"></div>
         </div>
-        <div class="hist-figs" id="histFigs"></div>
+        <div class="hist-right"><div class="hist-figs" id="histFigs"></div>
         <div class="hist-opts">
           <button type="button" id="histNations" title="That day's nations, ranked, in the Global tab">Nations</button>
           <button type="button" id="histSpeed" title="Playback speed">1×</button>
           <button type="button" id="histReach" title="How far a nation's land reaches from its towns: close (640 blocks), normal (1,280) or wide (2,560)">Normal</button>
           <button type="button" class="hist-video" id="histVideo" title="Save the timelapse as a video" aria-label="Save as video"><i aria-hidden="true"></i>Video</button>
           <button type="button" class="hist-x" id="histClose" aria-label="Close the timeline">×</button>
-        </div>
+        </div></div>
         <p class="hist-status" id="histStatus" hidden></p>
         <section class="hist-rec" id="histRec" hidden aria-label="Save the timelapse as a video">
           <header class="hr-head">
@@ -2582,14 +2768,26 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
       </div>
 
 
-      <section class="panel public-only view-ethiopia" style="background: linear-gradient(135deg, var(--raised), var(--panel));">
-        <div class="panel-head">
-          <h2 style="color: var(--brass-hi);">Ethiopia's map</h2>
+      <header class="eth-hero view-ethiopia" id="ethHero">
+        <div class="eh-row">
+          <div class="eh-flag" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2e63c9"/><path d="M12 4.6l1.85 5.5h5.75l-4.65 3.4 1.8 5.5L12 15.6 7.25 19l1.8-5.5L4.4 10.1h5.75z" fill="none" stroke="#f2c94c" stroke-width="1.3" stroke-linejoin="round"/></svg></div>
+          <div class="eh-name"><small>Nation · Terra Nostra</small><h2>Ethiopia</h2></div>
         </div>
-        <p style="color: var(--parchment); line-height: 1.6; margin-bottom: .4rem;">
-          Our regions, borders and ice highways, drawn over live town data from EarthMC.
-          Click a town, a region or a highway for its details.
-        </p>
+        <p class="eh-sub" id="ethHeroSub">&nbsp;</p>
+        <div class="eh-acts">
+          <button type="button" class="eh-play" id="ethPlay" aria-label="Play our history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg></button>
+          <div class="eh-lbl"><b>Play our history</b><span id="ethPlaySpan">From the first town to today</span></div>
+          <button type="button" class="eh-ghost" id="ethShowLand">Show our land</button>
+        </div>
+      </header>
+      <div class="eth-chips view-ethiopia" id="ethChips" role="tablist" aria-label="Ethiopia">
+        <button type="button" role="tab" data-chip="overview" aria-selected="true">Overview</button>
+        <button type="button" role="tab" data-chip="history" aria-selected="false">History</button>
+        <button type="button" role="tab" data-chip="wealth" aria-selected="false">Wealth</button>
+        <button type="button" role="tab" data-chip="regions" aria-selected="false">Regions</button>
+      </div>
+      <section class="panel view-ethiopia eth-history" id="panel-eth-history" data-chip="history">
+        <div id="ethHistBody"><p class="eh-empty">Loading…</p></div>
       </section>
 
 
@@ -2653,7 +2851,7 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
         <p class="hint">Display only — nothing here changes the data or affects other visitors.</p>
       </section>
 
-      <section class="panel view-ethiopia" id="panel-eth-overview">
+      <section class="panel view-ethiopia" id="panel-eth-overview" data-chip="overview">
         <div class="panel-head">
           <span class="eyebrow">Overview</span>
           <h2>State of Ethiopia</h2>
@@ -2668,7 +2866,7 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
         <div class="eth-alerts" id="ethAlerts"></div>
       </section>
 
-      <section class="panel view-ethiopia" id="panel-eth-economy">
+      <section class="panel view-ethiopia" id="panel-eth-economy" data-chip="wealth">
         <div class="panel-head">
           <span class="eyebrow">Money</span>
           <h2>Wealth</h2>
@@ -2688,7 +2886,7 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
         <div class="econ-detail" id="econDetail" hidden></div>
       </section>
 
-      <section class="panel view-ethiopia" id="panel-eth-health">
+      <section class="panel view-ethiopia" id="panel-eth-health" data-chip="overview">
         <div class="panel-head">
           <span class="eyebrow">Activity</span>
           <h2>Who is still playing</h2>
@@ -2728,7 +2926,7 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
         </div>
       </section>
 
-      <section class="panel view-ethiopia" id="panel-eth-regions">
+      <section class="panel view-ethiopia" id="panel-eth-regions" data-chip="regions">
         <div class="panel-head">
           <span class="eyebrow">Regions</span>
           <h2>Regions of Ethiopia</h2>
@@ -2809,7 +3007,7 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
         </div>
       </section>
 
-      <section class="panel view-ethiopia" id="panel-eth-highways">
+      <section class="panel view-ethiopia" id="panel-eth-highways" data-chip="regions">
         <div class="panel-head">
           <span class="eyebrow">Transport</span>
           <h2>Ice highways</h2>
@@ -4801,6 +4999,10 @@ async function mayorPlansLoad(){
     expLoadFromFeatures(Array.isArray(d.features) ? d.features : []);
     expansionState.myTowns = Array.isArray(d.myTowns) ? d.myTowns.filter(x => typeof x === 'string') : [];
     expansionState.saved.forEach(g => expansionState.showing.add(g.id));
+    const fg = expansionState.saved.find(g => g.founding && g.founding.length);
+    if (fg && expansionState.openGroup == null) expansionState.openGroup = fg.id;
+    const wantFound = new URLSearchParams(location.search).get('found');
+    if (wantFound && expansionState.saved.some(g => (g.founding || []).includes(wantFound)) && activeView !== 'planning') setSidebarView('planning');
     refreshMapLayers();
     if (typeof renderExpansionPanel === 'function') renderExpansionPanel();
   } catch (err){
@@ -9129,16 +9331,51 @@ function histSeparate(nations, owner, W, H){
 const HIST_GREY_STYLE = histStyle(HIST_GREY);
 
 /* ---- data ---------------------------------------------------------------- */
+/* Terra Nostra's days start here; earlier dates are the old Aurora map. */
+const HIST_NOSTRA_FROM = '2026-04-17';
 async function histLoadIndex(force){
-  if (hist.index && !force && Date.now() - hist.indexAt < 10 * 60 * 1000) return hist.index;
-  const r = await fetch(histBase() + '/history/index.json', { cache: 'no-cache' });
-  if (!r.ok) throw new Error('the list of days did not load (HTTP ' + r.status + ')');
-  const j = await r.json();
-  hist.index = (Array.isArray(j.days) ? j.days : [])
+  const mode = hist.mode === 'ethiopia' ? 'ethiopia' : 'world';
+  if (hist.index && !force && hist.indexMode === mode && Date.now() - hist.indexAt < 10 * 60 * 1000) return hist.index;
+  const clean = (j) => (Array.isArray(j && j.days) ? j.days : [])
     .filter(d => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
     .sort((a, b) => a.date.localeCompare(b.date));
+  const r = await fetch(histBase() + '/history/index.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error('the list of days did not load (HTTP ' + r.status + ')');
+  const nostra = clean(await r.json()).filter(d => d.date >= HIST_NOSTRA_FROM);
+  let aurora = [];
+  if (mode === 'ethiopia'){
+    try {
+      const ra = await fetch(histBase() + '/history/aurora/index.json', { cache: 'no-cache' });
+      if (ra.ok) aurora = clean(await ra.json()).filter(d => d.date < HIST_NOSTRA_FROM).map(d => Object.assign(d, { world: 'aurora' }));
+    } catch (_e) { /* no Aurora days yet */ }
+  }
+  hist.index = aurora.concat(nostra);
+  hist.indexMode = mode;
   hist.indexAt = Date.now();
   return hist.index;
+}
+function histDayUrl(date){
+  return date < HIST_NOSTRA_FROM ? `${histBase()}/history/aurora/${date}.json.gz` : `${histBase()}/history/${date}.json.gz`;
+}
+/* Aurora was the same Earth at about half Nostra's size: x -33280..33080 and
+   z -16508..16640 blocks against Nostra's -64512..64512 and -32256..32256.
+   Its claims are scaled up so they land in the same place on Nostra's map. */
+const HIST_AURORA = { k: 1.944, cx: -100, cz: 66 };
+function histAuroraMap(snap, A){
+  if (!snap || snap.mapped || !Array.isArray(snap.towns)) return snap;
+  const k = A.k, cx = A.cx, cz = A.cz;
+  const X = (b) => Math.round((b - cx) * k / 16), Z = (b) => Math.round((b - cz) * k / 16);
+  snap.towns = snap.towns.map((t) => {
+    const r = t[5], out = [];
+    if (Array.isArray(r)) for (let i = 0; i + 2 < r.length; i += 3){
+      const z0 = Z(r[i] * 16), z1 = Math.max(z0 + 1, Z((r[i] + 1) * 16));
+      const x0 = X(r[i + 1] * 16), x1 = Math.max(x0 + 1, X((r[i + 1] + r[i + 2]) * 16));
+      for (let z = z0; z < z1; z++) out.push(z, x0, x1 - x0);
+    }
+    const c = t.slice(); c[5] = out; return c;
+  });
+  snap.mapped = true;
+  return snap;
 }
 
 async function histUnpack(buf){
@@ -9155,9 +9392,10 @@ function histDay(date){
   let p = hist.days.get(date);
   if (p){ hist.days.delete(date); hist.days.set(date, p); return p; }
   p = (async () => {
-    const r = await fetch(`${histBase()}/history/${date}.json.gz`);
+    const r = await fetch(histDayUrl(date));
     if (!r.ok) throw new Error(`${histDateText(date)} did not load (HTTP ${r.status})`);
-    return histUnpack(await r.arrayBuffer());
+    const snap = await histUnpack(await r.arrayBuffer());
+    return date < HIST_NOSTRA_FROM ? histAuroraMap(snap, HIST_AURORA) : snap;
   })();
   p.catch(() => { if (hist.days.get(date) === p) hist.days.delete(date); });
   hist.days.set(date, p);
@@ -11673,7 +11911,13 @@ function histZoomTo(name){
 })();
 
 /* ---- the timeline -------------------------------------------------------- */
-async function histOpen(){
+async function histOpen(mode, at){
+  const want = mode === 'ethiopia' ? 'ethiopia' : 'world';
+  if (want !== hist.mode){
+    hist.mode = want; hist.pos = -1; hist.want = -1; hist.frame = null;
+    hist.playing = false; clearInterval(hist.timer); hist.timer = null;
+  }
+  document.body.classList.toggle('hist-eth', hist.mode === 'ethiopia');
   hist.on = true;
   document.body.classList.add('hist-on');
   liveBordersPlace();
@@ -11698,7 +11942,7 @@ async function histOpen(){
   if (!hist.index.length){ histStatus('No days recorded yet. The recorder adds one every morning.'); return; }
   histBarBuild();
   histStatus('');
-  histGo(hist.pos >= 0 ? hist.pos : hist.index.length - 1);
+  histGo(typeof at === 'string' ? histIndexOn(at) : hist.pos >= 0 ? hist.pos : hist.index.length - 1);
   if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
   histLedgerSoon();
 }
@@ -11709,6 +11953,9 @@ function histClose(){
   hist.playing = false;
   clearInterval(hist.timer); hist.timer = null;
   document.body.classList.remove('hist-on');
+  document.body.classList.remove('hist-eth');
+  const stamp = document.getElementById('histStamp');
+  if (stamp) stamp.hidden = true;
   const bar = document.getElementById('histBar');
   if (bar) bar.hidden = true;
   histRecPanel(false);
@@ -11730,7 +11977,7 @@ function histGo(i){
   if (!hist.index || !hist.index.length) return;
   hist.want = Math.max(0, Math.min(hist.index.length - 1, i));
   const range = document.getElementById('histRange');
-  if (range) range.value = String(hist.want);
+  if (range && hist.trackX) range.value = String(Math.round(hist.trackX[hist.want] * 1000));
   histBarUpdate(true);
   histPump();
 }
@@ -11752,7 +11999,7 @@ function histWorkerSource(){
   const consts = { HIST_CELL, HIST_X0, HIST_Z0, HIST_W, HIST_H, HIST_NATIONLESS, HIST_WILD, HIST_GREY,
     HIST_DX, HIST_DY, HIST_RX, HIST_RY, HIST_LX, HIST_LY, HIST_SX, HIST_SY };
   const fns = [histCompute, histScratch, histTrace, histDP, histChaikin, histChaikinClosed, histArea, histReverse,
-    histSmooth, histToBlocks, histRingObj, histStyle, histBright, histHex, cleanHex, stableColorFor, histUnpack, histDateText];
+    histSmooth, histToBlocks, histRingObj, histStyle, histBright, histHex, cleanHex, stableColorFor, histUnpack, histDateText, histAuroraMap];
   return `'use strict';
 const CONFIG = { NATION_PALETTE: ${JSON.stringify(CONFIG.NATION_PALETTE)} };
 const hist = { scratch: null };
@@ -11769,6 +12016,7 @@ onmessage = async (e) => {
       if (!r.ok) throw new Error(histDateText(m.date) + ' did not load (HTTP ' + r.status + ')');
       snap = await histUnpack(await r.arrayBuffer());
     }
+    if (m.aurora) snap = histAuroraMap(snap, m.aurora);
     snap.date = snap.date || m.date;
     const f = histCompute(snap, LAND, m.reach, m.moon);
     if (snap.keepColours) f.keepColours = true;
@@ -11836,10 +12084,11 @@ function histFrameFor(i, reachI){
   let p = hist.frames.get(key);
   if (p){ hist.frames.delete(key); hist.frames.set(key, p); return p; }
   p = (async () => {
-    const moon = await moonBox().catch(() => null);
+    const old = d.date < HIST_NOSTRA_FROM;
+    const moon = old ? null : await moonBox().catch(() => null);
     const reach = HIST_REACHES[reachI][0];
     if (await histPoolInit()){
-      try { return await histPoolRun({ url: `${histBase()}/history/${d.date}.json.gz`, date: d.date, reach, moon }); }
+      try { return await histPoolRun({ url: histDayUrl(d.date), date: d.date, reach, moon, aurora: old ? HIST_AURORA : null }); }
       catch (err){ if (!histPool.failed) throw err; }       // a worker died: do it here instead
     }
     const [snap, land] = await Promise.all([histDay(d.date), histLand()]);
@@ -11905,13 +12154,22 @@ function histPlay(on){
 function histBarBuild(){
   const days = hist.index;
   const range = document.getElementById('histRange');
-  range.max = String(days.length - 1);
+  range.max = '1000';
   const spark = document.getElementById('histSpark');
-  const max = Math.max(1, ...days.map(d => d.towns || 0));
-  const t0 = Date.parse(days[0].date), t1 = Date.parse(days[days.length - 1].date), span = Math.max(1, t1 - t0);
-  const pts = days.map(d => [((Date.parse(d.date) - t0) / span) * 100, 100 - (d.towns || 0) / max * 92]);
+  const eth = hist.mode === 'ethiopia';
+  /* The axis is dates. Our history starts with the first dated event when
+     that is before the first recorded day. */
+  let t0 = Date.parse(days[0].date);
+  if (eth) ethHistDated().forEach(e => { t0 = Math.min(t0, Date.parse(e.startedOn)); });
+  const t1 = Math.max(Date.parse(days[days.length - 1].date), t0 + 864e5), span = Math.max(1, t1 - t0);
+  hist.axis = { t0, t1, span };
+  const val = (d) => eth ? ethOursOf(d) : (d.towns || 0);
+  const vals = days.map(val);
+  const max = Math.max(1, ...vals.filter(v => v != null));
+  const pts = [];
+  days.forEach((d, k) => { if (vals[k] != null) pts.push([((Date.parse(d.date) - t0) / span) * 100, 100 - vals[k] / max * 92]); });
   spark.setAttribute('viewBox', '0 0 100 100');
-  spark.innerHTML = `<path class="hs-area" d="M0,100 ${pts.map(p => `L${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')} L100,100 Z"/>
+  spark.innerHTML = pts.length < 2 ? '' : `<path class="hs-area" d="M${pts[0][0].toFixed(2)},100 ${pts.map(p => `L${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')} L${pts[pts.length - 1][0].toFixed(2)},100 Z"/>
     <path class="hs-line" d="${pts.map((p, k) => `${k ? 'L' : 'M'}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')}"/>`;
   const months = document.getElementById('histMonths');
   const seen = new Set();
@@ -11923,6 +12181,7 @@ function histBarBuild(){
     return x > 97 ? '' : `<span style="left:${x.toFixed(2)}%">${histDateText(d.date).split(' ')[1]}</span>`;
   }).join('');
   hist.trackX = days.map(d => (Date.parse(d.date) - t0) / span);
+  histMarks();
   // The video's dates.
   ['histRecFrom', 'histRecTo'].forEach((id, k) => {
     const sel = document.getElementById(id);
@@ -11943,7 +12202,7 @@ function histBarUpdate(soft){
   const needle = document.getElementById('histNeedle');
   if (needle && hist.trackX) needle.style.left = (hist.trackX[i] * 100) + '%';
   const range = document.getElementById('histRange');
-  if (range && !soft) range.value = String(i);
+  if (range && !soft && hist.trackX) range.value = String(Math.round(hist.trackX[i] * 1000));
   const play = document.getElementById('histPlay');
   if (play){
     play.classList.toggle('playing', hist.playing);
@@ -11963,12 +12222,17 @@ function histBarUpdate(soft){
     const people = f ? (f.known ? f.active : f.residents) : null;
     const prev = days[Math.max(0, i - 7)];
     const delta = i >= 7 && typeof d.towns === 'number' && typeof prev.towns === 'number' ? d.towns - prev.towns : null;
+    if (hist.mode === 'ethiopia'){
+      const ours = ethOursFrame(f) ?? ethOursOf(d);
+      figs.innerHTML = `<div><b>${ours == null ? '—' : fmt(ours)}</b><span>${ours === 0 ? 'no towns' : 'our towns'}</span></div>`;
+    } else
     figs.innerHTML = `<div><b>${fmt(towns)}</b><span>towns${delta === null ? '' : ` <em class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} in a week</em>`}</span></div>
       <div><b>${fmt(nations)}</b><span>nations</span></div>
       <div><b>${people === null ? '…' : fmt(people)}</b><span>${f && !f.known ? HIST_WITH_INACTIVE : 'residents'}</span></div>`;
   }
   const note = document.getElementById('histSource');
   if (note) note.textContent = d.source === 'wayback' ? 'from the Wayback Machine' : d.source === 'live' ? 'recorded that morning' : '';
+  histNowUpdate(i);
 }
 
 /* =========================================================================
@@ -12487,16 +12751,401 @@ async function histRecord(){
   }
 }
 
+
+/* =========================================================================
+   ETHIOPIA'S HISTORY
+   The eras and events managers keep in the Worker (/api/chronicle), shown in
+   the Ethiopia view's History chip and along the timelapse when it plays our
+   history. The map days say where our land was; these say what happened.
+   ========================================================================= */
+const ethHist = { events: null, canEdit: false, p: null, edit: null, sel: null, chip: 'overview', err: '' };
+const ETH_KINDS = [['found', 'Founding'], ['war', 'War'], ['gov', 'Government'], ['end', 'Ending'], ['note', 'Milestone'], ['era', 'Era']];
+const ETH_COVERS = { green: ['#2f8f4e', '#0f3d22'], gold: ['#b8892b', '#5e400c'], blue: ['#2e63c9', '#132b5e'],
+  red: ['#c43b3f', '#5c1316'], grey: ['#55524d', '#262421'], purple: ['#7a3d8f', '#2e1236'] };
+const ETH_OURS = /ethiop|abyssin/i;
+
+function ethHistLoad(force){
+  if (ethHist.p && !force) return ethHist.p;
+  ethHist.p = (async () => {
+    const r = await fetch(histBase() + '/api/chronicle', { credentials: 'include', cache: 'no-cache' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    ethHist.events = (Array.isArray(j.events) ? j.events : []).filter(e => e && e.title);
+    ethHist.canEdit = !!j.canEdit;
+    ethHist.err = '';
+    ethHistRender();
+    if (hist.on && hist.mode === 'ethiopia' && hist.index && hist.index.length){ histBarBuild(); histBarUpdate(); }
+    return ethHist.events;
+  })();
+  ethHist.p.catch((err) => { ethHist.p = null; ethHist.err = 'Something went wrong loading our history.'; ethHistRender(); console.warn('[history]', err); });
+  return ethHist.p;
+}
+const ethDay = (s) => s ? Date.parse(s + 'T00:00:00Z') : NaN;
+function ethEras(){ return (ethHist.events || []).filter(e => e.kind === 'era' && e.startedOn).sort((a, b) => a.startedOn.localeCompare(b.startedOn)); }
+function ethHistDated(){ return (ethHist.events || []).filter(e => e.startedOn); }
+function ethEraEnd(e, eras){
+  if (e.endedOn) return e.endedOn;
+  const next = eras[eras.indexOf(e) + 1];
+  return next ? next.startedOn : new Date().toISOString().slice(0, 10);
+}
+function ethEraOn(date){
+  const eras = ethEras();
+  let hit = null;
+  eras.forEach(e => { if (e.startedOn <= date && date < ethEraEnd(e, eras)) hit = e; });
+  return hit;
+}
+/* Our nation's name on a day: anything Ethiopian, or the name of the era
+   we were in (Orientale, for one). */
+function ethIsOurs(name, date){
+  if (!name) return false;
+  if (ETH_OURS.test(name)) return true;
+  const era = date ? ethEraOn(date) : null;
+  return !!(era && histNice(name).toLowerCase() === era.title.toLowerCase());
+}
+function ethOursOf(d){
+  if (!d) return null;
+  const list = d.region || d.top || [];
+  let n = null;
+  list.forEach(r => { if (r && ethIsOurs(r[0], d.date)) n = (n || 0) + (Number(r[1]) || 0); });
+  if (n == null && d.world === 'aurora' && Array.isArray(d.region)) return 0;
+  return n;
+}
+function ethOursFrame(f){
+  if (!f || !hist.frame || !Array.isArray(hist.frame.nations)) return null;
+  let n = 0;
+  hist.frame.nations.forEach(N => { if (ethIsOurs(N.name, hist.frame.date)) n += N.towns || 0; });
+  return n;
+}
+
+function ethCover(e, cls){
+  const c = ETH_COVERS[e && e.colour] || ETH_COVERS.green;
+  const world = e && e.world === 'nostra' ? 'Nostra' : 'Aurora';
+  const year = e && e.startedOn ? e.startedOn.slice(0, 4) : '';
+  return `<div class="${cls || 'eh-cover'}${e && e.colour === 'grey' ? ' grey' : ''}" style="background:linear-gradient(150deg,${c[0]},${c[1]})">` +
+    `<span class="w">${world}</span><span class="y">${year}</span><i class="t"></i></div>`;
+}
+function ethMonths(a, b){
+  const d = (ethDay(b) - ethDay(a)) / 864e5;
+  if (!(d > 0)) return '';
+  if (d < 45) return Math.round(d) + (Math.round(d) === 1 ? ' day' : ' days');
+  const m = Math.round(d / 30.4);
+  return m + (m === 1 ? ' month' : ' months');
+}
+const ETH_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function ethMonYear(s){ return s ? ETH_MON[Number(s.slice(5, 7)) - 1] + ' ' + s.slice(0, 4) : ''; }
+
+function ethHistRender(){
+  const host = document.getElementById('ethHistBody');
+  if (!host) return;
+  if (!ethHist.events){
+    host.innerHTML = `<p class="eh-empty">${ethHist.err ? escapeHtml(ethHist.err) : 'Loading…'}</p>`;
+    return;
+  }
+  const eras = ethEras();
+  const evs = ethHist.events.filter(e => e.kind !== 'era');
+  const edit = ethHist.canEdit;
+  let h = '';
+  if (eras.length){
+    h += `<div class="eh-h">Eras</div><div class="eh-shelf">` + eras.map(e => {
+      const end = ethEraEnd(e, eras);
+      const to = e.endedOn ? ethMonYear(end).split(' ')[0] : 'now';
+      return `<button type="button" class="eh-era" data-ev="${e.id}">${ethCover(e)}<b>${escapeHtml(e.title)}</b>` +
+        `<span>${escapeHtml(ethMonYear(e.startedOn).split(' ')[0] + ' to ' + to)}</span></button>`;
+    }).join('') + `</div>`;
+    if (edit) h += eras.map(e => ethHist.edit === e.id ? ethForm(e) : '').join('');
+  }
+  h += `<div class="eh-h">Our story<small>${evs.length ? 'Newest first' : ''}</small></div>`;
+  if (!evs.length && !eras.length) h += `<p class="eh-empty">Nothing written down yet.</p>`;
+  const undated = evs.filter(e => !e.startedOn);
+  const byYear = new Map();
+  evs.filter(e => e.startedOn).sort((a, b) => b.startedOn.localeCompare(a.startedOn) || b.id - a.id)
+    .forEach(e => { const y = e.startedOn.slice(0, 4); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(e); });
+  const row = (e) => {
+    if (edit && ethHist.edit === e.id) return ethForm(e);
+    const span = e.kind === 'war' && e.endedOn ? ethMonths(e.startedOn, e.endedOn) : e.kind === 'war' && e.startedOn ? 'Ongoing or end not written down' : '';
+    const pct = e.kind === 'war' && e.endedOn ? Math.max(6, Math.min(100, (ethDay(e.endedOn) - ethDay(e.startedOn)) / (365 * 864e5) * 100)) : 0;
+    const d = e.startedOn ? `${Number(e.startedOn.slice(8, 10))} ${ETH_MON[Number(e.startedOn.slice(5, 7)) - 1]}` : '';
+    return `<div class="eh-ev${ethHist.sel === e.id ? ' on' : ''}" tabindex="0" role="button" data-ev="${e.id}">` +
+      `<span class="d">${d}</span><i class="k ${escapeHtml(e.kind)}"></i><div><b>${escapeHtml(e.title)}</b>` +
+      (e.body ? `<p>${escapeHtml(e.body)}</p>` : '') +
+      (span ? `<div class="span">${pct ? `<i style="--w:${pct.toFixed(0)}%"></i>` : ''}${escapeHtml(span)}</div>` : '') +
+      `</div>${edit ? `<button type="button" class="ed" data-edit="${e.id}">Edit</button>` : '<span></span>'}</div>`;
+  };
+  if (undated.length) h += `<div class="eh-year">Date unknown</div>` + undated.map(row).join('');
+  byYear.forEach((list, y) => { h += `<div class="eh-year">${y}</div>` + list.map(row).join(''); });
+  if (edit){
+    h += ethHist.edit === 'new' ? ethForm(null) : `<button type="button" class="eh-add" id="ehAdd">Add to the story</button>`;
+  }
+  host.innerHTML = h;
+  host.querySelectorAll('[data-ev]').forEach(el => {
+    const go = (ev) => { if (ev.target.closest('[data-edit]')) return; ethHistJump(Number(el.dataset.ev)); };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); go(ev); } });
+  });
+  host.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => { ethHist.edit = Number(b.dataset.edit); ethHistRender(); }));
+  const add = document.getElementById('ehAdd');
+  if (add) add.addEventListener('click', () => { ethHist.edit = 'new'; ethHistRender(); const t = document.getElementById('ehfTitle'); if (t) t.focus(); });
+  ethFormWire(host);
+}
+
+function ethForm(e){
+  const v = (x) => escapeHtml(x == null ? '' : String(x));
+  const kind = e ? e.kind : 'note';
+  return `<form class="eh-form" id="ehForm" data-id="${e ? e.id : ''}" autocomplete="off">
+    <div class="row"><label>Kind<select id="ehfKind">${ETH_KINDS.map(([k, l]) => `<option value="${k}"${k === kind ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Colour<select id="ehfColour">${['', 'green', 'gold', 'blue', 'red', 'grey', 'purple'].map(c => `<option value="${c}"${(e && e.colour || '') === c ? ' selected' : ''}>${c ? c[0].toUpperCase() + c.slice(1) : 'None'}</option>`).join('')}</select></label></div>
+    <label>Title<input id="ehfTitle" maxlength="80" value="${v(e && e.title)}" placeholder="War with Nubia begins"></label>
+    <div class="row"><label>From<input id="ehfFrom" type="date" value="${v(e && e.startedOn)}"></label>
+      <label>To<input id="ehfTo" type="date" value="${v(e && e.endedOn)}"></label></div>
+    <label>What happened<textarea id="ehfBody" rows="2" maxlength="400">${v(e && e.body)}</textarea></label>
+    <div class="row"><label>Place on the map, x<input id="ehfX" inputmode="numeric" value="${v(e && e.at ? e.at.x : '')}" placeholder="Optional"></label>
+      <label>z<input id="ehfZ" inputmode="numeric" value="${v(e && e.at ? e.at.z : '')}" placeholder="Optional"></label></div>
+    <p class="msg" id="ehfMsg"></p>
+    <div class="acts"><button type="submit" class="go">Save</button><button type="button" id="ehfCancel">Cancel</button>${e ? '<button type="button" class="del" id="ehfDel">Delete</button>' : ''}</div>
+  </form>`;
+}
+function ethFormWire(host){
+  const form = host.querySelector('#ehForm');
+  if (!form) return;
+  const msg = (t) => { const m = document.getElementById('ehfMsg'); if (m) m.textContent = t || ''; };
+  const send = async (body) => {
+    const r = await fetch(histBase() + '/api/admin/chronicle', { method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let j = null; try { j = await r.json(); } catch (_e) { /* no body */ }
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error && !/^[a-z_]+$/.test(j.error)) ? j.error : 'Something went wrong');
+    return j;
+  };
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const id = Number(form.dataset.id) || undefined;
+    const body = { id, kind: form.querySelector('#ehfKind').value, colour: form.querySelector('#ehfColour').value || null,
+      title: form.querySelector('#ehfTitle').value.trim(), startedOn: form.querySelector('#ehfFrom').value || null,
+      endedOn: form.querySelector('#ehfTo').value || null, body: form.querySelector('#ehfBody').value.trim(),
+      x: form.querySelector('#ehfX').value.trim(), z: form.querySelector('#ehfZ').value.trim() };
+    if (!body.title){ msg('Give it a title.'); return; }
+    body.x = body.x === '' ? null : Number(body.x); body.z = body.z === '' ? null : Number(body.z);
+    const btn = form.querySelector('.go'); btn.disabled = true;
+    try { await send(body); ethHist.edit = null; await ethHistLoad(true); }
+    catch (err){ msg(err.message); btn.disabled = false; }
+  });
+  form.querySelector('#ehfCancel').addEventListener('click', () => { ethHist.edit = null; ethHistRender(); });
+  const del = form.querySelector('#ehfDel');
+  if (del) del.addEventListener('click', async () => {
+    if (!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent = 'Delete for good'; return; }
+    del.disabled = true;
+    try { await send({ id: Number(form.dataset.id), remove: true }); ethHist.edit = null; await ethHistLoad(true); }
+    catch (err){ msg(err.message); del.disabled = false; }
+  });
+}
+
+/* Clicking an era or event plays the map from that day. */
+function ethHistJump(id){
+  const e = (ethHist.events || []).find(x => x.id === id);
+  if (!e) return;
+  ethHist.sel = id;
+  ethHistRender();
+  if (!e.startedOn) return;
+  ethHistOpen(e.startedOn, false).then(() => {
+    const mc = mapController;
+    if (e.at && mc && mc.map) mc.map.setView(CoordUtils.mcToLatLng(e.at.x, e.at.z), Math.max(mc.map.getZoom(), -3));
+  });
+}
+async function ethHistOpen(date, play){
+  if (typeof setMapOverlay === 'function' && IS_SMALL_SCREEN) setMapOverlay(true);
+  await ethHistLoad().catch(() => null);
+  await histOpen('ethiopia', date || null);
+  if (!hist.index || !hist.index.length) return;
+  if (!date) histGo(0);
+  if (play) histPlay(true);
+}
+
+function histIndexOn(date){
+  const days = hist.index || [];
+  if (!days.length) return 0;
+  let best = 0;
+  for (let i = 0; i < days.length; i++){ if (days[i].date <= date) best = i; else break; }
+  if (days[0].date > date) return 0;
+  return best;
+}
+function histIndexAtX(x){
+  const t = hist.trackX || [];
+  if (!t.length) return 0;
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < t.length; i++){ const d = Math.abs(t[i] - x); if (d < bd){ bd = d; best = i; } }
+  return best;
+}
+/* In our history the skip buttons go event to event; otherwise day to day. */
+function histStep(dir){
+  const days = hist.index || [];
+  const i = hist.want >= 0 ? hist.want : 0;
+  if (hist.mode !== 'ethiopia' || !ethHist.events){ histGo(i + dir); return; }
+  const cur = days[i] ? days[i].date : '';
+  const stops = [...new Set(ethHistDated().map(e => e.startedOn))].sort();
+  const next = dir > 0 ? stops.find(s => s > cur) : stops.slice().reverse().find(s => histIndexOn(s) < i);
+  if (!next){ histGo(dir > 0 ? days.length - 1 : 0); return; }
+  let j = histIndexOn(next);
+  if (dir > 0 && j <= i) j = Math.min(days.length - 1, i + 1);
+  histGo(j);
+}
+
+/* Eras under the track, wars in red, foundings in gold, the reset marked. */
+function histMarks(){
+  const marks = document.getElementById('histMarks'), names = document.getElementById('histEras');
+  if (!marks || !names) return;
+  if (hist.mode !== 'ethiopia' || !hist.axis || !ethHist.events){ marks.innerHTML = ''; names.innerHTML = ''; return; }
+  const A = hist.axis, X = (s) => Math.max(0, Math.min(1, (ethDay(s) - A.t0) / A.span));
+  const eras = ethEras();
+  const cur = hist.index && hist.index[hist.want] ? hist.index[hist.want].date : '';
+  const curX = cur ? X(cur) : 0;
+  let h = eras.map(e => {
+    const a = X(e.startedOn), b = X(ethEraEnd(e, eras));
+    if (b <= a) return '';
+    const played = Math.max(0, Math.min(b, curX) - a);
+    return `<i style="left:${(a * 100).toFixed(2)}%;width:calc(${((b - a) * 100).toFixed(2)}% - 3px)"></i>` +
+      (played > 0 ? `<i class="past" style="left:${(a * 100).toFixed(2)}%;width:calc(${(played * 100).toFixed(2)}% - 3px)"></i>` : '');
+  }).join('');
+  if (!eras.length) h = `<i style="left:0;width:100%"></i><i class="past" style="left:0;width:${(curX * 100).toFixed(2)}%"></i>`;
+  ethHistDated().forEach(e => {
+    if (e.kind === 'war'){
+      const a = X(e.startedOn), b = e.endedOn ? X(e.endedOn) : Math.min(1, a + 0.012);
+      h += `<b class="war" style="position:absolute;left:${(a * 100).toFixed(2)}%;width:${Math.max(0.6, (b - a) * 100).toFixed(2)}%"></b>`;
+    } else if (e.kind === 'found' || e.kind === 'end'){
+      h += `<b class="tick${e.kind === 'end' ? ' end' : ''}" style="position:absolute;left:${(X(e.startedOn) * 100).toFixed(2)}%"></b>`;
+    }
+  });
+  const reset = ethDay(HIST_NOSTRA_FROM);
+  if (reset > A.t0 && reset < A.t1) h += `<b class="reset" style="position:absolute;left:${(X(HIST_NOSTRA_FROM) * 100).toFixed(2)}%"></b>`;
+  marks.innerHTML = h;
+  const curEra = cur ? ethEraOn(cur) : null;
+  names.innerHTML = eras.map(e => {
+    const a = X(e.startedOn), b = X(ethEraEnd(e, eras));
+    if (b - a < 0.02) return '';
+    return `<span${e === curEra ? ' class="on"' : ''} style="left:${(a * 100).toFixed(2)}%;width:calc(${((b - a) * 100).toFixed(2)}% - 4px)">${escapeHtml(e.title)}</span>`;
+  }).join('');
+}
+
+/* What's showing: the era's cover, the world, and over the map, the date
+   and anything happening that day. */
+function histNowUpdate(i){
+  const d = hist.index && hist.index[i];
+  if (!d) return;
+  const eth = hist.mode === 'ethiopia';
+  const aurora = d.date < HIST_NOSTRA_FROM;
+  const era = eth ? ethEraOn(d.date) : null;
+  const world = aurora ? 'Terra Aurora' : 'Terra Nostra';
+  const w = document.getElementById('histWorld');
+  const line = era && era.title.toLowerCase() !== world.toLowerCase() ? `${world} · ${era.title}` : world;
+  if (w) w.textContent = line;
+  const cov = document.getElementById('histCover');
+  if (cov){
+    const e = era || { colour: aurora ? 'gold' : 'green', world: aurora ? 'aurora' : 'nostra', startedOn: d.date };
+    const c = ETH_COVERS[e.colour] || ETH_COVERS.green;
+    cov.className = 'hist-cover' + (e.colour === 'grey' ? ' grey' : '');
+    cov.style.background = `linear-gradient(150deg,${c[0]},${c[1]})`;
+    cov.innerHTML = `<span class="y">${d.date.slice(0, 4)}</span><i class="t"></i>`;
+  }
+  const st = document.getElementById('histStamp');
+  if (st){
+    st.hidden = !eth;
+    if (eth){
+      st.querySelector('b').textContent = histDateText(d.date);
+      st.querySelector('span').textContent = line;
+      st.querySelector('em').textContent = ethHappening(d.date);
+    }
+  }
+  const prev = document.getElementById('histPrev'), next = document.getElementById('histNext');
+  if (prev){ const t = eth ? 'Previous event' : 'Day before'; prev.title = t; prev.setAttribute('aria-label', t); }
+  if (next){ const t = eth ? 'Next event' : 'Day after'; next.title = t; next.setAttribute('aria-label', t); }
+  if (eth) histMarks();
+}
+/* A war going on that day, or something that happened in the days before. */
+function ethHappening(date){
+  if (!ethHist.events) return '';
+  const t = ethDay(date);
+  const wars = ethHist.events.filter(e => e.kind === 'war' && e.startedOn && e.startedOn <= date && (e.endedOn ? date <= e.endedOn : t - ethDay(e.startedOn) < 21 * 864e5));
+  if (wars.length) return wars.map(e => e.title).join(' · ');
+  const recent = ethHist.events.filter(e => e.kind !== 'era' && e.startedOn && e.startedOn <= date && t - ethDay(e.startedOn) < 10 * 864e5)
+    .sort((a, b) => b.startedOn.localeCompare(a.startedOn));
+  return recent.length ? recent[0].title : '';
+}
+
+/* ---- the header and the chips ------------------------------------------- */
+function ethHeroUpdate(list){
+  const sub = document.getElementById('ethHeroSub');
+  if (!sub) return;
+  ethTopTowns(list);
+  if (!list.length){ sub.innerHTML = '&nbsp;'; return; }
+  const fmt = CoordUtils.fmt;
+  const people = list.reduce((s, t) => s + (t.population || 0), 0);
+  const cap = list.find(t => t.isCapital);
+  sub.innerHTML = `<b>${fmt(list.length)} towns</b> · ${fmt(people)} residents${cap ? ' · capital ' + escapeHtml(cap.name) : ''}`;
+}
+/* The biggest towns, by residents, like an artist's most played. */
+function ethTopTowns(list){
+  const panel = document.getElementById('panel-eth-overview');
+  if (!panel) return;
+  let box = document.getElementById('ethTopTowns');
+  if (!box){ box = document.createElement('div'); box.id = 'ethTopTowns'; box.className = 'eh-towns'; panel.appendChild(box); }
+  const top = list.slice().sort((a, b) => (b.population || 0) - (a.population || 0)).slice(0, 8);
+  if (!top.length){ box.innerHTML = ''; return; }
+  const fmt = CoordUtils.fmt;
+  box.innerHTML = `<div class="eh-h">Biggest towns<small>${fmt(list.length)} in all</small></div>` + top.map((t, i) => {
+    const head = t.mayor ? `https://minotar.net/helm/${encodeURIComponent(t.mayor)}/34.png` : '';
+    return `<button type="button" class="eh-town" data-town="${escapeHtml(t.name)}"><span class="n">${i + 1}</span>` +
+      (head ? `<img src="${head}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<i></i>') +
+      `<div style="min-width:0"><b>${escapeHtml(histNice(t.name))}${t.isCapital ? '<span class="eh-cap">CAPITAL</span>' : ''}</b><span>${escapeHtml(t.mayor || '')}</span></div>` +
+      `<span class="r">${fmt(t.population || 0)}</span></button>`;
+  }).join('');
+  box.querySelectorAll('[data-town]').forEach(b => b.addEventListener('click', () => {
+    const t = list.find(x => x.name === b.dataset.town);
+    const mc = mapController;
+    if (!t || !mc || !mc.map || typeof t.homeX !== 'number') return;
+    if (typeof setMapOverlay === 'function' && IS_SMALL_SCREEN) setMapOverlay(true);
+    mc.map.setView(CoordUtils.mcToLatLng(t.homeX, t.homeZ), Math.max(mc.map.getZoom(), 0));
+  }));
+}
+function ethChip(c){
+  ethHist.chip = c;
+  const side = document.getElementById('sidebar');
+  if (side) side.dataset.ethchip = c;
+  document.querySelectorAll('#ethChips [data-chip]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.chip === c)));
+  try { localStorage.setItem('ethChip', c); } catch (_e) {}
+  if (c === 'history') ethHistLoad().catch(() => null);
+}
+function ethShowLand(){
+  const mc = mapController;
+  const list = (state.towns || []).filter(t => (t.nationName || '') === HOME_NATION && typeof t.homeX === 'number' && !t.isMoon);
+  if (!mc || !mc.map || !list.length) return;
+  if (typeof setMapOverlay === 'function' && IS_SMALL_SCREEN) setMapOverlay(true);
+  const xs = list.map(t => t.homeX), zs = list.map(t => t.homeZ);
+  const pad = 600;
+  mc.map.fitBounds(L.latLngBounds(CoordUtils.mcToLatLng(Math.min(...xs) - pad, Math.min(...zs) - pad), CoordUtils.mcToLatLng(Math.max(...xs) + pad, Math.max(...zs) + pad)));
+}
+(function ethWire(){
+  const chips = document.getElementById('ethChips');
+  if (!chips) return;
+  chips.querySelectorAll('[data-chip]').forEach(b => b.addEventListener('click', () => ethChip(b.dataset.chip)));
+  let c = 'overview';
+  try { const s = localStorage.getItem('ethChip'); if (['overview', 'history', 'wealth', 'regions'].includes(s)) c = s; } catch (_e) {}
+  ethChip(c);
+  const play = document.getElementById('ethPlay');
+  if (play) play.addEventListener('click', () => ethHistOpen(null, true));
+  const land = document.getElementById('ethShowLand');
+  if (land) land.addEventListener('click', ethShowLand);
+  // Load the story soon after the page settles, for the play button's marks.
+  setTimeout(() => { ethHistLoad().catch(() => null); }, 2500);
+})();
+
 (function histWire(){
   const range = document.getElementById('histRange');
   if (!range) return;
-  range.addEventListener('input', () => { const v = Number(range.value); histPlay(false); histGo(v); });
+  range.addEventListener('input', () => { const v = Number(range.value) / 1000; histPlay(false); histGo(histIndexAtX(v)); });
   document.getElementById('histPlay').addEventListener('click', () => histPlay(!hist.playing));
   document.getElementById('histSpeed').addEventListener('click', () => { hist.speedI = (hist.speedI + 1) % HIST_SPEEDS.length; histBarUpdate(); });
   document.getElementById('histReach').addEventListener('click', () => setLandReach((hist.reachI + 1) % HIST_REACHES.length));
   document.getElementById('histClose').addEventListener('click', () => histClose());
-  document.getElementById('histPrev').addEventListener('click', () => { histPlay(false); histGo((hist.want >= 0 ? hist.want : 0) - 1); });
-  document.getElementById('histNext').addEventListener('click', () => { histPlay(false); histGo((hist.want >= 0 ? hist.want : 0) + 1); });
+  document.getElementById('histPrev').addEventListener('click', () => { histPlay(false); histStep(-1); });
+  document.getElementById('histNext').addEventListener('click', () => { histPlay(false); histStep(1); });
   document.getElementById('histVideo').addEventListener('click', () => histRecPanel());
   document.getElementById('histRecClose').addEventListener('click', () => histRecPanel(false));
   document.querySelectorAll('#histRec [data-group] button').forEach(b => b.addEventListener('click', () => {
@@ -12684,7 +13333,7 @@ class MapController{
       // THE SERVER
       // HISTORY: the server's nations on any recorded day, played as a timelapse.
       { group: 'history', label: 'Timelapse', globe: true,
-        get: () => hist.on, set: (v) => (v ? histOpen() : histClose()),
+        get: () => hist.on, set: (v) => (v ? histOpen('world') : histClose()),
         meta: () => (hist.index && hist.index.length ? fmt(hist.index.length) + ' days' : ''),
         when: () => mapWorld !== 'moon' },
       // THE SERVER
@@ -14940,7 +15589,9 @@ function renderExpansionPanel(){
               `<span class="hw-name" style="flex:1 1 auto">${escapeHtml(t.name)}` +
                 `<span class="hw-meta" style="margin-left:.4rem">+${t.added.length}` +
                 (t.removed.length ? ` &minus;${t.removed.length}` : '') +
-                (t.editedBy && !expMayorMode() ? ` · changed by ${escapeHtml(t.editedBy)}` : '') + '</span></span>' +
+                (t.editedBy && !expMayorMode() ? ` · changed by ${escapeHtml(t.editedBy)}` : '') +
+                ((g.founding || []).includes(t.name) ? ' · <b style="color:var(--sage-hi)">you\u2019re founding this</b>' : '') + '</span></span>' +
+              ((g.founding || []).includes(t.name) && t.planned && Number.isFinite(Number(t.planned.homeX)) ? `<button type="button" class="hw-mini" data-expgo="${Number(t.planned.homeX)},${Number(t.planned.homeZ)}" title="Show the spot">go</button>` : '') +
               (mine.has(t.name) ? `<button type="button" class="hw-mini" data-expmayedit="${g.id}" data-town="${escapeHtml(t.name)}">edit</button>` : '') +
               '</div>').join('');
             [...mine].filter(nm => !g.towns.some(t => t.name === nm)).forEach(nm => {
@@ -15272,6 +15923,10 @@ function renderExpansionPanel(){
     }
   });
 
+  on('[data-expgo]', (e) => {
+    const [x, z] = String(e.currentTarget.dataset.expgo).split(',').map(Number);
+    if (Number.isFinite(x) && Number.isFinite(z)) ntGoTo(x, z);
+  });
   on('[data-expshow]', (e) => {
     const id = Number(e.currentTarget.dataset.expshow);
     if (expansionState.showing.has(id)) expansionState.showing.delete(id);
@@ -17952,6 +18607,7 @@ function renderEthiopiaPanel(towns){
   renderEthEconomy(towns);
   renderEthHealth(towns);
   renderEthRegions();
+  try { ethHeroUpdate(list); } catch (_e) { /* header only */ }
 }
 
 let activeEthRegionId = null;
@@ -23046,6 +23702,7 @@ function expLoadFromFeatures(features){
       expansionState.saved.push({
         id, name: p.name || 'Expansion',
         access: p.access === 'edit' ? 'edit' : p.access === 'view' ? 'view' : null,
+        founding: (Array.isArray(p.founding) ? p.founding : []).filter(x => typeof x === 'string').slice(0, 20),
         mayors: (Array.isArray(p.mayors) ? p.mayors : [])
           .filter(m => m && typeof m.name === 'string' && /^[A-Za-z0-9_]{3,16}$/.test(m.name))
           .map(m => ({ name: m.name, access: m.access === 'edit' ? 'edit' : 'view' })),
@@ -23721,6 +24378,11 @@ async function loadViewer(){
     if (res.ok){
       const me = await res.json();
       viewerTier = (me && me.signedIn && me.tier) ? me.tier : 'unverified';
+      const homeDept = !!(me && me.signedIn && Array.isArray(me.departments) && me.departments.some(d => d && d.key === 'home'));
+      document.body.classList.toggle('dept-home', homeDept);
+      const eb = document.querySelector('#panel-eth-health .eyebrow');
+      if (eb && homeDept) eb.textContent = 'Home Affairs';
+      if (!homeDept && colorByActivity) setColorByActivity(false);
       if (viewerTier === 'perk'){
         perkInfo.expiresAt = me.passExpiresAt || null;
         try {
@@ -23861,6 +24523,24 @@ viewerReady.then(async () => {
   }
 });
 setInterval(syncLiveData, CONFIG.AUTO_SYNC_INTERVAL_MS);
+/* A spot to look at, from a link (Home Affairs > New towns > Open on the map). */
+let ntRing = null;
+function ntGoTo(x, z){
+  focusNationTownsOne({ mcX: x, mcZ: z, homeX: x, homeZ: z });
+  try {
+    if (ntRing) ntRing.remove();
+    if (mapController && mapController.map && !(mapProjection === 'globe' && globe.on)){
+      ntRing = L.circleMarker(CoordUtils.mcToLatLng(x, z), { radius: 22, color: '#fcdd09', weight: 3, fill: false, interactive: false }).addTo(mapController.map);
+      setTimeout(() => { if (ntRing){ ntRing.remove(); ntRing = null; } }, 30000);
+    }
+  } catch (_e) { /* the spot is still centred */ }
+}
+viewerReady.then(() => {
+  const q = new URLSearchParams(location.search);
+  const m = String(q.get('goto') || '').match(/^(-?\d{1,6}),(-?\d{1,6})$/);
+  if (!m || viewerLocked) return;
+  setTimeout(() => ntGoTo(Number(m[1]), Number(m[2])), 400);
+});
 // Activity (lastOnline, balances) moves far slower than town data, so it
 // refreshes on its own timer rather than with every sync. The previous
 // values stay on screen until the new ones land.

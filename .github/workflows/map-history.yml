@@ -20,6 +20,11 @@ on:
         type: choice
         options: [africa-middle-east, africa, east-africa, everything]
         default: africa-middle-east
+      every:
+        description: 'aurora only. Read one day in every N days (fewer days = faster, smaller)'
+        type: choice
+        options: ['7', '3', '14', '30']
+        default: '7'
       nations:
         description: 'aurora only, optional. Keep just these nations, comma separated, e.g. Nubia, Egypt, Somalia'
         type: string
@@ -47,4 +52,5 @@ jobs:
           HISTORY_URL: https://earthmc-ethiopia-proxy.ethiopianempire2.workers.dev
           AURORA_AREA: ${{ github.event.inputs.area }}
           AURORA_NATIONS: ${{ github.event.inputs.nations }}
+          AURORA_EVERY: ${{ github.event.inputs.every }}
         run: node tools/map-history.mjs ${{ github.event.inputs.mode == 'wayback' && '--wayback' || github.event.inputs.mode == 'aurora' && '--aurora' || '' }}

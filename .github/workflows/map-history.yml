@@ -15,6 +15,15 @@ on:
         type: choice
         options: [today, wayback, aurora]
         default: today
+      area:
+        description: 'aurora only. Which part of the old map to keep (Ethiopia is always kept)'
+        type: choice
+        options: [africa-middle-east, africa, east-africa, everything]
+        default: africa-middle-east
+      nations:
+        description: 'aurora only, optional. Keep just these nations, comma separated, e.g. Nubia, Egypt, Somalia'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -36,4 +45,6 @@ jobs:
         env:
           HISTORY_KEY: ${{ secrets.HISTORY_KEY }}
           HISTORY_URL: https://earthmc-ethiopia-proxy.ethiopianempire2.workers.dev
+          AURORA_AREA: ${{ github.event.inputs.area }}
+          AURORA_NATIONS: ${{ github.event.inputs.nations }}
         run: node tools/map-history.mjs ${{ github.event.inputs.mode == 'wayback' && '--wayback' || github.event.inputs.mode == 'aurora' && '--aurora' || '' }}

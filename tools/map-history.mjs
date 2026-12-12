@@ -22,6 +22,12 @@
  *   node tools/map-history.mjs --wayback       fill in past days from the
  *                                              Wayback Machine, where it has
  *                                              saved copies (Terra Nostra only)
+ *   node tools/map-history.mjs --aurora        Ethiopia's corner of the old
+ *                                              Terra Aurora map, from the
+ *                                              Wayback Machine (Aug 2024 to
+ *                                              Apr 2026), for the Record page
+ *     --every 3        one day in every 3 (default); 1 = every saved day
+ *     --from 2025-02-20 --to 2025-03-10   only these dates
  *   node tools/map-history.mjs --file f.json --date 2026-06-29
  *                                              record a copy you have
  *   add --out somefolder to write files locally instead of uploading
@@ -457,7 +463,169 @@ async function recordWayback(){
   console.log(`Done: ${saved} day(s) added from the Wayback Machine, ${failed} skipped.`);
 }
 
+/* ---- Terra Aurora: Ethiopia's history on the old map ----
+
+   Aurora ran on this same map address, in the same squaremap format, until
+   Terra Nostra took it over. Only Ethiopia's corner of the world is kept from
+   each copy (East Africa and Arabia), plus any town anywhere whose own name or
+   nation's name is one of ours, so a day is a few dozen KB instead of
+   megabytes. Stored apart from the Nostra timelapse, under history/aurora/. */
+const AURORA_FROM = '2024-08-01';
+const AURORA_TO = '2026-04-16';
+/* Chunk coordinates. Aurora was half Nostra's size: x -33280..33080 blocks. */
+const AURORA_BOX = { x0: 3500 / 16, x1: 11500 / 16, z0: -5000 / 16, z1: 7000 / 16 };
+const FOLLOW = /ethiop|abyssin|orientale|addis|holeta|habesha|amhara|tigray|oromia/i;
+
+function inBox(runs){
+  for (let i = 0; i + 2 < runs.length; i += 3){
+    const cz = runs[i], cx = runs[i + 1], len = runs[i + 2];
+    if (cz >= AURORA_BOX.z0 && cz <= AURORA_BOX.z1 && cx + len >= AURORA_BOX.x0 && cx <= AURORA_BOX.x1) return true;
+  }
+  return false;
+}
+
+function auroraSnapshot(data, date, taken){
+  const { file, summary } = snapshot(data, date, taken, 'wayback', null);
+  if (file.towns.length < 300) throw new Error(`only ${file.towns.length} towns read — not a full map file`);
+  const nationName = (i) => (i >= 0 && file.nations[i] ? file.nations[i][0] : '');
+  const keep = file.towns.filter(r => inBox(r[5]) || FOLLOW.test(r[0]) || FOLLOW.test(nationName(r[1])));
+  const nations = [], idx = new Map();
+  const rows = keep.map(r => {
+    let ni = -1;
+    if (r[1] >= 0){
+      const n = file.nations[r[1]];
+      if (!idx.has(n[0])){ idx.set(n[0], nations.length); nations.push(n); }
+      ni = idx.get(n[0]);
+    }
+    return [r[0], ni, r[2], r[3], r[4], r[5]];
+  });
+  const region = nations.map(([n], i) => {
+    const mine = rows.filter(r => r[1] === i);
+    let chunks = 0; mine.forEach(r => { for (let k = 2; k < r[5].length; k += 3) chunks += r[5][k]; });
+    const cap = mine.find(r => r[2]);
+    return [n, mine.length, chunks, mine.reduce((s, r) => s + r[3], 0), cap ? cap[0] : null];
+  }).sort((a, b) => b[1] - a[1]).slice(0, 30);
+  return {
+    file: { ...file, world: 'aurora', nations, towns: rows, box: AURORA_BOX },
+    summary: { ...summary, region, kept: rows.length },
+  };
+}
+
+async function storeAurora(date, data, taken){
+  const { file, summary } = auroraSnapshot(data, date, taken);
+  const day = gzipSync(Buffer.from(JSON.stringify(file)), { level: 9 });
+  const ours = summary.region.filter(r => FOLLOW.test(r[0])).map(r => `${r[0]} ${r[1]} towns`).join(', ') || 'Ethiopia not on the map';
+  const line = `${date} (aurora): ${summary.towns} towns on the server, ${summary.kept} kept · ${ours} · ${(day.length / 1024).toFixed(0)} KB`;
+  const out = arg('--out');
+  if (out){
+    await mkdir(out, { recursive: true });
+    await writeFile(path.join(out, `aurora-${date}.json.gz`), day);
+    await writeFile(path.join(out, `aurora-${date}.summary.json`), JSON.stringify(summary) + '\n');
+    console.log(line + ' · written to ' + out);
+    return;
+  }
+  if (!KEY) throw new Error('HISTORY_KEY is not set (add it as a repository secret)');
+  for (let attempt = 1; ; attempt++){
+    const res = await fetch(`${WORKER}/api/internal/history/aurora/${date}`, { method: 'PUT', body: day,
+      headers: { 'X-History-Key': KEY, 'Content-Type': 'application/gzip', 'X-History-Summary': encodeURIComponent(JSON.stringify(summary)) } });
+    if (res.ok) break;
+    const msg = await res.text();
+    if (res.status >= 500 && attempt < 3){ await sleep(5000 * attempt); continue; }
+    const err = new Error(`Worker said HTTP ${res.status}: ${msg.slice(0, 200)}`);
+    err.worker = res.status;
+    throw err;
+  }
+  console.log(line + ' · saved');
+}
+
+async function recordAurora(){
+  const from = arg('--from') || AURORA_FROM, to = arg('--to') || AURORA_TO;
+  const every = Math.max(1, parseInt(arg('--every') || '3', 10) || 3);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error('--from and --to must look like 2025-02-20');
+  const done = new Set();
+  if (!arg('--out')){
+    try {
+      const idx = await (await fetch(`${WORKER}/history/aurora/index.json`)).json();
+      (idx.days || []).forEach(d => done.add(d.date));
+    } catch (_e){ /* nothing recorded yet */ }
+  }
+  const cdx = 'https://web.archive.org/cdx/search/cdx?' + new URLSearchParams({
+    url: 'map.earthmc.net/tiles/minecraft_overworld/markers.json', matchType: 'prefix',
+    output: 'json', fl: 'timestamp,original,statuscode,length', filter: 'statuscode:200',
+    from: from.replace(/-/g, ''), to: to.replace(/-/g, '') + '235959',
+  });
+  let rows = null;
+  for (let attempt = 1; attempt <= 4 && !rows; attempt++){
+    const res = await fetch(cdx, { headers: { 'User-Agent': UA } });
+    if (res.ok){ rows = await res.json(); break; }
+    console.log(`Wayback index: HTTP ${res.status}, waiting…`);
+    await sleep(30000 * attempt);
+  }
+  if (!rows) throw new Error('the Wayback Machine did not answer');
+  const byDay = new Map();
+  rows.slice(1).forEach(([ts, original]) => {
+    const date = `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}`;
+    if (date < from || date > to) return;
+    let l = byDay.get(date); if (!l) byDay.set(date, l = []);
+    l.push({ ts, original, date });
+  });
+  byDay.forEach(l => l.sort((x, y) => y.ts.localeCompare(x.ts)));
+  /* One day in every few, counted from the days that have a copy, so a gap in
+     the archive doesn't make the next copy get skipped too. */
+  const days = [...byDay.keys()].sort();
+  const picked = [];
+  let last = null;
+  for (const d of days){
+    if (done.has(d)){ last = d; continue; }
+    if (!last || (Date.parse(d) - Date.parse(last)) / 86400000 >= every){ picked.push(d); last = d; }
+  }
+  console.log(`Wayback has Aurora copies on ${days.length} day(s) between ${from} and ${to}; ` +
+    `${done.size} already recorded, ${picked.length} to read (one every ${every} day${every === 1 ? '' : 's'}).`);
+
+  let saved = 0, failed = 0, refusedInARow = 0;
+  for (const date of picked){
+    let ok = false, why = 'could not download';
+    for (const c of byDay.get(date).slice(0, 3)){
+      let text = null;
+      for (let attempt = 1; attempt <= 3 && text === null; attempt++){
+        try {
+          const res = await fetch(`https://web.archive.org/web/${c.ts}id_/${c.original}`, { headers: { 'User-Agent': UA } });
+          if (res.ok) text = await res.text();
+          else if (res.status === 429 || res.status >= 500){ console.log(`${date}: HTTP ${res.status}, waiting…`); await sleep(60000 * attempt); }
+          else break;
+        } catch (_e){ await sleep(20000 * attempt); }
+      }
+      if (text === null){ await sleep(+process.env.GAP_MS || 4000); continue; }
+      try {
+        await storeAurora(date, JSON.parse(text), `${date}T${c.ts.slice(8, 10)}:${c.ts.slice(10, 12)}:${c.ts.slice(12, 14)}Z`);
+        ok = true; refusedInARow = 0;
+        break;
+      } catch (e){
+        why = e.message;
+        if (e.worker){ refusedInARow++; break; }
+      }
+      await sleep(+process.env.GAP_MS || 4000);
+    }
+    if (ok) saved++;
+    else { failed++; console.log(`${date}: skipped (${why})`); }
+    if (refusedInARow >= 3){
+      console.log('Cloudflare refused three days in a row, most likely the free plan\'s 1,000 storage writes for today. ' +
+        'Run "aurora" again tomorrow and it carries on where it stopped.');
+      break;
+    }
+    await sleep(+process.env.GAP_MS || 8000);
+  }
+  console.log(`Done: ${saved} Aurora day(s) added, ${failed} skipped.`);
+}
+
+async function recordAuroraFile(){
+  const date = arg('--date');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new Error('--date must look like 2025-01-07');
+  await storeAurora(date, JSON.parse(await readFile(arg('--file'), 'utf8')), null);
+}
+
 async function main(){
+  if (has('--aurora')) return arg('--file') ? recordAuroraFile() : recordAurora();
   if (has('--wayback')) return recordWayback();
   if (arg('--file')) return recordFile();
   return recordToday();

@@ -7038,8 +7038,53 @@ async function globeBuildTexture(){
      those caps are now the map's own open-sea colour, eased in over a
      couple of degrees so the edge does not show as a line. */
   const sea = globeSeaColor(mos) || [28, 44, 92];
+  /* Past the map's edge each cap is the map mirrored back on itself, so
+     the polar sea and ice carry on with the same grain right up to the
+     pole, where they ease into their own average colour. No disc, no rim. */
+  let capAvg = sea;
+  try {
+    // The typical colour of the map's edge (its median, so ice floes do not lighten it).
+    const c1 = document.createElement('canvas'); c1.width = 256; c1.height = 2;
+    const x1 = c1.getContext('2d', { willReadFrequently: true });
+    x1.imageSmoothingEnabled = false;
+    x1.drawImage(mos, sx, top + 2, sw, 1, 0, 0, 256, 1);
+    x1.drawImage(mos, sx, Math.max(top, bottom - 2), sw, 1, 0, 1, 256, 1);
+    const d = x1.getImageData(0, 0, 256, 2).data;
+    const med = (o) => {
+      const px = [];
+      for (let i = o; i < o + 1024; i += 4) if (d[i + 3] > 200) px.push([d[i], d[i + 1], d[i + 2]]);
+      if (!px.length) return sea;
+      px.sort((p, q) => (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) - (q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11));
+      return px[Math.floor(px.length / 2)];
+    };
+    capAvg = [med(0), med(1024)];
+  } catch (_e){ capAvg = [sea, sea]; }
   ectx.fillStyle = `rgb(${sea.join(',')})`;
   ectx.fillRect(0, 0, W, H);
+  /* Each row is first squeezed to the width it really has on the ball (it
+     shrinks toward the pole), so detail cannot pinch into a starburst. */
+  const edgeN = globeLonLat(0, z0 + top * bpp)[1], edgeS = -globeLonLat(0, z0 + bottom * bpp)[1];
+  const row = document.createElement('canvas'); row.width = W; row.height = 1;
+  const rctx = row.getContext('2d');
+  for (let j = 0; j < H; j++){
+    const lat = 90 - (j + 0.5) / H * 180;
+    const sy = (irlToMc(0, lat)[1] - z0) / bpp;
+    if (sy >= top + 0.5 && sy <= bottom - 0.5) continue;
+    const north = sy < top + 0.5;
+    const my = north ? Math.min(bottom - 1, 2 * top - sy) : Math.max(top + 1, 2 * bottom - sy);
+    const nw = Math.max(4, Math.round(W * Math.cos(lat * GLOBE_D2R)));
+    rctx.clearRect(0, 0, W, 1);
+    rctx.drawImage(mos, sx, my, sw, 1, 0, 0, nw, 1);
+    ectx.globalAlpha = 1;
+    ectx.drawImage(row, 0, 0, nw, 1, 0, j, W, 1);
+    // and toward the pole, more and more of the cap's own average colour
+    const edge = north ? edgeN : edgeS;
+    const t = Math.max(0, Math.min(1, (Math.abs(lat) - edge) / Math.max(1, 86.5 - edge)));   // all one colour over the ball's last ring
+    ectx.globalAlpha = Math.pow(t, 0.8);
+    ectx.fillStyle = `rgb(${capAvg[north ? 0 : 1].join(',')})`;
+    ectx.fillRect(0, j, W, 1);
+  }
+  ectx.globalAlpha = 1;
   const fadeRows = Math.max(2, Math.round(H / 180 * 0.8));
   for (let j = 0; j < H; j++){
     const lat = 90 - (j + 0.5) / H * 180;
@@ -7095,7 +7140,7 @@ async function globeBuildMoonTexture(){
   const eq = document.createElement('canvas');
   eq.width = W; eq.height = H;
   const ectx = eq.getContext('2d');
-  ectx.fillStyle = '#2a2a2e'; ectx.fillRect(0, 0, W, H);
+  ectx.fillStyle = '#58585a'; ectx.fillRect(0, 0, W, H);
   /* Built from the folder whose detail matches the skin's own (about one
      picture pixel to one skin pixel), not the coarsest: the moon is small,
      and its coarsest pictures spread over a whole skin came out blurred. */
@@ -7113,7 +7158,11 @@ async function globeBuildMoonTexture(){
     while (jobs.length){
       const [tx, tz] = jobs.shift();
       const img = await globeLoadImage(`${MOON_TILE_BASE}/${folder}/${tx}_${tz}.png`);
-      if (img){ ectx.drawImage(img, (tx * S - b.x0) * sx, (tz * S - b.z0) * sy, S * sx + 0.5, S * sy + 0.5); got++; }
+      if (img){
+        const X0 = Math.floor((tx * S - b.x0) * sx), Y0 = Math.floor((tz * S - b.z0) * sy);
+        const X1 = Math.ceil(((tx + 1) * S - b.x0) * sx), Y1 = Math.ceil(((tz + 1) * S - b.z0) * sy);
+        ectx.drawImage(img, X0, Y0, X1 - X0 + 1, Y1 - Y0 + 1); got++;
+      }
       globeStatus(`Wrapping the moon… ${Math.round(++done / total * 100)}%`);
     }
   };
@@ -7193,30 +7242,33 @@ function globeSwitchWorld(){
 
 
 /* --- the sky -------------------------------------------------------------
-   Space behind the ball: a Milky Way and a scatter of stars, made here on
-   the graphics card once (no pictures to download), and the Moon hanging
-   off to one side. On the Moon's globe that far body is the Earth instead,
-   and clicking it takes you there. The sky turns a little as the ball does,
-   much less than the ground, so it reads as far away. The atmosphere's halo
-   is drawn here too, so it sits between the stars and the ball. If any of
-   this cannot be made, the plain dark background and the old halo stay. */
-const GLOBE_SKY_DRIFT = 0.3;                  // how far the sky turns for each degree the ball does
-const GLOBE_SKY_TAN = Math.tan(35 * Math.PI / 180);   // the sky's field: wider than the ball's, so it is not magnified
-const GLOBE_SKY_BODY = { moon: 2.3, earth: 3.1 };      // apparent radius, degrees
-function globeSkyBasis(lat, lon){
-  const cy = Math.cos(-lon * GLOBE_D2R), sy = Math.sin(-lon * GLOBE_D2R);
-  const cx = Math.cos(lat * GLOBE_D2R), sx = Math.sin(lat * GLOBE_D2R);
-  return [cy, 0, sy,  sx * sy, cx, -sx * cy,  -cx * sy, sx, cx * cy];
-}
+   Space round the ball: a Milky Way and stars, made once on the graphics
+   card (nothing to download), and the Moon hanging off to one side. On the
+   Moon's globe that far body is the Earth. The sky is seen through the same
+   camera as the ball, so when the ball is turned, the camera is really
+   flying round it: stars and Moon move with it, as they would. It is drawn
+   after the ball and only where the ball is not, so it costs little while
+   the ball fills most of the window. The atmosphere's halo is drawn here
+   too. If any of it cannot be made, the plain dark background and the old
+   halo stay. */
+const GLOBE_SKY_BODY = { moon: 1.0, earth: 1.5 };      // apparent radius, degrees
+const GLOBE_SKY_SPOT = [0.36, 0.17, -1];               // where the far body sits in the opening view
 function globeSkyT(M, v){     // M transposed times v: from the view back into the sky
   return [M[0] * v[0] + M[3] * v[1] + M[6] * v[2], M[1] * v[0] + M[4] * v[1] + M[7] * v[2], M[2] * v[0] + M[5] * v[1] + M[8] * v[2]];
 }
 function globeNorm(v){ const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
 function globeCross(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 function globeDot(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function globeMatrixAt(lat, lon){
+  const s = { lat: globe.lat, lon: globe.lon };
+  globe.lat = lat; globe.lon = lon;
+  const M = globeMatrix();
+  globe.lat = s.lat; globe.lon = s.lon;
+  return M;
+}
 
-function globeSkyBuild(gl){
-  const t0 = performance.now();
+/* Shaders, the same way for both canvases. */
+function globeSkyGl(gl){
   const sh = (type, src) => {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
@@ -7234,17 +7286,51 @@ function globeSkyBuild(gl){
     names.forEach(n => { o[n] = n[0] === 'a' ? gl.getAttribLocation(p, n) : gl.getUniformLocation(p, n); });
     return o;
   };
-  /* Where things sit, worked out from how they should look from the
-     opening view (Ethiopia, from far out): the band climbing from the lower
-     right to the top just left of the middle, its bright heart low on the
-     right, and the Moon up and to the right of the ball. */
-  const R0 = globeSkyBasis(9 * GLOBE_SKY_DRIFT, 40 * GLOBE_SKY_DRIFT);
+  const quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const fb = gl.createFramebuffer();
+  /* Paints a picture once, into a texture or one face of a cube. */
+  const paint = (p, target, tex, W, H, set) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, target, tex, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE){ gl.bindFramebuffer(gl.FRAMEBUFFER, null); throw new Error('no frame buffer'); }
+    gl.viewport(0, 0, W, H);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.useProgram(p);
+    gl.uniform2f(gl.getUniformLocation(p, 'uSize'), W, H);
+    set(p);
+    const a = gl.getAttribLocation(p, 'aQ');
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.disableVertexAttribArray(a);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  return { sh, program, locs, quad, paint, fb };
+}
+
+/* Two layers. The soft sky (Milky Way, the ball's halo, the jump's glow)
+   goes on its own small canvas behind the ball, at half the window's size
+   in CSS pixels: a quarter of the pixels (a sixteenth on a sharp screen),
+   stretched by the browser for free. The sharp things (stars, the far
+   body, the jump's streaks) go on the ball's own canvas, after the ball and
+   only where it is not. */
+function globeSkyBuild(gl){
+  const t0 = performance.now();
+  /* The band climbs from the lower right of the opening view (Ethiopia)
+     to the top, just left of the middle, its bright heart low on the right. */
+  const R0 = globeMatrixAt(9, 40);
   const toSky = (v) => globeNorm(globeSkyT(R0, globeNorm(v)));
-  const P0 = [0.22, 0, -1], D = [-0.36, 1, 0];
+  const P0 = [0.1, 0, -1], D = [-0.2, 1, 0];
   const N = toSky(globeCross(P0, D));
-  let C = toSky([0.62, -0.95, -1]);
+  let C = toSky([0.3, -0.45, -1]);
   C = globeNorm(C.map((c, i) => c - globeDot(C, N) * N[i]));
-  const body = toSky([0.9, 0.42, -1]);
+  /* The far body: up and to the right of the ball as each world opens
+     (Earth at 9°N 40°E, the Moon at its middle). */
+  const bodyEarth = globeNorm(globeSkyT(R0, globeNorm(GLOBE_SKY_SPOT)));
+  const bodyMoon = globeNorm(globeSkyT(globeMatrixAt(0, 0), globeNorm(GLOBE_SKY_SPOT)));
 
   const NOISE = `
     float h13(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -7254,69 +7340,34 @@ function globeSkyBuild(gl){
       return mix(mix(mix(h13(i), h13(i + vec3(1,0,0)), f.x), mix(h13(i + vec3(0,1,0)), h13(i + vec3(1,1,0)), f.x), f.y),
                  mix(mix(h13(i + vec3(0,0,1)), h13(i + vec3(1,0,1)), f.x), mix(h13(i + vec3(0,1,1)), h13(i + vec3(1,1,1)), f.x), f.y), f.z);
     }
-    float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
-    vec3 dirOf(vec2 uv){
-      float lon = (uv.x - 0.5) * 6.2831853, lat = 1.5707963 - uv.y * 3.1415927;
-      return vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));
-    }`;
+    float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }`;
   const QUAD_VS = `attribute vec2 aQ; void main(){ gl_Position = vec4(aQ, 0.0, 1.0); }`;
-  const quad = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 
-  /* Paints a picture once into a texture, through a frame buffer. */
-  const bake = (fs, W, H, uniforms, mip) => {
-    const p = program(QUAD_VS, `precision highp float; uniform vec2 uSize; ${NOISE} ${fs}`);
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const fb = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-    if (ok){
-      gl.viewport(0, 0, W, H);
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      gl.useProgram(p);
-      gl.uniform2f(gl.getUniformLocation(p, 'uSize'), W, H);
-      Object.entries(uniforms || {}).forEach(([k, v]) => gl.uniform3f(gl.getUniformLocation(p, k), v[0], v[1], v[2]));
-      const a = gl.getAttribLocation(p, 'aQ');
-      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-      gl.enableVertexAttribArray(a);
-      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      gl.disableVertexAttribArray(a);
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.deleteFramebuffer(fb);
-    gl.deleteProgram(p);
-    if (!ok){ gl.deleteTexture(tex); throw new Error('no frame buffer'); }
-    if (mip){
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    }
-    return tex;
-  };
-
-  const small = IS_SMALL_SCREEN;
-  /* The Milky Way: a soft band with a brighter, warmer heart, broken up into
-     clouds and crossed by dark dust lanes, over a deep blue-black. */
-  const skyTex = bake(`
-    uniform vec3 uN, uC;
+  /* --- the soft layer, on its own canvas --- */
+  const cv = document.createElement('canvas');
+  cv.className = 'globe-sky';
+  cv.setAttribute('aria-hidden', 'true');
+  globe.el.insertBefore(cv, globe.el.firstChild);
+  const g2 = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: true });
+  if (!g2){ cv.remove(); throw new Error('no second canvas'); }
+  const A = globeSkyGl(g2);
+  /* The Milky Way, in a cube (looked up by direction, no trigonometry per
+     pixel): a soft band with a warmer heart, broken into clouds and crossed
+     by dust lanes, over a deep blue-black. */
+  const FACE = IS_SMALL_SCREEN ? 512 : 768;
+  const milky = A.program(QUAD_VS, `precision highp float; uniform vec2 uSize; uniform float uFace; uniform vec3 uN, uC; ${NOISE}
     void main(){
-      vec3 d = dirOf(gl_FragCoord.xy / uSize);
+      vec2 st = gl_FragCoord.xy / uSize * 2.0 - 1.0;
+      float s = st.x, t = st.y;
+      vec3 d = uFace < 0.5 ? vec3(1.0, -t, -s) : uFace < 1.5 ? vec3(-1.0, -t, s) : uFace < 2.5 ? vec3(s, 1.0, t)
+             : uFace < 3.5 ? vec3(s, -1.0, -t) : uFace < 4.5 ? vec3(s, -t, 1.0) : vec3(-s, -t, -1.0);
+      d = normalize(d);
       float b = dot(d, uN);
       vec3 inPlane = normalize(d - b * uN + 1e-5);
       float l = acos(clamp(dot(inPlane, uC), -1.0, 1.0));
       float clouds = fbm(d * 5.0);
       float fine = fbm(d * 24.0 + 4.0);
-      float wob = (fbm(d * 2.1 + 9.0) - 0.5) * 0.1;
-      float bb = b + wob;
+      float bb = b + (fbm(d * 2.1 + 9.0) - 0.5) * 0.1;
       float broad = exp(-bb * bb / (2.0 * 0.22 * 0.22));
       float core = exp(-bb * bb / (2.0 * 0.075 * 0.075));
       float heart = exp(-l * l / (2.0 * 0.38 * 0.38)) * exp(-bb * bb / (2.0 * 0.1 * 0.1));
@@ -7327,11 +7378,51 @@ function globeSkyBuild(gl){
       vec3 band = mix(vec3(0.42, 0.46, 0.78), vec3(0.88, 0.76, 0.6), clamp(heart * 1.2, 0.0, 1.0));
       vec3 base = vec3(0.012, 0.016, 0.034) + vec3(0.016, 0.010, 0.030) * smoothstep(0.35, 0.8, fbm(d * 1.3 + 40.0));
       gl_FragColor = vec4(base + band * I * 0.4, 1.0);
-    }`, small ? 1024 : 2048, small ? 512 : 1024, { uN: N, uC: C }, false);
+    }`);
+  const cube = g2.createTexture();
+  g2.bindTexture(g2.TEXTURE_CUBE_MAP, cube);
+  for (let f = 0; f < 6; f++) g2.texImage2D(g2.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, g2.RGBA, FACE, FACE, 0, g2.RGBA, g2.UNSIGNED_BYTE, null);
+  g2.texParameteri(g2.TEXTURE_CUBE_MAP, g2.TEXTURE_MIN_FILTER, g2.LINEAR);
+  g2.texParameteri(g2.TEXTURE_CUBE_MAP, g2.TEXTURE_MAG_FILTER, g2.LINEAR);
+  g2.texParameteri(g2.TEXTURE_CUBE_MAP, g2.TEXTURE_WRAP_S, g2.CLAMP_TO_EDGE);
+  g2.texParameteri(g2.TEXTURE_CUBE_MAP, g2.TEXTURE_WRAP_T, g2.CLAMP_TO_EDGE);
+  for (let f = 0; f < 6; f++){
+    A.paint(milky, g2.TEXTURE_CUBE_MAP_POSITIVE_X + f, cube, FACE, FACE, (p) => {
+      g2.uniform1f(g2.getUniformLocation(p, 'uFace'), f);
+      g2.uniform3fv(g2.getUniformLocation(p, 'uN'), N);
+      g2.uniform3fv(g2.getUniformLocation(p, 'uC'), C);
+    });
+  }
+  g2.deleteProgram(milky);
+  const low = A.program(QUAD_VS, `
+    precision highp float;
+    uniform samplerCube uSky; uniform mat3 uRot;
+    uniform vec2 uC, uFocus; uniform float uHalf, uTan, uLow, uR;
+    uniform vec4 uG0, uG1, uG2; uniform float uWarp, uFlash;
+    float h12(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    void main(){
+      vec2 p = gl_FragCoord.xy * uLow;
+      vec3 ray = vec3((p - uC) / uHalf * uTan, -1.0);
+      vec3 col = textureCube(uSky, ray * uRot).rgb;
+      if (uR > 0.0){
+        float t = length(p - uC) / (1.25 * uR);
+        vec4 g = t <= 0.79 ? uG0 : t < 0.84 ? mix(uG0, uG1, (t - 0.79) / 0.05) : t < 0.92 ? mix(uG1, uG2, (t - 0.84) / 0.08) : mix(uG2, vec4(uG2.rgb, 0.0), clamp((t - 0.92) / 0.08, 0.0, 1.0));
+        col = mix(col, g.rgb, g.a);
+      }
+      if (uWarp > 0.0 || uFlash > 0.0){
+        vec2 w = (p - uFocus) / uHalf;
+        float r2 = dot(w, w);
+        col = col * (1.0 - 0.35 * uWarp) + vec3(0.16, 0.24, 0.48) * uWarp * (0.14 * exp(-r2 * 1.5) + 0.04 * r2);
+        col += vec3(0.7, 0.82, 1.0) * uFlash * (0.28 * exp(-r2 * 3.0) + 0.05);
+      }
+      col += (h12(gl_FragCoord.xy) - 0.5) / 255.0;
+      gl_FragColor = vec4(col, 1.0);
+    }`);
 
-  /* The Moon's face: grey highlands, darker smooth seas, and craters of two
-     sizes with a dark floor and a bright rim. */
-  const moonTex = bake(`
+  /* --- the sharp layer, on the ball's canvas --- */
+  const B = globeSkyGl(gl);
+  const program = B.program;
+  const moonP = B.program(QUAD_VS, `precision highp float; uniform vec2 uSize; ${NOISE}
     float craters(vec3 p){
       vec3 i = floor(p); float s = 0.0;
       for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++){
@@ -7339,22 +7430,34 @@ function globeSkyBuild(gl){
         vec3 h = h33(c);
         float r = 0.18 + 0.32 * h.x * h.x;
         float f = length(p - c - h) / r;
-        if (f < 1.25) s += -0.20 * (1.0 - smoothstep(0.0, 0.9, f)) + 0.16 * exp(-pow((f - 0.95) / 0.12, 2.0));
+        if (f < 1.25) s += -0.16 * (1.0 - smoothstep(0.0, 0.9, f)) + 0.1 * exp(-pow((f - 0.95) / 0.12, 2.0));
       }
       return s;
     }
     void main(){
-      vec3 d = dirOf(gl_FragCoord.xy / uSize);
-      float m = fbm(d * 1.4 + 3.0);
-      float sea = smoothstep(0.50, 0.60, m);
-      float a = mix(0.80, 0.50, sea) + (fbm(d * 12.0) - 0.5) * 0.10;
-      a += craters(d * 7.0) * mix(1.0, 0.5, sea) + craters(d * 17.0 + 5.0) * 0.6;
-      gl_FragColor = vec4(vec3(0.80, 0.78, 0.74) * clamp(a, 0.08, 1.0), 1.0);
-    }`, 512, 256, {}, true);
+      vec2 uv = gl_FragCoord.xy / uSize;
+      float lon = (uv.x - 0.5) * 6.2831853, lat = 1.5707963 - uv.y * 3.1415927;
+      vec3 d = vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));
+      float sea = smoothstep(0.50, 0.60, fbm(d * 1.4 + 3.0));
+      float a = mix(0.80, 0.55, sea) + (fbm(d * 12.0) - 0.5) * 0.08;
+      a += craters(d * 7.0) * mix(1.0, 0.5, sea) + craters(d * 17.0 + 5.0) * 0.5;
+      gl_FragColor = vec4(vec3(0.80, 0.78, 0.74) * clamp(a, 0.1, 1.0), 1.0);
+    }`);
+  const moonTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, moonTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  B.paint(moonP, gl.TEXTURE_2D, moonTex, 512, 256, () => {});
+  gl.bindTexture(gl.TEXTURE_2D, moonTex);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.deleteProgram(moonP);
 
-  /* Stars: mostly faint, a few bright, a little blue or gold, and thicker
-     along the band, as they are. A fixed seed, so the sky is the same on
-     every visit. */
+  /* Stars: mostly faint, a few bright, some blue or gold, thicker along the
+     band. A fixed seed, so the sky is the same on every visit. */
   let seed = 0x5eed1234;
   const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
@@ -7364,11 +7467,11 @@ function globeSkyBuild(gl){
   const add = (d, faint) => {
     const m = Math.pow(rnd(), faint ? 9 : 5.5);
     const tint = tints[Math.min(tints.length - 1, Math.floor(rnd() * tints.length))];
-    const bright = faint ? 0.18 + 0.5 * m : 0.3 + 0.95 * m;
-    const size = faint ? 1.1 + 1.2 * m : 1.2 + 2.6 * m;
-    stars.push(d[0], d[1], d[2], bright, size, tint[0], tint[1], tint[2]);
+    stars.push(d[0], d[1], d[2], faint ? 0.18 + 0.5 * m : 0.3 + 0.95 * m, faint ? 1.1 + 1.2 * m : 1.2 + 2.4 * m, tint[0], tint[1], tint[2]);
   };
-  const nBg = small ? 1400 : 2800, nBand = small ? 1000 : 2200;
+  /* The camera's view is narrow (30°), so the sky needs more stars than a
+     wide one to look as full. */
+  const nBg = IS_SMALL_SCREEN ? 4000 : 8000, nBand = IS_SMALL_SCREEN ? 2500 : 5000;
   for (let i = 0; i < nBg; i++){
     const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z);
     add([r * Math.cos(a), z, r * Math.sin(a)], false);
@@ -7380,82 +7483,63 @@ function globeSkyBuild(gl){
   const starBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, starBuf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(stars), gl.STATIC_DRAW);
-  /* The same stars as two-ended lines, for the jump between worlds: each
-     drawn from where it is back toward the middle of the screen. */
-  const lines = new Float32Array(nBg * 18);
-  for (let i = 0, o = 0; i < nBg * 8; i += 8){
+  /* The same stars as lines, for the jump between worlds. */
+  const nLines = nBg;
+  const lines = new Float32Array(nLines * 18);
+  for (let i = 0, o = 0; i < nLines * 8; i += 8){
     for (let e = 0; e < 2; e++){ for (let k = 0; k < 8; k++) lines[o++] = stars[i + k]; lines[o++] = e; }
   }
   const lineBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
   gl.bufferData(gl.ARRAY_BUFFER, lines, gl.STATIC_DRAW);
 
-  const bg = program(QUAD_VS, `
+  /* The far body, on a small square round it (drawn at depth 1, after the
+     ball, so the ball hides it). The canvas keeps plain colour and alpha. */
+  const bodyP = program(`
+    attribute vec2 aQ; uniform vec2 uBodyPx, uWH; uniform float uBodyRp, uReach;
+    void main(){ gl_Position = vec4((uBodyPx + aQ * uBodyRp * uReach) / uWH * 2.0 - 1.0, 1.0, 1.0); }`, `
     precision highp float;
-    uniform sampler2D uSky, uBodyTex; uniform mat3 uRot;
-    uniform vec2 uC; uniform float uHalf, uTan, uDpr, uR;
+    uniform sampler2D uBodyTex; uniform float uDpr;
     uniform vec3 uBody, uT1, uT2, uSun, uSR, uSU, uSF; uniform vec2 uBodyPx; uniform float uBodyRp, uKind, uBodyLon;
-    uniform vec4 uG0, uG1, uG2; uniform float uWarp;
-    float h12(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     void main(){
       vec2 p = gl_FragCoord.xy / uDpr;
-      vec3 ray = normalize(vec3((p - uC) / uHalf * uTan, -1.0));
-      vec3 d = ray * uRot;
-      vec3 col = texture2D(uSky, vec2(atan(d.x, d.z) / 6.2831853 + 0.5, acos(clamp(d.y, -1.0, 1.0)) / 3.1415927)).rgb;
-      if (uKind > 0.5){
-        {
-          vec2 of = (p - uBodyPx) / uBodyRp;
-          float ox = of.x, oy = of.y, o = length(of);
-          float rp = uBodyRp;
-          vec3 halo = uKind > 1.5 ? vec3(0.35, 0.55, 1.0) : vec3(0.85, 0.84, 0.8);
-          col += halo * (uKind > 1.5 ? 0.16 : 0.07) * exp(-max(o - 1.0, 0.0) * (uKind > 1.5 ? 5.0 : 2.5)) * step(1.0, o);
-          if (o < 1.0 + 1.5 / rp){
-            float oc = min(o, 1.0);
-            vec3 nl = vec3(ox, oy, 0.0) / max(o, 1e-5) * oc; nl.z = sqrt(max(0.0, 1.0 - oc * oc));
-            vec3 nw = uSR * nl.x + uSU * nl.y + uSF * nl.z;
-            vec3 bl = vec3(dot(nw, uT1), dot(nw, uT2), -dot(nw, uBody));
-            float lon = atan(bl.x, bl.z) + uBodyLon, lat = asin(clamp(bl.y, -1.0, 1.0));
-            vec3 alb = texture2D(uBodyTex, vec2(fract(lon / 6.2831853 + 0.5), 0.5 - lat / 3.1415927)).rgb;
-            if (uKind > 2.5) alb = vec3(0.1, 0.2, 0.42);
-            float diff = max(dot(nw, uSun), 0.0);
-            vec3 lit = alb * (diff * 1.1 + 0.03);
-            if (uKind > 1.5){
-              float rim = pow(1.0 - nl.z, 2.4);
-              lit = mix(lit, vec3(0.42, 0.62, 1.0) * (0.25 + diff), rim * 0.7);
-            }
-            col = mix(col, lit, clamp((1.0 - o) * rp + 0.5, 0.0, 1.0));
-          }
-        }
+      vec2 of = (p - uBodyPx) / uBodyRp;
+      float o = length(of);
+      vec4 out4 = vec4(0.0);
+      if (uKind > 1.5 && o >= 1.0) out4 = vec4(0.35, 0.55, 1.0, 0.16 * exp(-(o - 1.0) * 6.0));
+      if (o < 1.0 + 1.5 / uBodyRp){
+        float oc = min(o, 1.0);
+        vec3 nl = vec3(of / max(o, 1e-5) * oc, sqrt(max(0.0, 1.0 - oc * oc)));
+        vec3 nw = uSR * nl.x + uSU * nl.y + uSF * nl.z;
+        vec3 bl = vec3(dot(nw, uT1), dot(nw, uT2), -dot(nw, uBody));
+        float lon = atan(bl.x, bl.z) + uBodyLon, lat = asin(clamp(bl.y, -1.0, 1.0));
+        vec3 alb = uKind > 2.5 ? vec3(0.1, 0.2, 0.42) : texture2D(uBodyTex, vec2(fract(lon / 6.2831853 + 0.5), 0.5 - lat / 3.1415927)).rgb;
+        float diff = max(dot(nw, uSun), 0.0);
+        // Lit the way the ball is: soft light, a gentle night side.
+        vec3 lit = alb * (0.30 + 0.85 * diff);
+        if (uKind > 1.5) lit = mix(lit, vec3(0.42, 0.62, 1.0) * (0.35 + 0.7 * diff), pow(1.0 - nl.z, 2.4) * 0.6);
+        float a = clamp((1.0 - o) * uBodyRp + 0.5, 0.0, 1.0);
+        out4 = vec4(mix(out4.rgb, lit, a), max(out4.a, a));
       }
-      if (uR > 0.0){
-        float t = length(p - uC) / (1.25 * uR);
-        vec4 g = t <= 0.79 ? uG0 : t < 0.84 ? mix(uG0, uG1, (t - 0.79) / 0.05) : t < 0.92 ? mix(uG1, uG2, (t - 0.84) / 0.08) : mix(uG2, vec4(uG2.rgb, 0.0), clamp((t - 0.92) / 0.08, 0.0, 1.0));
-        col = mix(col, g.rgb, g.a);
-      }
-      if (uWarp > 0.0){
-        vec2 w = (p - uC) / uHalf;
-        col = col * (1.0 - 0.35 * uWarp) + vec3(0.16, 0.24, 0.48) * uWarp * (0.12 * exp(-dot(w, w) * 1.2) + 0.05 * dot(w, w));
-      }
-      col += (h12(gl_FragCoord.xy) - 0.5) / 255.0;
-      gl_FragColor = vec4(col, 1.0);
+      gl_FragColor = out4;
     }`);
   const st = program(`
     attribute vec3 aDir; attribute vec2 aBS; attribute vec3 aCol; attribute float aEnd;
-    uniform mat3 uRot; uniform vec2 uC, uWH; uniform float uHalf, uTan, uDpr; uniform vec2 uBodyPx; uniform float uBodyRp;
+    uniform mat3 uRot; uniform vec2 uC, uWH, uFocus; uniform float uHalf, uTan, uDpr; uniform vec2 uBodyPx; uniform float uBodyRp;
     uniform float uWarp, uLines;
     varying vec3 vCol; varying float vL;
     void main(){
       vL = uLines;
       vec3 v = uRot * aDir;
-      vec2 off = v.xy / max(-v.z, 1e-4) / uTan * uHalf;
-      if (uLines > 0.5) off *= aEnd > 0.5 ? 1.0 + 0.2 * uWarp : 1.0 - 0.7 * uWarp;
-      vec2 p = uC + off;
-      gl_Position = vec4(p / uWH * 2.0 - 1.0, 0.0, 1.0);
+      vec2 p = uC + v.xy / max(-v.z, 1e-4) / uTan * uHalf;
+      vec2 off = p - uFocus;
+      if (uLines > 0.5) p = uFocus + off * (aEnd > 0.5 ? 1.0 + 0.2 * uWarp : 1.0 - 0.7 * uWarp);
+      gl_Position = vec4(p / uWH * 2.0 - 1.0, 1.0, 1.0);
       if (v.z > -0.05 || length(p - uBodyPx) < uBodyRp * 1.2) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       float px = aBS.y * uDpr;
       gl_PointSize = max(1.6, px);
       vCol = aCol * aBS.x * min(1.0, px / 1.6);
-      if (uLines > 0.5) vCol = aCol * (0.15 + aBS.x) * uWarp * 0.75 * aEnd * smoothstep(0.1, 0.7, length(off) / uHalf);
+      if (uLines > 0.5) vCol = aCol * (0.15 + aBS.x) * uWarp * 0.75 * aEnd * smoothstep(0.05, 0.6, length(off) / uHalf);
       else vCol *= 1.0 - uWarp;
     }`, `
     precision mediump float;
@@ -7463,92 +7547,125 @@ function globeSkyBuild(gl){
     void main(){
       vec2 q = gl_PointCoord - 0.5;
       float a = vL > 0.5 ? 1.0 : exp(-dot(q, q) * 16.0);
-      gl_FragColor = vec4(vCol * a, 1.0);
+      // Plain colour and alpha (the canvas is not premultiplied): shown as vCol * a over the sky.
+      vec3 c = vCol * a;
+      float m = max(max(c.r, c.g), c.b);
+      gl_FragColor = vec4(c / max(m, 1e-4), m);
     }`);
   globe.sky = {
-    ok: true, quad, skyTex, moonTex, starBuf, lineBuf, starCount: stars.length / 8, body,
-    bg, bgL: locs(bg, ['aQ', 'uSky', 'uBodyTex', 'uRot', 'uC', 'uHalf', 'uTan', 'uDpr', 'uR', 'uBody', 'uT1', 'uT2', 'uSun', 'uSR', 'uSU', 'uSF', 'uBodyPx', 'uBodyRp', 'uKind', 'uBodyLon', 'uG0', 'uG1', 'uG2', 'uWarp']),
-    st, stL: locs(st, ['aDir', 'aBS', 'aCol', 'aEnd', 'uWarp', 'uLines', 'uRot', 'uC', 'uWH', 'uHalf', 'uTan', 'uDpr', 'uBodyPx', 'uBodyRp']),
-    lineCount: nBg, lon: null, acc: 0, ms: 0,
+    ok: true, quad: B.quad, moonTex, starBuf, lineBuf, starCount: stars.length / 8, lineCount: nLines,
+    bodyEarth, bodyMoon,
+    cv, g2, low, lowL: A.locs(low, ['aQ', 'uSky', 'uRot', 'uC', 'uFocus', 'uHalf', 'uTan', 'uLow', 'uR', 'uG0', 'uG1', 'uG2', 'uWarp', 'uFlash']), lowQuad: A.quad, cube,
+    bodyP, bodyL: B.locs(bodyP, ['aQ', 'uWH', 'uReach', 'uBodyTex', 'uDpr', 'uBody', 'uT1', 'uT2', 'uSun', 'uSR', 'uSU', 'uSF', 'uBodyPx', 'uBodyRp', 'uKind', 'uBodyLon']),
+    st, stL: B.locs(st, ['aDir', 'aBS', 'aCol', 'aEnd', 'uWarp', 'uLines', 'uRot', 'uC', 'uWH', 'uFocus', 'uHalf', 'uTan', 'uDpr', 'uBodyPx', 'uBodyRp']),
+    ms: 0,
   };
   globe.sky.ms = Math.round(performance.now() - t0);
 }
-
-/* The sky's turn, following the ball's but slower. Longitude is unwrapped,
-   so crossing the date line does not make the sky jump. */
-function globeSkyMatrix(){
-  const s = globe.sky;
-  if (s.lon === null){ s.lon = globe.lon; s.acc = globe.lon; }
-  s.acc += ((globe.lon - s.lon + 540) % 360) - 180;
-  s.lon = globe.lon;
-  return globeSkyBasis(globe.lat * GLOBE_SKY_DRIFT, s.acc * GLOBE_SKY_DRIFT);
-}
 /* What the far body is: the Moon from Earth, the Earth from the Moon. */
-function globeSkyBody(){
-  const onMoon = globeOnMoon();
-  const earth = globe.skins && globe.skins.earth && globe.skins.earth.state === 'ready' ? globe.skins.earth.tex : null;
-  return onMoon ? { kind: earth ? 2 : 3, tex: earth || globe.sky.moonTex, deg: GLOBE_SKY_BODY.earth, lon: 40 * GLOBE_D2R, go: 'earth' }
-                : { kind: 1, tex: globe.sky.moonTex, deg: GLOBE_SKY_BODY.moon, lon: 0, go: 'moon' };
-}
-function globeSkyFrame(r){
-  const s = globe.sky, R = globeSkyMatrix(), b = globeSkyBody();
-  const sinR = Math.sin(b.deg * GLOBE_D2R);
-  const up = [0, 1, 0];
-  let T2 = up.map((u, i) => u - globeDot(up, s.body) * s.body[i]);
-  T2 = globeNorm(T2);
-  const T1 = globeNorm(globeCross(s.body, T2));
-  const sun = globeNorm(globeSkyT(R, [-0.42, 0.5, 0.76]));
-  /* Where the body is on screen, and how big: drawn as a true circle there
-     (a circle on the sky would stretch toward the window's edges). */
-  const v = globeApply(R, s.body), half = globeHalf();
-  const show = v[2] < -0.05;
-  const bx = globe.w / 2 + (globe.offX || 0) + v[0] / -v[2] / GLOBE_SKY_TAN * half;
-  const byDown = globe.h / 2 + (globe.offY || 0) - v[1] / -v[2] / GLOBE_SKY_TAN * half;
-  const rp = sinR / GLOBE_SKY_TAN * half;
-  const SR = globeSkyT(R, [1, 0, 0]), SU = globeSkyT(R, [0, 1, 0]), SF = globeSkyT(R, [0, 0, 1]);
-  return { R, b, sinR, T1, T2, sun, r, show, bx, byDown, rp, SR, SU, SF };
-}
-/* Draws it; false when the ball fills the window and there is no sky. */
-function globeSkyDraw(gl, r){
+function globeSkyBody(world){
   const s = globe.sky;
-  if (!s || !s.ok) return false;
-  if (r >= Math.hypot(globe.w, globe.h) / 2 * 1.05) return false;
-  const F = globeSkyFrame(r);
+  const earth = globe.skins && globe.skins.earth && globe.skins.earth.state === 'ready' ? globe.skins.earth.tex
+    : (globe.texWorld === 'earth' && globe.texState === 'ready' ? globe.tex : null);
+  return world === 'moon'
+    ? { kind: earth ? 2 : 3, tex: earth || s.moonTex, deg: GLOBE_SKY_BODY.earth, lon: 40 * GLOBE_D2R, go: 'earth', dir: s.bodyMoon }
+    : { kind: 1, tex: s.moonTex, deg: GLOBE_SKY_BODY.moon, lon: 0, go: 'moon', dir: s.bodyEarth };
+}
+function globeSkyFrame(M, r){
+  const s = globe.sky, J = globe.jump;
+  const here = globeOnMoon() ? 'moon' : 'earth';
+  let b = globeSkyBody(here);
+  const f = 1 / Math.tan(GLOBE_FOV / 2), half = globeHalf();
+  const cx = globe.w / 2 + (globe.offX || 0) + (globe.skyOffX || 0), cyDown = globe.h / 2 + (globe.offY || 0) + (globe.skyOffY || 0);
+  const up = [0, 1, 0];
+  const T2 = globeNorm(up.map((u, i) => u - globeDot(up, b.dir) * b.dir[i]));
+  const T1 = globeNorm(globeCross(b.dir, T2));
+  const sun = globeNorm(globeSkyT(M, [-0.42, 0.5, 0.76]));
+  const SR = globeSkyT(M, [1, 0, 0]), SU = globeSkyT(M, [0, 1, 0]), SF = globeSkyT(M, [0, 0, 1]);
+  /* Where the body is on screen, and how big: drawn as a true circle there. */
+  const v = globeApply(M, b.dir);
+  let show = v[2] < -0.05;
+  let bx = cx + v[0] / -v[2] * f * half, byDown = cyDown - v[1] / -v[2] * f * half;
+  let rp = Math.sin(b.deg * GLOBE_D2R) * f * half;
+  let focusX = cx, focusYDown = cyDown;
+  if (J){
+    if (!J.switched){
+      rp *= J.grow; focusX = bx; focusYDown = byDown;
+    } else {
+      // Under way: the world you are flying to, dead ahead.
+      b = J.dest; show = !J.landed; bx = globe.w / 2; byDown = globe.h / 2; rp = J.rp;
+      focusX = bx; focusYDown = byDown;
+    }
+  }
+  return { b, T1, T2, sun, SR, SU, SF, r, show, bx, byDown, rp, cx, cyDown, focusX, focusYDown, half, f };
+}
+/* Draws the sky; false when there is none to draw (the ball fills the
+   window, or a video is being made, which paints its own background). */
+function globeSkyHide(){
+  const s = globe.sky;
+  if (s && s.cv && s.cv.style.display !== 'none') s.cv.style.display = 'none';
+  return false;
+}
+function globeSkyDraw(gl, M, r){
+  const s = globe.sky;
+  if (!s || !s.ok || globe.recording) return globeSkyHide();
+  if (r >= Math.hypot(globe.w, globe.h) / 2 * 1.05 && !globe.jump) return globeSkyHide();
+  const F = globeSkyFrame(M, r), J = globe.jump;
   s.last = F;
-  const half = globeHalf(), cx = globe.w / 2 + (globe.offX || 0), cy = globe.h / 2 - (globe.offY || 0);
-  const Rm = new Float32Array([F.R[0], F.R[3], F.R[6], F.R[1], F.R[4], F.R[7], F.R[2], F.R[5], F.R[8]]);
-  gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND);
+  const H = globe.h;
+  const Rm = new Float32Array([M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]]);
 
-  const L = s.bgL;
-  gl.useProgram(s.bg);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.skyTex); gl.uniform1i(L.uSky, 0);
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, F.b.tex); gl.uniform1i(L.uBodyTex, 1);
-  gl.uniformMatrix3fv(L.uRot, false, Rm);
-  gl.uniform2f(L.uC, cx, cy); gl.uniform1f(L.uHalf, half); gl.uniform1f(L.uTan, GLOBE_SKY_TAN); gl.uniform1f(L.uDpr, globe.dpr);
-  const J = globe.jump, warp = J ? J.warp : 0;
-  gl.uniform1f(L.uR, J && J.hide ? 0 : r);
-  gl.uniform1f(L.uWarp, warp);
-  gl.uniform3fv(L.uBody, s.body); gl.uniform3fv(L.uT1, F.T1); gl.uniform3fv(L.uT2, F.T2); gl.uniform3fv(L.uSun, F.sun);
-  gl.uniform3fv(L.uSR, F.SR); gl.uniform3fv(L.uSU, F.SU); gl.uniform3fv(L.uSF, F.SF);
-  gl.uniform2f(L.uBodyPx, F.bx, globe.h - F.byDown); gl.uniform1f(L.uBodyRp, F.rp);
-  gl.uniform1f(L.uKind, J || !F.show ? 0 : F.b.kind); gl.uniform1f(L.uBodyLon, F.b.lon);
-  const moon = globeOnMoon();
-  const G = moon ? [[230, 228, 220, .16], [220, 218, 210, .07], [200, 200, 200, .02]] : [[110, 160, 255, .5], [90, 140, 255, .22], [60, 110, 230, .07]];
-  [L.uG0, L.uG1, L.uG2].forEach((u, i) => gl.uniform4f(u, G[i][0] / 255, G[i][1] / 255, G[i][2] / 255, G[i][3]));
-  gl.bindBuffer(gl.ARRAY_BUFFER, s.quad);
-  gl.enableVertexAttribArray(L.aQ);
-  gl.vertexAttribPointer(L.aQ, 2, gl.FLOAT, false, 0, 0);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  gl.disableVertexAttribArray(L.aQ);
+  /* 1. the soft layer */
+  const g2 = s.g2, cv = s.cv;
+  const lw = Math.max(1, Math.ceil(globe.w / 2)), lh = Math.max(1, Math.ceil(H / 2));
+  if (cv.width !== lw || cv.height !== lh){ cv.width = lw; cv.height = lh; }
+  if (cv.style.display === 'none') cv.style.display = '';
+  g2.viewport(0, 0, lw, lh);
+  const Lo = s.lowL;
+  g2.useProgram(s.low);
+  g2.activeTexture(g2.TEXTURE0); g2.bindTexture(g2.TEXTURE_CUBE_MAP, s.cube); g2.uniform1i(Lo.uSky, 0);
+  g2.uniformMatrix3fv(Lo.uRot, false, Rm);
+  g2.uniform2f(Lo.uC, F.cx, H - F.cyDown); g2.uniform2f(Lo.uFocus, F.focusX, H - F.focusYDown);
+  g2.uniform1f(Lo.uHalf, F.half); g2.uniform1f(Lo.uTan, 1 / F.f); g2.uniform1f(Lo.uLow, globe.w / lw);
+  g2.uniform1f(Lo.uR, J && J.hide ? 0 : r);
+  g2.uniform1f(Lo.uWarp, J ? J.warp : 0); g2.uniform1f(Lo.uFlash, J ? J.flash : 0);
+  /* The halo: blue air round the Earth; the Moon has none, only a faint
+     rim of light. */
+  const G = globeOnMoon() ? [[200, 200, 196, 0], [200, 200, 196, .05], [180, 180, 180, .012]] : [[110, 160, 255, .5], [90, 140, 255, .22], [60, 110, 230, .07]];
+  [Lo.uG0, Lo.uG1, Lo.uG2].forEach((u, i) => g2.uniform4f(u, G[i][0] / 255, G[i][1] / 255, G[i][2] / 255, G[i][3]));
+  g2.bindBuffer(g2.ARRAY_BUFFER, s.lowQuad);
+  g2.enableVertexAttribArray(Lo.aQ);
+  g2.vertexAttribPointer(Lo.aQ, 2, g2.FLOAT, false, 0, 0);
+  g2.drawArrays(g2.TRIANGLE_STRIP, 0, 4);
 
-  const S = s.stL;
+  /* 2. the sharp layer, where the ball is not */
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
+  const show = F.show && F.rp > 0.3;
+  if (show){
+    const L = s.bodyL;
+    gl.useProgram(s.bodyP);
+    gl.disable(gl.BLEND);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, F.b.tex); gl.uniform1i(L.uBodyTex, 0);
+    gl.uniform2f(L.uWH, globe.w, H); gl.uniform1f(L.uReach, F.b.kind > 1 ? 1.6 : 1.1); gl.uniform1f(L.uDpr, globe.dpr);
+    gl.uniform3fv(L.uBody, F.b.dir); gl.uniform3fv(L.uT1, F.T1); gl.uniform3fv(L.uT2, F.T2); gl.uniform3fv(L.uSun, F.sun);
+    gl.uniform3fv(L.uSR, F.SR); gl.uniform3fv(L.uSU, F.SU); gl.uniform3fv(L.uSF, F.SF);
+    gl.uniform2f(L.uBodyPx, F.bx, H - F.byDown); gl.uniform1f(L.uBodyRp, F.rp);
+    gl.uniform1f(L.uKind, F.b.kind); gl.uniform1f(L.uBodyLon, F.b.lon);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s.quad);
+    gl.enableVertexAttribArray(L.aQ);
+    gl.vertexAttribPointer(L.aQ, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.disableVertexAttribArray(L.aQ);
+  }
+
+  const S = s.stL, warp = J ? J.warp : 0;
   gl.useProgram(s.st);
   gl.enable(gl.BLEND);
-  gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  gl.blendFunc(gl.ONE, gl.ONE);
   gl.uniformMatrix3fv(S.uRot, false, Rm);
-  gl.uniform2f(S.uC, cx, cy); gl.uniform2f(S.uWH, globe.w, globe.h);
-  gl.uniform1f(S.uHalf, half); gl.uniform1f(S.uTan, GLOBE_SKY_TAN); gl.uniform1f(S.uDpr, globe.dpr);
-  gl.uniform2f(S.uBodyPx, F.bx, globe.h - F.byDown); gl.uniform1f(S.uBodyRp, J || !F.show ? 0 : F.rp);
+  gl.uniform2f(S.uC, F.cx, H - F.cyDown); gl.uniform2f(S.uWH, globe.w, H); gl.uniform2f(S.uFocus, F.focusX, H - F.focusYDown);
+  gl.uniform1f(S.uHalf, F.half); gl.uniform1f(S.uTan, 1 / F.f); gl.uniform1f(S.uDpr, globe.dpr);
+  gl.uniform2f(S.uBodyPx, F.bx, H - F.byDown); gl.uniform1f(S.uBodyRp, show ? F.rp : 0);
   gl.uniform1f(S.uWarp, warp);
   const pass = (buf, lines, stride, mode, count) => {
     gl.uniform1f(S.uLines, lines);
@@ -7567,81 +7684,104 @@ function globeSkyDraw(gl, r){
   if (warp < 0.98) pass(s.starBuf, 0, 32, gl.POINTS, s.starCount);
   if (warp > 0.02) pass(s.lineBuf, 1, 36, gl.LINES, s.lineCount * 2);
 
-  // Leave the state as the ball expects it.
+  // Leave the state as the rest of the frame expects it.
   gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  gl.depthMask(true);
+  gl.depthMask(true); gl.depthFunc(gl.LESS);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, null); gl.bindTexture(gl.TEXTURE_2D, null);
   return true;
 }
-/* Is the far body under this screen point (and not hidden by the ball)? */
+/* Is the far body under this screen point (and not behind the ball)? */
 function globeSkyBodyAt(px, py){
   const s = globe.sky, F = s && s.last;
-  if (!F || !s.drawn || !globe.on || globe.recording || globe.jump) return null;
+  if (!F || !s.drawn || !globe.on || globe.recording || globe.jump || !F.show) return null;
   if (globePick(px, py)) return null;
-  if (!F.show) return null;
-  return Math.hypot(px - F.bx, py - F.byDown) <= Math.max(F.rp * 1.15, 14) ? F.b.go : null;
+  return Math.hypot(px - F.bx, py - F.byDown) <= Math.max(F.rp * 1.25, 14) ? F.b.go : null;
 }
 
 /* --- the jump between worlds ----------------------------------------------
-   Clicking the far body flies there: the ball falls away behind you, the
-   stars stretch into lines, and the other world grows out of the dark. The
-   middle of the trip lasts as long as the other world's pictures take to
-   load (at most a few seconds), so you never arrive at a blank ball. With
-   reduced motion asked for in the system settings, the switch is instant. */
-const GLOBE_JUMP = { out: 0.95, cruiseMin: 0.45, cruiseMax: 6, arrive: 1.5, far: 90, to: 4.4 };
+   Clicking the far body flies you there. The camera turns until it is dead
+   ahead, the world you leave slides away to the side, the stars stretch
+   into lines streaming out from it, a flash, and the other world grows out
+   of the middle. The trip lasts as long as the other world's pictures take
+   to load (at most a few seconds more), so you never land on a blank ball.
+   With reduced motion asked for in the system settings, it switches at once. */
+const GLOBE_JUMP = { turn: 0.7, go: 0.85, cruiseMin: 0.25, cruiseMax: 6, arrive: 1.5, rp: 70, to: 4.4 };
 function globeJumpTo(world){
   if (globe.jump || mapWorld === world || !globe.on) return;
+  const s = globe.sky, F = s && s.last;
   const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (still || !globe.sky || !globe.sky.ok){ setMapWorld(world); return; }
+  if (still || !s || !s.ok || !F || !F.show){ setMapWorld(world); return; }
   if (world === 'moon') moonBox().catch(() => null);
   globeShowCard(null);
   globeShowTip(null);
   globe.vLat = globe.vLon = 0;
-  globe.jump = { world, t0: performance.now(), from: globe.dist, switched: false, cruise: 0, arrive: 0, warp: 0, hide: false };
-  if (globe.ovCanvas){ globe.ovCanvas.style.transition = 'opacity .3s'; globe.ovCanvas.style.opacity = '0'; globe.ovCanvas.style.pointerEvents = 'none'; }
+  const dest = globeSkyBody(world === 'moon' ? 'earth' : 'moon');
+  globe.jump = {
+    world, t0: performance.now(), from: globe.dist, rp0: F.rp,
+    aim: [globe.w / 2 - F.bx, globe.h / 2 - F.byDown],   // the turn that brings the body to the middle
+    switched: false, landed: false, cruise: 0, arrive: 0, warp: 0, flash: 0, grow: 1, hide: false, rp: GLOBE_JUMP.rp,
+    dest: { kind: dest.kind, tex: dest.tex, deg: dest.deg, lon: dest.lon, dir: dest.dir },
+  };
+  if (globe.ovCanvas){ globe.ovCanvas.style.transition = 'opacity .25s'; globe.ovCanvas.style.opacity = '0'; globe.ovCanvas.style.pointerEvents = 'none'; }
   globeRequestDraw();
 }
 function globeJumpEnd(){
   globe.jump = null;
+  globe.offX = globe.offY = 0; globe.skyOffX = globe.skyOffY = 0;
   if (globe.ovCanvas){ globe.ovCanvas.style.opacity = ''; globe.ovCanvas.style.pointerEvents = ''; }
   globeRequestDraw();
 }
-/* Distance between two zoom levels, eased on a log scale so the speed
-   feels even from close in to far out. */
-function globeJumpDist(a, b, t){ return 1 + (a - 1) * Math.pow((b - 1) / (a - 1), t); }
 function globeJumpStep(now){
   const j = globe.jump;
   if (!j) return;
+  if (globe.recording){ globeJumpEnd(); return; }
   const G = GLOBE_JUMP, t = (now - j.t0) / 1000;
   const ss = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const f = 1 / Math.tan(GLOBE_FOV / 2);
   if (!j.switched){
-    const e = Math.min(1, t / G.out);
-    globe.dist = globeJumpDist(j.from, G.far, e * e * e);
-    j.warp = ss(0.25, 1, e);
-    j.hide = e > 0.8;
-    if (e >= 1){
-      j.switched = true; j.cruise = now;
-      setMapWorld(j.world);
+    if (t < G.turn){
+      // Turn toward it: everything slides until the body is in the middle.
+      const e = ss(0, 1, t / G.turn);
+      globe.offX = j.aim[0] * e; globe.offY = j.aim[1] * e;
+      globe.skyOffX = globe.skyOffY = 0;
+      j.grow = 1 + 0.4 * e;
+      j.warp = 0.2 * ss(0.55, 1, t / G.turn);
+    } else {
+      // Go: the world you leave falls away to the side, the stars stream past.
+      const e = Math.min(1, (t - G.turn) / G.go), ein = e * e;
+      const push = 1 + 2.2 * ein;
+      globe.offX = j.aim[0] * push; globe.offY = j.aim[1] * push;
+      globe.skyOffX = j.aim[0] * (1 - push); globe.skyOffY = j.aim[1] * (1 - push);
+      j.grow = 1.4 * Math.pow(G.rp / (j.rp0 * 1.4), ein);
+      j.warp = 0.2 + 0.8 * ss(0, 0.8, e);
+      j.hide = e > 0.6;
+      if (e >= 1){
+        j.switched = true; j.cruise = now; j.flash = 1;
+        globe.offX = globe.offY = 0; globe.skyOffX = globe.skyOffY = 0;
+        setMapWorld(j.world);
+        if (j.world === 'earth'){ globe.lat = 9; globe.lon = 40; } else { globe.lat = 0; globe.lon = 0; }
+        globe.dist = Math.sqrt(1 + Math.pow(globeHalf() * f / G.rp, 2));
+      }
     }
   } else if (!j.arrive){
-    j.warp = 1; j.hide = true; globe.dist = G.far;
+    j.warp = 1; j.hide = true;
+    j.flash = Math.max(0, 1 - (now - j.cruise) / 350);
+    j.rp = G.rp * (1 + 0.15 * Math.min(1, (now - j.cruise) / 3000));
     const ready = mapWorld === j.world && globe.texWorld === j.world && globe.texState === 'ready';
     const waited = (now - j.cruise) / 1000;
     if ((ready && waited >= G.cruiseMin) || waited >= G.cruiseMax || globe.texState === 'failed'){
-      j.arrive = now;
+      j.arrive = now; j.landed = true; j.hide = false;
       if (j.world === 'earth'){ globe.lat = 9; globe.lon = 40; } else { globe.lat = 0; globe.lon = 0; }
-      /* Arrive under the same sky as the opening view, so the world you
-         came from hangs where you clicked it, ready to click back. */
-      if (globe.sky){ globe.sky.lon = globe.lon; globe.sky.acc = 40; }
+      j.d0 = Math.sqrt(1 + Math.pow(globeHalf() * f / j.rp, 2));
       j.to = Math.max(G.to, Math.min(GLOBE_MAX_DIST, j.from));
     }
   } else {
     const e = Math.min(1, (now - j.arrive) / 1000 / G.arrive);
     const out = 1 - Math.pow(1 - e, 3);
-    globe.dist = globeJumpDist(G.far, j.to, out);
+    globe.dist = 1 + (j.d0 - 1) * Math.pow((j.to - 1) / (j.d0 - 1), out);
     j.warp = 1 - ss(0, 0.6, e);
-    j.hide = false;
+    j.flash = Math.max(0, j.flash - 0.05);
     if (e >= 1){ globe.dist = j.to; globeJumpEnd(); return; }
   }
   globeRequestDraw();
@@ -7682,11 +7822,6 @@ function globeFrame(){
   gl.viewport(0, 0, globe.glCanvas.width, globe.glCanvas.height);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  if (globe.sky){
-    let drawn = false;
-    try { drawn = globeSkyDraw(gl, globeRadiusPx()); } catch (e){ globe.sky.ok = false; console.warn('Globe sky stopped:', e && e.message); }
-    globe.sky.drawn = drawn;
-  }
   const ballHidden = !!(globe.jump && globe.jump.hide);
   gl.enable(gl.DEPTH_TEST);
   gl.useProgram(globe.prog);
@@ -7728,6 +7863,12 @@ function globeFrame(){
     if (globe.terrain) globeDrawTiles(gl, V);
     globeTerrDraw(gl);
     globeGpuDraw(gl);
+  }
+  /* The sky, after the ball: only the pixels the ball left empty. */
+  if (globe.sky){
+    let drawn = false;
+    try { drawn = globeSkyDraw(gl, M, globeRadiusPx()); } catch (e){ globe.sky.ok = false; console.warn('Globe sky stopped:', e && e.message); }
+    globe.sky.drawn = drawn;
   }
 
   // The atmosphere: a soft halo sized to the ball, behind it.
@@ -9640,7 +9781,7 @@ function setLandReach(i){
   try { localStorage.setItem('landReach', String(i)); } catch (_e) {}
   if (typeof histBarUpdate === 'function') histBarUpdate();
   if (hist.on){ if (typeof histPump === 'function') histPump(); }
-  else if (showLiveBorders || allianceMode || planBordersOn()) liveBordersUpdate();
+  else if (showLiveBorders || planBordersOn()) liveBordersUpdate();
   if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
 }
 const HIST_SPEEDS = [2, 4, 8];                                          // days a second on screen
@@ -11432,7 +11573,7 @@ function histEnsurePane(map){
 const LIVE_BORDER_DRAW = { towns: false, capitals: false };
 const liveBorders = { frame: null, layer: null, busy: false, again: false, sig: '', source: '' };
 let showLiveBorders = false;
-function liveBordersShown(){ return (showLiveBorders || !!allianceMode || planBordersOn()) && !hist.on && mapWorld !== 'moon' && !!liveBorders.frame; }
+function liveBordersShown(){ return (showLiveBorders || planBordersOn()) && !hist.on && mapWorld !== 'moon' && !!liveBorders.frame; }
 /* ---- what-if borders ------------------------------------------------------
    While towns are being moved between nations in Planning > Nation, the
    nation borders are worked out again as if the moves had happened, the
@@ -11542,7 +11683,7 @@ function planLandCheck(){
   try { k = planLandKey(); } catch (_e) { return; }
   if (k === planLandLast) return;
   planLandLast = k;
-  if (showLiveBorders || allianceMode || planBordersOn()) planBordersSoon();
+  if (showLiveBorders || planBordersOn()) planBordersSoon();
 }
 function planBordersSoon(){
   clearTimeout(planBordersTimer);
@@ -11652,6 +11793,9 @@ function allianceSnap(snap, mode){
 }
 function setAllianceMode(mode){
   allianceMode = mode || '';
+  /* With neither borders layer on there would be nothing to colour: the
+     town claims come on, in their alliance's colours. */
+  if (allianceMode && !showLiveBorders && !showClaims) showClaims = true;
   if (nationFocus.alliance) setNationFocus(null);
   const redo = () => {
     liveBordersUpdate();
@@ -11760,7 +11904,7 @@ async function liveBordersTrend(snap){
   } catch (_e) { /* drawn without it */ }
 }
 async function liveBordersUpdate(){
-  if ((!showLiveBorders && !allianceMode && !planBordersOn()) || mapWorld === 'moon') return liveBordersPlace();
+  if ((!showLiveBorders && !planBordersOn()) || mapWorld === 'moon') return liveBordersPlace();
   const amode = allianceMode && alliances.list ? allianceMode : '';
   if (allianceMode && !amode){ liveBordersPlace(); return; }
   if (liveBorders.busy){ liveBorders.again = true; return; }
@@ -13821,8 +13965,9 @@ class MapController{
         meta: () => (hist.on ? (hist.territory !== false ? 'that day' : '') : !showLiveBorders ? '' : liveBorders.busy && !liveBorders.frame ? 'working…'
           : liveBorders.source === 'live' ? 'live' : liveBorders.source ? histDateText(liveBorders.source, true) : ''),
         when: () => mapWorld !== 'moon' },
-      /* Alliances from the EarthMC Toolkit: one at a time, as each nation is
-         drawn in one territory. They replace the nation borders while on. */
+      /* Alliances from the EarthMC Toolkit, one at a time. With Nation
+         borders on, each alliance is one territory; with it off, the town
+         claims themselves are drawn in their alliance's colour. */
       { group: 'server', label: 'Meganations', globe: true, needs: () => !hist.on,
         get: () => allianceMode === 'mega', set: (v) => setAllianceMode(v ? 'mega' : ''),
         meta: () => (hist.on ? 'live only' : allianceMeta('mega')), when: () => mapWorld !== 'moon' },
@@ -14783,7 +14928,9 @@ function renderNationClaims(allTowns){
     const { fill: color, outline } = townColors(t);
     latestTown.set(t.name, t);
     keep.add(t.name);
-    const sig = [color, outline, nationName, interactive, showDim].join('|');
+    /* With Meganations or Pacts on, towns outside every alliance fade back. */
+    const faint = !!(allianceMode && alliances.list && !allianceOfTown(t));
+    const sig = [color, outline, nationName, interactive, showDim, faint].join('|');
     const had = claimIndex.get(t.name);
     if (had && had.rings === rings && had.sig === sig && had.layers.length &&
         group.hasLayer(had.layers[0])) return;          // unchanged: leave it where it is
@@ -14807,8 +14954,8 @@ function renderNationClaims(allTowns){
            full strength, the fill is a light wash, so the ground shows
            through and neighbouring towns stay apart. Over dimmed terrain
            the wash is a little stronger. */
-        color: outline, weight: 2.4, opacity: 1,
-        fillColor: color, fillOpacity: showDim ? 0.36 : 0.22, fillRule: 'evenodd',
+        color: outline, weight: faint ? 1.4 : 2.4, opacity: faint ? 0.35 : 1,
+        fillColor: color, fillOpacity: faint ? 0.05 : showDim ? 0.36 : 0.22, fillRule: 'evenodd',
         interactive,
         // Same reasoning as town markers above — this is live derived data,
         // never an admin-editable "region", and must stay inert to Geoman's

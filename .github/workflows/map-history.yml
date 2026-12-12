@@ -1,7 +1,8 @@
 # Keeps a daily copy of who held what on EarthMC's map, for the timelapse.
 # The copy is stored in Cloudflare by the site's Worker, not in this repo.
 # Runs every day by itself; "Run workflow" on the Actions tab runs it now,
-# and its "wayback" choice fills in past days from the Wayback Machine.
+# its "wayback" choice fills in past days from the Wayback Machine, and
+# "aurora" reads Ethiopia's corner of the old Terra Aurora map from it.
 name: Map history
 
 on:
@@ -10,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'today = record now · wayback = fill in past days from the Wayback Machine'
+        description: 'today = record now · wayback = fill in past days from the Wayback Machine · aurora = our history on the old Aurora map'
         type: choice
-        options: [today, wayback]
+        options: [today, wayback, aurora]
         default: today
 
 permissions:
@@ -35,4 +36,4 @@ jobs:
         env:
           HISTORY_KEY: ${{ secrets.HISTORY_KEY }}
           HISTORY_URL: https://earthmc-ethiopia-proxy.ethiopianempire2.workers.dev
-        run: node tools/map-history.mjs ${{ github.event.inputs.mode == 'wayback' && '--wayback' || '' }}
+        run: node tools/map-history.mjs ${{ github.event.inputs.mode == 'wayback' && '--wayback' || github.event.inputs.mode == 'aurora' && '--aurora' || '' }}

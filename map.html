@@ -7416,7 +7416,7 @@ function globeSkyBuild(gl){
   const low = A.program(QUAD_VS, `
     precision highp float;
     uniform samplerCube uSky; uniform mat3 uRot;
-    uniform vec2 uC, uFocus; uniform float uHalf, uTan, uLow, uR;
+    uniform vec2 uC, uFocus, uBall; uniform float uHalf, uTan, uLow, uR;
     uniform vec4 uG0, uG1, uG2; uniform float uWarp, uFlash, uGlowK; uniform vec3 uSunDir;
     float h12(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     void main(){
@@ -7430,7 +7430,7 @@ function globeSkyBuild(gl){
       // (Its disc and close glare are drawn sharp, at full resolution, with the stars.)
       col += vec3(1.0, 0.97, 0.9) * (0.12 * exp(-sa / 0.06) + 0.03 * exp(-sa / 0.25));
       if (uR > 0.0){
-        float t = length(p - uC) / (1.25 * uR);
+        float t = length(p - uBall) / (1.25 * uR);   // the glow sits on the ball, wherever it is
         vec4 g = t <= 0.79 ? uG0 : t < 0.84 ? mix(uG0, uG1, (t - 0.79) / 0.05) : t < 0.92 ? mix(uG1, uG2, (t - 0.84) / 0.08) : mix(uG2, vec4(uG2.rgb, 0.0), clamp((t - 0.92) / 0.08, 0.0, 1.0));
         col = mix(col, g.rgb, g.a * uGlowK);
       }
@@ -7651,7 +7651,7 @@ function globeSkyBuild(gl){
   globe.sky = {
     ok: true, sunP, sunL: B.locs(sunP, ['aQ', 'uSunPx', 'uWH', 'uSunR', 'uRot', 'uC', 'uHalf', 'uTan', 'uDpr', 'uPxA', 'uK', 'uSunDir']), quad: B.quad, moonTex, starBuf, lineBuf, starCount: stars.length / 8, lineCount: nLines,
     body: { earth: bodyEarth, moon: bodyMoon }, sunDir,
-    cv, g2, low, lowL: A.locs(low, ['aQ', 'uGlowK', 'uSunDir', 'uSky', 'uRot', 'uC', 'uFocus', 'uHalf', 'uTan', 'uLow', 'uR', 'uG0', 'uG1', 'uG2', 'uWarp', 'uFlash']), lowQuad: A.quad, cube,
+    cv, g2, low, lowL: A.locs(low, ['aQ', 'uBall', 'uGlowK', 'uSunDir', 'uSky', 'uRot', 'uC', 'uFocus', 'uHalf', 'uTan', 'uLow', 'uR', 'uG0', 'uG1', 'uG2', 'uWarp', 'uFlash']), lowQuad: A.quad, cube,
     bodyP, bodyL: B.locs(bodyP, ['aQ', 'uWH', 'uReach', 'uBodyTex', 'uMaria', 'uDpr', 'uBodyRot', 'uLight', 'uCapC', 'uG0', 'uG1', 'uG2', 'uBodyPx', 'uBodyRp', 'uKind', 'uSkin', 'uBright']),
     mariaTex,
     st, stL: B.locs(st, ['aDir', 'aBS', 'aCol', 'aEnd', 'uWarp', 'uLines', 'uTime', 'uRot', 'uC', 'uWH', 'uFocus', 'uHalf', 'uTan', 'uDpr', 'uBodyPx', 'uBodyRp']),
@@ -7695,7 +7695,9 @@ function globeSkyFrame(M, r){
       focusX = bx; focusYDown = byDown;
     }
   }
-  return { R, b, light, r, show, bx, byDown, rp, cx, cyDown, focusX, focusYDown, half, f };
+  // the ball itself: the sky slides the other way during a jump, the ball does not
+  const ballX = globe.w / 2 + (globe.offX || 0), ballYDown = globe.h / 2 + (globe.offY || 0);
+  return { R, b, light, r, show, bx, byDown, rp, cx, cyDown, focusX, focusYDown, half, f, ballX, ballYDown };
 }
 /* Draws the sky; false when there is none to draw (the ball fills the
    window, or a video is being made, which paints its own background). */
@@ -7728,7 +7730,7 @@ function globeSkyDraw(gl, M, r){
   g2.activeTexture(g2.TEXTURE0); g2.bindTexture(g2.TEXTURE_CUBE_MAP, s.cube); g2.uniform1i(Lo.uSky, 0);
   g2.uniformMatrix3fv(Lo.uRot, false, Rm);
   g2.uniform3fv(Lo.uSunDir, s.sunDir);
-  g2.uniform2f(Lo.uC, F.cx, H - F.cyDown); g2.uniform2f(Lo.uFocus, F.focusX, H - F.focusYDown);
+  g2.uniform2f(Lo.uC, F.cx, H - F.cyDown); g2.uniform2f(Lo.uBall, F.ballX, H - F.ballYDown); g2.uniform2f(Lo.uFocus, F.focusX, H - F.focusYDown);
   g2.uniform1f(Lo.uHalf, F.half); g2.uniform1f(Lo.uTan, 1 / F.f); g2.uniform1f(Lo.uLow, globe.w / lw);
   g2.uniform1f(Lo.uR, J && J.hide ? 0 : r);
   g2.uniform1f(Lo.uGlowK, J && J.hide ? 0 : 1);
@@ -10803,174 +10805,83 @@ function histCompute(snap, land, reach, moon){
     owner[i] = best;
   });
 
-  // 2. Nation land is a "closing" of its claims: every land cell first goes
-  //    to its nearest claim in a straight line if within that town's reach
-  //    (an exact Euclidean distance transform, Felzenszwalb and Huttenlocher,
-  //    carrying the nearest claim along), then is given back unless it lies
-  //    at least that reach (less the town's own ring) from unclaimed land.
-  //    So towns close together join up and the gaps and coasts between them
-  //    fill in, but nothing bulges out past them as a round blob. The sea and
-  //    neighbouring nations do not wear land away, so coasts stay solid and
-  //    two nations meet along one shared line.
-  const INF = 1e12;
-  const g = S.g, sy = S.sy, v = S.v, z = S.z, d2 = S.d2, nearest = S.site;
+  // 2. Nation land as an influence map. Every town gives off influence
+  //    that fades smoothly with distance (a Gaussian of width SIG cells);
+  //    a nation's influence is the sum over its towns. A cell goes to the
+  //    nation with the most influence there if that is at least 1; with
+  //    less, it goes to it only if a second nation also reaches it with at
+  //    least T2 (the strip between two neighbours), and stays wild
+  //    otherwise. Claims always stay their own nation's.
+  const qa = S.q;
   for (let i = 0; i < N; i++) if (owner[i] === HIST_NATIONLESS) free[i] = 1;
-  const site = (i) => claimed[i] && !free[i];
-  let maxR = 0;
-  for (let i = 0; i < N; i++) if (rr[i] > maxR) maxR = rr[i];
-  let cut2 = (maxR + 1) * (maxR + 1);
-  const near = S.v;
-  const edt = (isSite, want, take) => {
-    near.fill(-1);
-    for (let y = 0, i = 0; y < H; y++){
-      for (let x = 0; x < W; x++, i++){
-        if (isSite(i)) near[x] = y;
-        const l = near[x];
-        if (l >= 0){ g[i] = (y - l) * (y - l); sy[i] = l; } else { g[i] = INF; sy[i] = -1; }
-      }
-    }
-    near.fill(-1);
-    for (let y = H - 1; y >= 0; y--){
-      for (let x = 0, i = y * W; x < W; x++, i++){
-        if (isSite(i)) near[x] = y;
-        const l = near[x];
-        if (l >= 0){ const d = (l - y) * (l - y); if (d < g[i]){ g[i] = d; sy[i] = l; } }
-      }
-    }
-    for (let y = 0; y < H; y++){
-      const row = y * W;
-      let k = -1;
-      for (let q = 0; q < W; q++){
-        const fq = g[row + q];
-        if (fq >= INF || fq > cut2) continue;
-        if (k < 0){ k = 0; v[0] = q; z[0] = -Infinity; z[1] = Infinity; continue; }
-        let s;
-        for (;;){
-          const p = v[k];
-          s = ((fq + q * q) - (g[row + p] + p * p)) / (2 * q - 2 * p);
-          if (s <= z[k] && k > 0) k--; else break;
-        }
-        k++; v[k] = q; z[k] = s; z[k + 1] = Infinity;
-      }
-      if (k < 0) continue;
-      let j = 0;
-      for (let q = 0; q < W; q++){
-        while (z[j + 1] < q) j++;
-        const i = row + q;
-        if (!want(i)) continue;
-        const p = v[j];
-        take(i, (q - p) * (q - p) + g[row + p], sy[row + p] * W + p);
-      }
-    }
-  };
-  const open = (i) => free[i] ? owner[i] === HIST_NATIONLESS : (!owner[i] && land[i]);
-  nearest.fill(-1);
-  const grow = (d, si) => { const r = rr[si]; return d <= r * r; };
-  let big = 0;
-  const nearAll = S.q; nearAll.fill(-1);
-  edt(site, open, (i, d, si) => { nearAll[i] = si; if (grow(d, si)){ owner[i] = owner[si]; nearest[i] = si; } });
-  // Ground nearest a small town but past its reach can still go to a big town that reaches it.
-  for (let i = 0; i < N; i++) if (site(i) && rr[i] >= 0.5 * maxR) big++;
-  if (big) edt((i) => site(i) && rr[i] >= 0.5 * maxR, open, (i, d, si) => { if (grow(d, si)){ owner[i] = owner[si]; nearest[i] = si; nearAll[i] = si; } });
-  // Shrink back from unclaimed land: each unclaimed cell clears round itself
-  // as far as its own nearest town would have grown.
-  edt((i) => !owner[i] && land[i] && !claimed[i], (i) => nearest[i] >= 0, (i, d, sc) => {
-    const s = nearAll[sc];
-    if (s < 0) return;
-    const si = nearest[i];
-    const need = (rr[s] + rr[si]) / 2 - ring[si] - 0.5;
-    if (need <= 0 || d >= need * need) return;
-    const x = i % W, y = (i - x) / W, sx = si % W, syy = (si - sx) / W;
-    const r = ring[si] + 0.5;
-    if ((x - sx) * (x - sx) + (y - syy) * (y - syy) > r * r) owner[i] = free[i] ? HIST_NATIONLESS : 0;
-  });
-
-  for (let pass = 0; pass < 2; pass++){
-    const drop = [];
-    for (let y = 1; y < H - 1; y++) for (let x = 1, i = y * W + 1; x < W - 1; x++, i++){
-      const o = owner[i];
-      if (!o || o === HIST_NATIONLESS || claimed[i]) continue;
-      if ((owner[i - 1] !== o && owner[i + 1] !== o) || (owner[i - W] !== o && owner[i + W] !== o)) drop.push(i);
-    }
-    if (!drop.length) break;
-    for (const i of drop) owner[i] = free[i] ? HIST_NATIONLESS : 0;
-  }
-
-  // 2b. Necks into a neighbour (drips, fingers): opened with a radius of 3
-  //     cells, measured from other nations only (the sea and wild land do
-  //     not count, so coasts and lone nations keep their shape).
   {
-    const R = 3, R2 = R * R;
-    const foreign = (i) => { const o = owner[i]; if (!o || o === HIST_NATIONLESS) return false;
-      const x = i % W;
-      return (x > 0 && owner[i - 1] && owner[i - 1] !== o && owner[i - 1] !== HIST_NATIONLESS) ||
-             (x < W - 1 && owner[i + 1] && owner[i + 1] !== o && owner[i + 1] !== HIST_NATIONLESS) ||
-             (i >= W && owner[i - W] && owner[i - W] !== o && owner[i - W] !== HIST_NATIONLESS) ||
-             (i < N - W && owner[i + W] && owner[i + W] !== o && owner[i + W] !== HIST_NATIONLESS); };
-    const cut = S.seen; cut.fill(0);
-    let any = false;
-    edt(foreign, (i) => owner[i] && owner[i] !== HIST_NATIONLESS && !claimed[i], (i, d) => { if (d < R2){ cut[i] = 1; any = true; } });
-    if (any){
-      const keepOwner = S.d2;
-      for (let i = 0; i < N; i++) keepOwner[i] = owner[i];
-      // grown back from what stayed, within the same nation's land
-      edt((i) => owner[i] && owner[i] !== HIST_NATIONLESS && !cut[i], (i) => cut[i] === 1, (i, d, si) => {
-        if (d <= R2 + 0.5 && keepOwner[si] === keepOwner[i]) cut[i] = 0;
-      });
-      for (let i = 0; i < N; i++) if (cut[i] === 1) owner[i] = free[i] ? HIST_NATIONLESS : 0;
+    const SIG = 7.0 * reach / 1280 * (64 / HIST_CELL);       // cells
+    const T2 = 0.2, CUT = 0.02, twoS2 = 2 * SIG * SIG;
+    const acc = S.rr, bestV = S.ring, secV = S.d2, bestO = S.sy, touched = S.q;
+    acc.fill(0); bestV.fill(0); secV.fill(0); bestO.fill(0);
+    const byN = new Map();
+    for (const p of pre){
+      if (p.ni < 0 || !p.n) continue;
+      const id = nations[p.ni].id;
+      let l = byN.get(id); if (!l) byN.set(id, l = []); l.push(p);
     }
-  }
-
-  // 3. Only what joins up with the nation's own towns over its own land.
-  const seen = S.seen, qa = S.q;
-  seen.fill(0);
-  let qn = 0;
-  for (let i = 0; i < N; i++) if (site(i)){ seen[i] = 1; qa[qn++] = i; }
-  for (let h = 0; h < qn; h++){
-    const i = qa[h], o = owner[i], x = i % W;
-    if (x > 0 && !seen[i - 1] && owner[i - 1] === o){ seen[i - 1] = 1; qa[qn++] = i - 1; }
-    if (x < W - 1 && !seen[i + 1] && owner[i + 1] === o){ seen[i + 1] = 1; qa[qn++] = i + 1; }
-    if (i >= W && !seen[i - W] && owner[i - W] === o){ seen[i - W] = 1; qa[qn++] = i - W; }
-    if (i < N - W && !seen[i + W] && owner[i + W] === o){ seen[i + W] = 1; qa[qn++] = i + W; }
-  }
-  /* Islands: a piece cut off from the nation's towns only by water is still
-     its land (an island off its coast). A piece that touches another
-     nation was reached past it, and goes. */
-  {
-    const cq = S.sy;
-    for (let i0 = 0; i0 < N; i0++){
-      const o = owner[i0];
-      if (!o || o === HIST_NATIONLESS || seen[i0]) continue;
-      let n = 0, head = 0, wet = false, other = false;
-      cq[n++] = i0; seen[i0] = 2;
-      while (head < n){
-        const i = cq[head++], x = i % W;
-        for (let d = 0; d < 4; d++){
-          let j;
-          if (d === 0){ if (x === 0) continue; j = i - 1; }
-          else if (d === 1){ if (x === W - 1) continue; j = i + 1; }
-          else if (d === 2){ if (i < W) continue; j = i - W; }
-          else { if (i >= N - W) continue; j = i + W; }
-          const q = owner[j];
-          if (q === o){ if (!seen[j]){ seen[j] = 2; cq[n++] = j; } }
-          else if (!q){ if (!land[j]) wet = true; }
-          else if (q !== HIST_NATIONLESS) other = true;
+    byN.forEach((list, id) => {
+      // a bigger nation leaves a slightly bigger mark: x1 at 6 towns, at most x1.35
+      const boost = Math.min(1.35, 1 + 0.07 * Math.log2(Math.max(1, list.length / 6)));
+      let nt = 0;
+      for (const p of list){
+        const act = 0.55 + 0.45 * (p.af == null ? 1 : p.af);
+        const gf = p.gf == null ? 1 : p.gf;
+        // on its own, the town's land reaches about r cells (a small town
+        // about 160 blocks, a big one 450+ at Normal)
+        const r = (2.4 + 0.36 * Math.sqrt(p.n)) * act * gf * reach / 1280 * (64 / HIST_CELL);
+        const w = Math.exp(r * r / twoS2) * boost;
+        const R = SIG * Math.sqrt(2 * Math.log(w / CUT));
+        const gx = (p.x - cx0) / step, gz = (p.z - cz0) / step;
+        const x0 = Math.max(0, Math.floor(gx - R)), x1 = Math.min(W - 1, Math.ceil(gx + R));
+        const y0 = Math.max(0, Math.floor(gz - R)), y1 = Math.min(H - 1, Math.ceil(gz + R));
+        for (let y = y0; y <= y1; y++){
+          const dy = y + 0.5 - gz, row = y * W;
+          for (let x = x0; x <= x1; x++){
+            const i = row + x;
+            if (!land[i] && !claimed[i]) continue;
+            const dx = x + 0.5 - gx, d2 = dx * dx + dy * dy;
+            const v = w * Math.exp(-d2 / twoS2);
+            if (v < CUT) continue;
+            if (acc[i] === 0) touched[nt++] = i;
+            acc[i] += v;
+          }
         }
       }
-      if (wet && !other) for (let k = 0; k < n; k++) seen[cq[k]] = 1;
+      for (let k = 0; k < nt; k++){
+        const i = touched[k], v = acc[i]; acc[i] = 0;
+        if (v > bestV[i]){ secV[i] = bestV[i]; bestV[i] = v; bestO[i] = id; }
+        else if (v > secV[i]) secV[i] = v;
+      }
+    });
+    for (let i = 0; i < N; i++){
+      if (claimed[i] || !land[i]) continue;
+      const v = bestV[i];
+      if (v >= 1 || (v >= T2 && secV[i] >= T2)) owner[i] = bestO[i];
     }
-  }
-  for (let i = 0; i < N; i++) if (owner[i] && owner[i] !== HIST_NATIONLESS && seen[i] !== 1) owner[i] = free[i] ? HIST_NATIONLESS : 0;
 
-  // 3b. A lake or a pocket of unclaimed land wholly inside one nation, up to
-  //     about 900 cells (roughly 1,900 blocks across), is filled with it, as
-  //     a real map does, rather than left as a hole.
-  {
-    const comp = qa, mark = S.dist;          // working space, reused below
+    // Wild pockets: wild land with nations all round it (water counts as a
+    // wall, so a river or coast does not leave it open; the map edge does).
+    // Inside one nation it is filled with it, up to 4*LIM cells; between
+    // several nations it is shared out by who is nearest, up to 2*LIM (LIM
+    // if it is more coast than nation edge). A nationless town in a pocket
+    // keeps the part nearest to it wild. Bigger open country stays wild.
+    // Water is only given to a nation as a small pond (<=40 cells) inside
+    // it, so seas and big lakes stay water.
+    const LIM = Math.round(900 * Math.max(1, (SIG / 7.0) * (SIG / 7.0)));
+    const comp = touched, mark = S.dist, KEEP = HIST_NATIONLESS - 1;
     mark.fill(0);
+    for (let pass = 0; pass < 2; pass++)
     for (let i0 = 0; i0 < N; i0++){
       if (owner[i0] || mark[i0]) continue;
-      let n = 0, head = 0, who = 0, open = false;
+      const wet = !land[i0];
+      if (wet !== (pass === 1)) continue;
+      let n = 0, head = 0, who = 0, many = false, open = false, coast = 0, rim = 0, nl = false;
       comp[n++] = i0; mark[i0] = 1;
       while (head < n){
         const i = comp[head++], x = i % W;
@@ -10981,276 +10892,51 @@ function histCompute(snap, land, reach, moon){
           else if (d === 2){ if (i < W){ open = true; continue; } j = i - W; }
           else { if (i >= N - W){ open = true; continue; } j = i + W; }
           const o = owner[j];
-          if (o){ if (o === HIST_NATIONLESS || (who && who !== o)) open = true; else who = o; }
+          if (o){ rim++; if (o === HIST_NATIONLESS){ if (wet) open = true; else nl = true; } else if (who && who !== o) many = true; else who = o; }
+          else if (!land[j] !== wet){ if (wet) open = true; else coast++; }
           else if (!mark[j]){ mark[j] = 1; comp[n++] = j; }
         }
+        if (n > 4 * LIM) open = true;
       }
-      if (!open && who && n <= 900) for (let k = 0; k < n; k++) owner[comp[k]] = who;
-    }
-  }
-
-  // 3b2. A small pocket of unclaimed land squeezed between nations goes to
-  //      the one around most of it, so borders meet without slivers.
-  {
-    const comp = qa, mark = S.dist, tally = new Map();
-    mark.fill(0);
-    for (let i0 = 0; i0 < N; i0++){
-      if (owner[i0] || !land[i0] || mark[i0]) continue;
-      let n = 0, head = 0, big = false;
-      tally.clear();
-      comp[n++] = i0; mark[i0] = 1;
-      while (head < n){
-        const i = comp[head++], x = i % W;
-        for (let d = 0; d < 4; d++){
-          let j;
-          if (d === 0){ if (x === 0) continue; j = i - 1; }
-          else if (d === 1){ if (x === W - 1) continue; j = i + 1; }
-          else if (d === 2){ if (i < W) continue; j = i - W; }
-          else { if (i >= N - W) continue; j = i + W; }
-          const o = owner[j];
-          if (o){ if (o !== HIST_NATIONLESS) tally.set(o, (tally.get(o) || 0) + 1); }
-          else if (land[j] && !mark[j]){ mark[j] = 1; comp[n++] = j; if (n > 12) big = true; }
-        }
-        if (big) break;
-      }
-      if (big){ while (head < n){ const i = comp[head++], x = i % W;      // finish marking, leave it
-          for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < N - W ? i + W : -1])
-            if (j >= 0 && !owner[j] && land[j] && !mark[j]){ mark[j] = 1; comp[n++] = j; } }
-        continue; }
-      if (tally.size < 2) continue;                 // inside one nation: 3b's job
-      let best = 0, top = 0;
-      tally.forEach((c, o) => { if (c > top){ top = c; best = o; } });
-      for (let k = 0; k < n; k++) owner[comp[k]] = best;
-    }
-  }
-
-  // 3b2b. A strip of wilderness up to about 5 cells (320 blocks) wide with
-  //       nation land on both sides, across or diagonally, goes to the
-  //       nearer side, so neighbours share one border instead of a sliver.
-  //       The sea and nationless towns stop it; real gaps stay.
-  {
-    const K = 3, put = new Uint16Array(N);
-    const DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
-    const look = (x, y, dx, dy) => {
-      for (let s = 1; s <= K; s++){
-        const xx = x + dx * s, yy = y + dy * s;
-        if (xx < 0 || yy < 0 || xx >= W || yy >= H) return null;
-        const j = yy * W + xx, o = owner[j];
-        if (o === HIST_NATIONLESS) return null;
-        if (o) return [o, s];
-        if (!land[j]) return null;
-      }
-      return null;
-    };
-    // Only wild land within K cells of some nation can be in a strip.
-    const cand = [], dq = S.q, dd = S.dist;
-    dd.fill(0);
-    let qn = 0;
-    for (let i = 0; i < N; i++){
-      const o = owner[i];
-      if (!o || o === HIST_NATIONLESS) continue;
-      const x = i % W;
-      if ((x > 0 && !owner[i - 1]) || (x < W - 1 && !owner[i + 1]) || (i >= W && !owner[i - W]) || (i < N - W && !owner[i + W])){ dq[qn++] = i; dd[i] = 1; }
-    }
-    for (let h = 0; h < qn; h++){
-      const i = dq[h], x = i % W, lv = dd[i];
-      if (lv > K) continue;
-      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < N - W ? i + W : -1]){
-        if (j < 0 || dd[j] || owner[j] || !land[j] || claimed[j]) continue;
-        dd[j] = lv + 1; dq[qn++] = j; cand.push(j);
-      }
-    }
-    for (const i of cand){
-      const x = i % W, y = (i - x) / W;
-      let bestW = 99, who = 0;
-      for (let k = 0; k < 4; k++){
-        const dx = DIRS[k][0], dy = DIRS[k][1];
-        const a = look(x, y, dx, dy); if (!a) continue;
-        const b = look(x, y, -dx, -dy); if (!b) continue;
-        const w = a[1] + b[1] - 1;
-        if (w > 2 * K - 1 || w >= bestW) continue;
-        bestW = w; who = a[1] < b[1] ? a[0] : b[1] < a[1] ? b[0] : Math.min(a[0], b[0]);
-      }
-      if (who) put[i] = who;
-    }
-    for (let i = 0; i < N; i++) if (put[i]) owner[i] = put[i];
-    // Then round off tight corners: an unclaimed land cell mostly surrounded
-    // by one other owner (5 of its 8 neighbours) takes that owner; a cell
-    // sticking out with almost nothing of its own round it lets go.
-    const tv = new Int32Array(8), tc = new Int32Array(8);
-    for (let pass = 0; pass < 2; pass++){
-      put.fill(0);
-      let changed = 0;
-      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){
-        const i = y * W + x;
-        if (claimed[i] || !land[i]) continue;
-        const o = owner[i];
-        if (o === HIST_NATIONLESS) continue;
-        // Most of the world is open country or deep inside one nation: skip fast.
-        if (owner[i - 1] === o && owner[i + 1] === o && owner[i - W] === o && owner[i + W] === o) continue;
-        let same = 0, nt = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
-          if (!dx && !dy) continue;
-          const j = i + dy * W + dx, q = land[j] || owner[j] ? owner[j] : -1;
-          if (q === o){ same++; continue; }
-          if (q < 0 || q === HIST_NATIONLESS) continue;
-          let k = 0; while (k < nt && tv[k] !== q) k++;
-          if (k === nt){ tv[nt] = q; tc[nt++] = 0; }
-          tc[k]++;
-        }
-        if (same > 2) continue;
-        let top = 0, by = -1;
-        for (let k = 0; k < nt; k++) if (tc[k] > top){ top = tc[k]; by = tv[k]; }
-        if (top >= 5){ put[i] = by === 0 ? HIST_WILD : by; changed++; }
-      }
-      if (!changed) break;
-      for (let i = 0; i < N; i++) if (put[i]) owner[i] = put[i] === HIST_WILD ? 0 : put[i];
-    }
-  }
-
-  // 3b2c. Wilderness between towns and nations, shared out by who is
-  //       nearest (like a Voronoi map):
-  //       - a gap narrower than about 2*Rg cells (about 800 blocks at the
-  //         Normal setting) between pieces of nation land: the land a disc
-  //         of radius Rg can't sit in without touching a nation (a closing);
-  //       - any pocket of wild land with nation land all round it (no sea,
-  //         no nationless town), up to about 600 cells.
-  //       Open country past a nation's outer edge stays wild, so nothing
-  //       bulges out.
-  {
-    const Rg = Math.max(4, Math.round(reach / HIST_CELL * 0.32)), R2 = Rg * Rg;
-    const keepCut = cut2;
-    cut2 = Math.max(cut2, (Rg + 2) * (Rg + 2));
-    const isNat = (i) => { const o = owner[i]; return o !== 0 && o !== HIST_NATIONLESS; };
-    const du = S.d2, who = S.dist, fill = S.seen;
-    du.fill(INF); who.fill(0); fill.fill(0);
-    edt(isNat, (i) => !isNat(i), (i, d, si) => { du[i] = d; who[i] = owner[si]; });
-    let any = false;
-    for (let i = 0; i < N; i++) if (!owner[i] && land[i] && !claimed[i] && du[i] <= R2 && who[i]){ fill[i] = 1; any = true; }
-    if (any){
-      edt((i) => !isNat(i) && du[i] > R2, (i) => fill[i] === 1, (i, d) => { if (d <= R2) fill[i] = 0; });
-      for (let i = 0; i < N; i++) if (fill[i] === 1) owner[i] = who[i];
-    }
-    cut2 = keepCut;
-    // enclosed pockets (who[] needs the distance for every cell: grown in rings)
-    const comp = S.q, mark = fill;
-    mark.fill(0);
-    for (let i0 = 0; i0 < N; i0++){
-      if (owner[i0] || !land[i0] || mark[i0]) continue;
-      let n = 0, head = 0, open = false;
-      comp[n++] = i0; mark[i0] = 1;
-      while (head < n){
-        const i = comp[head++], x = i % W;
-        for (let d = 0; d < 4; d++){
-          let j;
-          if (d === 0){ if (x === 0){ open = true; continue; } j = i - 1; }
-          else if (d === 1){ if (x === W - 1){ open = true; continue; } j = i + 1; }
-          else if (d === 2){ if (i < W){ open = true; continue; } j = i - W; }
-          else { if (i >= N - W){ open = true; continue; } j = i + W; }
-          const o = owner[j];
-          if (o === HIST_NATIONLESS) open = true;
-          else if (!o){ if (!land[j]) open = true; else if (!mark[j]){ mark[j] = 1; comp[n++] = j; } }
-        }
-        if (n > 600) open = true;
-      }
-      if (open) continue;
-      // nearest nation by growing inwards from the rim, a ring at a time
-      let left = n, guard = 0;
-      while (left > 0 && guard++ < 200){
+      if (open || !who) continue;
+      if (wet){ if (!many && n <= 40) for (let k = 0; k < n; k++) owner[comp[k]] = who; continue; }
+      if (coast > rim && n > LIM) continue;
+      if (!many && !nl){ for (let k = 0; k < n; k++) owner[comp[k]] = who; continue; }
+      if (n > 2 * LIM) continue;
+      // shared out from the rim inwards, a ring at a time
+      for (let guard = 0; guard < 400; guard++){
         const put = [];
         for (let k = 0; k < n; k++){
           const i = comp[k];
           if (owner[i]) continue;
           const x = i % W;
           const a = x > 0 ? owner[i - 1] : 0, b = x < W - 1 ? owner[i + 1] : 0, c = owner[i - W], e = owner[i + W];
-          const o = (a && a !== HIST_NATIONLESS && a) || (b && b !== HIST_NATIONLESS && b) || (c && c !== HIST_NATIONLESS && c) || (e && e !== HIST_NATIONLESS && e);
-          if (o) put.push(i, o);
+          const o = a || b || c || e;
+          if (o) put.push(i, o === HIST_NATIONLESS ? KEEP : o);
         }
         if (!put.length) break;
         for (let k = 0; k < put.length; k += 2) owner[put[k]] = put[k + 1];
-        left -= put.length / 2;
       }
+      if (nl) for (let k = 0; k < n; k++) if (owner[comp[k]] === KEEP) owner[comp[k]] = 0;
     }
-  }
 
-  // 3b2d. A small piece of one nation's land with only one other nation all
-  //       round it (a lone town inside a neighbour) keeps just its claims:
-  //       the town is drawn tight, not as a bubble.
-  {
-    const comp = S.q, mark = S.seen;
-    mark.fill(0);
+    // Specks: a piece of a nation's land with none of its own claims in it
+    // and under 6 cells (left over where two pulls nearly cancel) goes.
+    const seen = S.seen; seen.fill(0);
     for (let i0 = 0; i0 < N; i0++){
       const o = owner[i0];
-      if (!o || o === HIST_NATIONLESS || mark[i0]) continue;
-      let n = 0, head = 0, round = 0, mixed = false;
-      comp[n++] = i0; mark[i0] = 1;
+      if (!o || o === HIST_NATIONLESS || seen[i0]) continue;
+      let n = 0, head = 0, has = false;
+      comp[n++] = i0; seen[i0] = 1;
       while (head < n){
         const i = comp[head++], x = i % W;
-        for (let d = 0; d < 4; d++){
-          let j;
-          if (d === 0){ if (x === 0){ mixed = true; continue; } j = i - 1; }
-          else if (d === 1){ if (x === W - 1){ mixed = true; continue; } j = i + 1; }
-          else if (d === 2){ if (i < W){ mixed = true; continue; } j = i - W; }
-          else { if (i >= N - W){ mixed = true; continue; } j = i + W; }
-          const q = owner[j];
-          if (q === o){ if (!mark[j]){ mark[j] = 1; comp[n++] = j; } continue; }
-          if (!q || q === HIST_NATIONLESS || (round && round !== q)) mixed = true;
-          else round = q;
-        }
+        if (claimed[i]) has = true;
+        if (x > 0 && !seen[i - 1] && owner[i - 1] === o){ seen[i - 1] = 1; comp[n++] = i - 1; }
+        if (x < W - 1 && !seen[i + 1] && owner[i + 1] === o){ seen[i + 1] = 1; comp[n++] = i + 1; }
+        if (i >= W && !seen[i - W] && owner[i - W] === o){ seen[i - W] = 1; comp[n++] = i - W; }
+        if (i < N - W && !seen[i + W] && owner[i + W] === o){ seen[i + W] = 1; comp[n++] = i + W; }
       }
-      if (mixed || !round || n > 48) continue;
-      // keep the claims and one cell round them (claims can run along a cell's edge)
-      for (let k = 0; k < n; k++){
-        const i = comp[k], x = i % W;
-        if (claimed[i]) continue;
-        let near = false;
-        for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++){
-          const j = i + dy * W + dx;
-          if (x + dx < 0 || x + dx >= W || j < 0 || j >= N) continue;
-          if (claimed[j] && owner[j] === o){ near = true; break; }
-        }
-        if (!near) owner[i] = round;
-      }
-    }
-  }
-
-  // 3b3. Enclaves: a nation whose border runs at least three quarters along
-  //      one other nation keeps only the land right round its own claims (about 130 blocks; the
-  //      reach); the rest goes to the nation around it.
-  {
-    const edges = new Map();               // owner -> Map(neighbour -> edge count); 0 = wild/sea
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
-      const i = y * W + x, o = owner[i];
-      if (!o || o === HIST_NATIONLESS) continue;
-      const nb = [x > 0 ? owner[i - 1] : 0, x < W - 1 ? owner[i + 1] : 0, y > 0 ? owner[i - W] : 0, y < H - 1 ? owner[i + W] : 0];
-      for (const q of nb){
-        if (q === o) continue;
-        let m = edges.get(o); if (!m) edges.set(o, m = new Map());
-        const k = q === HIST_NATIONLESS ? 0 : q;
-        m.set(k, (m.get(k) || 0) + 1);
-      }
-    }
-    const ringBy = new Map();
-    edges.forEach((m, o) => {
-      let all = 0, top = 0, who = 0;
-      m.forEach((c, q) => { all += c; if (q && c > top){ top = c; who = q; } });
-      // (No longer cut back: land goes to whoever is nearest, small nations too.)
-      /* A small nation mostly hemmed in by one bigger one (60% of its border
-         with other nations, which is at least half its whole border) keeps
-         only the land its own claims stand on; the bigger nation's towns
-         around it take the rest. */
-      const nat = all - (m.get(0) || 0), A = nations[o - 1], B = nations[who - 1];
-      void nat; void A; void B;
-    });
-    /* What it keeps: only the cells its own towns claim in; the bigger
-       nation's towns around it take the rest. */
-    if (ringBy.size){
-      const drop = [];
-      for (let i = 0; i < N; i++){
-        const o = owner[i];
-        if (ringBy.has(o) && !claimed[i]) drop.push(i);
-      }
-      for (const i of drop) owner[i] = ringBy.get(owner[i]);
+      if (!has && n < 6) for (let k = 0; k < n; k++) owner[comp[k]] = 0;
     }
   }
 

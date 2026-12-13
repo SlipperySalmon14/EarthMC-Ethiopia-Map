@@ -9256,6 +9256,7 @@ function globeTerrBuild(gl, f){
   // Each town's own claim, outlined all the way round, for close in.
   for (const sh of f.shapes || []){
     if (only !== null && sh.id !== only) continue;
+    if (sh.out) continue;
     for (const r of histTownRings(sh)){
       const pts = r.p, n = pts.length / 2;
       if (n < 3) continue;
@@ -10995,7 +10996,31 @@ function histCompute(snap, land, reach, moon){
       if (n.capital && (!capBy.has(t) || n.chunks > capBy.get(t))){ t.capital = n.capital; capBy.set(t, n.chunks); }
     });
     for (let i = 0; i < N; i++){ const o = owner[i]; if (o && o !== HIST_NATIONLESS) owner[i] = to[o] || 0; }
-    for (const sh of shapes) if (sh.id !== HIST_NATIONLESS) sh.id = to[sh.id] || HIST_NATIONLESS;
+    for (const sh of shapes) if (sh.id !== HIST_NATIONLESS){ const t = to[sh.id]; if (t) sh.id = t; else { sh.id = HIST_NATIONLESS; sh.out = 1; } }
+    {
+      const ALIM = Math.round(900 * Math.max(1, (reach / 1280) * (reach / 1280)));
+      const comp = S.q, mark = S.seen; mark.fill(0);
+      for (let i0 = 0; i0 < N; i0++){
+        if (owner[i0] || mark[i0] || !land[i0]) continue;
+        let n = 0, head = 0, who = 0, open = false;
+        comp[n++] = i0; mark[i0] = 1;
+        while (head < n){
+          const i = comp[head++], x = i % W;
+          for (let d = 0; d < 4; d++){
+            let j;
+            if (d === 0){ if (x === 0){ open = true; continue; } j = i - 1; }
+            else if (d === 1){ if (x === W - 1){ open = true; continue; } j = i + 1; }
+            else if (d === 2){ if (i < W){ open = true; continue; } j = i - W; }
+            else { if (i >= N - W){ open = true; continue; } j = i + W; }
+            const o = owner[j];
+            if (o){ if (o === HIST_NATIONLESS || (who && who !== o)) open = true; else who = o; }
+            else if (land[j] && !mark[j]){ mark[j] = 1; comp[n++] = j; }
+          }
+          if (n > ALIM) open = true;
+        }
+        if (!open && who) for (let k = 0; k < n; k++){ owner[comp[k]] = who; free[comp[k]] = 0; }
+      }
+    }
     capitals = gn.filter(t => t.capital);
     nations = gn;
   }
@@ -11425,9 +11450,9 @@ function histPaintTowns(ctx, looks, k){
 /* A town's path into its nation's land group and its own look group. */
 function histAddTown(groups, looks, f, s, p, box){
   const st = histStyleOf(f, s.id);
-  let g = groups.get(st); if (!g) groups.set(st, g = new Path2D());
-  g.addPath(p);
-  if (box){
+  if (!s.out){ let g = groups.get(st); if (!g) groups.set(st, g = new Path2D());
+  g.addPath(p); }
+  if (box && !s.out){
     if (!groups.boxes) groups.boxes = new Map();
     const b = groups.boxes.get(st);
     if (!b) groups.boxes.set(st, box.slice());

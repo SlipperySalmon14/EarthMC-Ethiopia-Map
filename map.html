@@ -9237,6 +9237,20 @@ function globeTerrBuild(gl, f){
       for (let i = 0; i < ix.length; i++) ttri.push(idx[ix[i]]);
     });
   }
+  // Claim edges that face another nation: the border runs along them.
+  const cedgeLin = [];
+  {
+    const E = histClaimEdges(f);
+    for (let i = 0; i < E.length; i += 4){
+      const x0 = E[i], z0 = E[i + 1], x1 = E[i + 2], z1 = E[i + 3];
+      const m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / STEP));
+      let prev = push(x0, z0, edge, edge);
+      for (let t = 1; t <= m; t++){
+        const cur = push(x0 + (x1 - x0) * t / m, z0 + (z1 - z0) * t / m, edge, edge);
+        cedgeLin.push(prev, cur); prev = cur;
+      }
+    }
+  }
   // Each town's own claim, outlined all the way round, for close in.
   for (const sh of f.shapes || []){
     if (only !== null && sh.id !== only) continue;
@@ -9257,9 +9271,10 @@ function globeTerrBuild(gl, f){
     tri: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(tri), B.tri),
     lin: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(lin), B.lin),
     town: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(townLin), B.town),
+    cedge: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(cedgeLin), B.cedge),
     ttri: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(ttri), B.ttri),
   };
-  globeTerr.tri = tri.length; globeTerr.lin = lin.length; globeTerr.town = townLin.length; globeTerr.ttri = ttri.length;
+  globeTerr.tri = tri.length; globeTerr.lin = lin.length; globeTerr.town = townLin.length; globeTerr.ttri = ttri.length; globeTerr.cedge = cedgeLin.length;
 }
 let globeTerrFrameIds = new WeakMap(), globeTerrFrameN = 0;
 function globeTerrDraw(gl){
@@ -9319,6 +9334,11 @@ function globeTerrDraw(gl){
     gl.uniform2f(L.uNudge, 0, 0);
   };
   lines(B.lin, globeTerr.lin);
+  if (globeTerr.cedge && k >= HIST_UNION_FROM_K){
+    if (sten) gl.disable(gl.STENCIL_TEST);
+    lines(B.cedge, globeTerr.cedge);
+    if (sten) gl.enable(gl.STENCIL_TEST);
+  }
   if (sten){
     // a claim's own edge where it meets open ground
     gl.stencilFunc(gl.EQUAL, 0, 0xff);
@@ -11520,7 +11540,75 @@ function histLayer(ctx, alpha, draw, shadow){
   ctx.restore();
 }
 /* list: [style, fill path, line path or null, size in px] per nation. */
-function histPaintLand(ctx, list, k, towns, quick, edgesOnly){
+/* Chunk edges of claims that face another nation (its claims, or its land
+   as drawn): the border runs along the claims there. Merged into long runs.
+   [x0, z0, x1, z1, ...] in blocks; worked out once per frame. */
+function histClaimEdges(f){
+  if (f.cedges) return f.cedges;
+  if (hist.playing && f !== liveBorders.frame) return [];   // a playing timelapse moves on before it would show
+  const out = [];
+  f.cedges = out;
+  const shapes = (f.shapes || []).filter(s => s.id !== HIST_NATIONLESS);
+  if (!shapes.length || !f.rings || !f.rings.fine) return out;
+  const own = new Map(), K = (cx, cz) => (cx + 65536) * 131072 + (cz + 65536);
+  for (const s of f.shapes){ const r = s.runs; if (!r) continue; for (let q = 0; q + 2 < r.length; q += 3) for (let c = 0; c < r[q + 2]; c++) own.set(K(r[q + 1] + c, r[q]), s.id); }
+  const owner = f.owner, W = HIST_W, H = HIST_H;
+  const inNation = (id, x, z) => {
+    const rings = f.rings.fine.get(id); if (!rings) return false;
+    let inside = false;
+    for (const r of rings){
+      if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) continue;
+      const p = r.p, n = p.length / 2;
+      for (let i = 0, j = n - 1; i < n; j = i++){
+        const xi = p[i * 2], zi = p[i * 2 + 1], xj = p[j * 2], zj = p[j * 2 + 1];
+        if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) inside = !inside;
+      }
+    }
+    return inside;
+  };
+  const cand = new Set();
+  const landOf = (a, x, z) => {          // a nation other than a whose drawn land holds (x, z)
+    if (!owner) return 0;
+    const gx = Math.floor((x - HIST_X0) / HIST_CELL), gz = Math.floor((z - HIST_Z0) / HIST_CELL);
+    cand.clear();
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++){
+      const xx = gx + dx, zz = gz + dz;
+      if (xx < 0 || zz < 0 || xx >= W || zz >= H) continue;
+      const o = owner[zz * W + xx];
+      if (o && o !== a && o !== HIST_NATIONLESS) cand.add(o);
+    }
+    for (const b of cand) if (inNation(b, x, z)) return b;
+    return 0;
+  };
+  const hor = new Map(), ver = new Map();    // line -> starts
+  const put = (m, line, at) => { let l = m.get(line); if (!l) m.set(line, l = []); l.push(at); };
+  const D = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  for (const s of shapes){
+    const r = s.runs; if (!r) continue;
+    for (let q = 0; q + 2 < r.length; q += 3) for (let c = 0; c < r[q + 2]; c++){
+      const cx = r[q + 1] + c, cz = r[q];
+      for (let d = 0; d < 4; d++){
+        const nx = cx + D[d][0], nz = cz + D[d][1];
+        const o = own.get(K(nx, nz));
+        if (o === s.id || o === HIST_NATIONLESS) continue;
+        if (o !== undefined){ if (o < s.id) continue; }                    // two nations' claims: once
+        else if (!landOf(s.id, nx * 16 + 8, nz * 16 + 8)) continue;
+        if (d === 0) put(ver, cx, cz); else if (d === 1) put(ver, cx + 1, cz);
+        else if (d === 2) put(hor, cz, cx); else put(hor, cz + 1, cx);
+      }
+    }
+  }
+  const merge = (m, vertical) => m.forEach((l, line) => {
+    l.sort((a, b) => a - b);
+    let a = l[0], b = a + 1;
+    const flush = () => { if (vertical) out.push(line * 16, a * 16, line * 16, b * 16); else out.push(a * 16, line * 16, b * 16, line * 16); };
+    for (let i = 1; i < l.length; i++){ if (l[i] === b) b++; else if (l[i] > b){ flush(); a = l[i]; b = a + 1; } }
+    flush();
+  });
+  merge(hor, false); merge(ver, true);
+  return out;
+}
+function histPaintLand(ctx, list, k, towns, quick, edgesOnly, cedge){
   const { edge } = histLineWidths(k);
   const band = quick ? 0 : histLineWidths(k).band;
   histLayer(ctx, HIST_FILL_ALPHA, (c) => {
@@ -11547,6 +11635,7 @@ function histPaintLand(ctx, list, k, towns, quick, edgesOnly){
       c.globalCompositeOperation = 'destination-out';
       towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE) c.fill(p, 'evenodd'); });
       c.globalCompositeOperation = 'source-over';
+      if (cedge){ c.lineWidth = edge; c.stroke(cedge); }
       if (!edgesOnly){
         c.lineWidth = Math.max(1, edge * 0.85);
         towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE) c.stroke(p); });
@@ -11873,7 +11962,17 @@ function histRender2D(ctx, f, view, opts){
     }
   }
   ctx.save();
-  if (terr) histPaintLand(ctx, list, k, groups, false, !(showClaims && k >= HIST_TOWNS_FROM_K));
+  let cedge = null;
+  if (terr && groups && !closeRings && k >= HIST_UNION_FROM_K){
+    const E = histClaimEdges(f);
+    for (let i = 0; i < E.length; i += 4){
+      const x0 = E[i], z0 = E[i + 1], x1 = E[i + 2], z1 = E[i + 3];
+      if (x1 < vx0 || x0 > vx1 || z1 < vz0 || z0 > vz1) continue;
+      if (!cedge) cedge = new Path2D();
+      cedge.moveTo((x0 - ox) * k, (z0 - oz) * k); cedge.lineTo((x1 - ox) * k, (z1 - oz) * k);
+    }
+  }
+  if (terr) histPaintLand(ctx, list, k, groups, false, !(showClaims && k >= HIST_TOWNS_FROM_K), cedge);
   histPaintTowns(ctx, looks, k);
   ctx.restore();
   if (o.towns !== false) histPaintDots(ctx, f, (x, z) => [(x - ox) * k, (z - oz) * k], k);
@@ -12633,7 +12732,20 @@ function globeDrawHistory(ctx, V, part, frame, opts){
     }
   }
   ctx.save();
-  if (terr) histPaintLand(ctx, list, k, groups, globe.quick, !(showClaims && k >= HIST_TOWNS_FROM_K));
+  let cedge = null;
+  if (terr && groups && k >= HIST_UNION_FROM_K){
+    const E = histClaimEdges(f);
+    for (let i = 0; i < E.length; i += 4){
+      const a = globeProject(V.M, globeVecOfBlock(E[i], E[i + 1]));
+      if (!a) continue;
+      const b = globeProject(V.M, globeVecOfBlock(E[i + 2], E[i + 3]));
+      if (!b) continue;
+      if (Math.max(a[0], b[0]) < 0 || Math.min(a[0], b[0]) > V.w || Math.max(a[1], b[1]) < 0 || Math.min(a[1], b[1]) > V.h) continue;
+      if (!cedge) cedge = new Path2D();
+      cedge.moveTo(a[0], a[1]); cedge.lineTo(b[0], b[1]);
+    }
+  }
+  if (terr) histPaintLand(ctx, list, k, groups, globe.quick, !(showClaims && k >= HIST_TOWNS_FROM_K), cedge);
   histPaintTowns(ctx, looks, k);
   ctx.restore();
   if (o.towns !== false) histPaintDots(ctx, f, (x, z) => { const p = globeProject(V.M, globeVecOfBlock(x, z)); return p ? [p[0], p[1]] : null; }, k);

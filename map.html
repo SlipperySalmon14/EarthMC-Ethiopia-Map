@@ -1983,6 +1983,26 @@ body.hist-recording .hr-field, body.hist-recording .hr-dates, body.hist-recordin
 .globe-zoom button{ width:34px; height:32px; border:0; background:none; color:var(--parchment); font:600 1.1rem var(--font-body); cursor:pointer; }
 .globe-zoom button + button{ border-top:1px solid rgba(255,255,255,.08); }
 .globe-zoom button:hover{ background:rgba(255,255,255,.07); color:var(--brass-hi); }
+.globe-zoom .globe-free-btn{ display:grid; place-items:center; }
+.globe-zoom .globe-free-btn[aria-pressed="true"]{ background:rgba(214,170,84,.2); color:var(--brass-hi); }
+.globe-free-hint{ position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:3; display:flex; align-items:center; gap:.9rem;
+  padding:.4rem .5rem .4rem .8rem; border-radius:12px; background:rgba(14,12,10,.86); border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 8px 20px -10px rgba(0,0,0,.7); color:rgba(240,232,214,.8); font:500 .76rem var(--font-body); white-space:nowrap; }
+.globe-free-hint[hidden]{ display:none; }
+.globe-body-tag{ position:absolute; z-index:2; transform:translateY(-50%); padding:.1rem .45rem; border-radius:7px;
+  border:1px solid rgba(255,255,255,.14); background:rgba(14,12,10,.72); color:rgba(240,232,214,.88);
+  font:600 .7rem var(--font-body); letter-spacing:.02em; white-space:nowrap; cursor:pointer; }
+.globe-body-tag::before{ content:''; position:absolute; left:-8px; top:50%; width:7px; height:1px; background:rgba(255,255,255,.4); }
+.globe-body-tag:hover{ color:var(--brass-hi); border-color:rgba(214,170,84,.4); }
+.globe-body-tag[hidden]{ display:none; }
+.globe-free-hint b{ color:var(--brass-hi); font-weight:600; }
+.globe-free-hint kbd{ display:inline-block; min-width:1.35em; margin-right:.2em; padding:0 .3em; border-radius:4px; text-align:center;
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); color:var(--parchment); font:600 .7rem var(--font-mono); }
+.globe-free-hint button{ border:0; border-radius:8px; padding:.3rem .55rem; background:rgba(214,170,84,.16); color:var(--brass-hi);
+  font:600 .76rem var(--font-body); cursor:pointer; }
+.globe-free-hint button:hover{ background:rgba(214,170,84,.28); }
+.globe-free-hint button kbd{ margin:0 0 0 .3em; }
+@media (max-width: 760px){ .globe-free-hint span{ display:none; } }
 .globe-readout{ position:absolute; left:10px; bottom:10px; padding:.35rem .6rem; border-radius:10px; pointer-events:none;
   background:rgba(15,13,11,.82); border:1px solid rgba(255,255,255,.1); color:var(--brass-hi); font:.76rem var(--font-mono); }
 .globe-tip{ position:absolute; z-index:2; pointer-events:none; transform:translateY(-100%); padding:.28rem .55rem; border-radius:8px;
@@ -2934,7 +2954,9 @@ body.mv2 .nc-detail h3{ font:900 1.35rem var(--font-body); letter-spacing:-.02em
         <div class="globe-glow" id="globeGlow" aria-hidden="true"></div>
         <canvas class="globe-gl" id="globeGl"></canvas>
         <canvas class="globe-ov" id="globeOv" tabindex="0" aria-label="Globe of the server. Drag to turn it, scroll or pinch to zoom."></canvas>
+        <div class="globe-free-hint" id="globeFreeHint" hidden><b>Free flight</b><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>R</kbd><kbd>F</kbd> up, down</span><span><kbd>Q</kbd><kbd>E</kbd> roll</span><span><kbd>Shift</kbd> faster</span><span>Drag to look</span><button type="button" id="globeFreeBack">Back to the map <kbd>Esc</kbd></button></div>
         <div class="globe-zoom">
+          <button type="button" id="globeFree" class="globe-free-btn" aria-pressed="false" aria-label="Free flight" title="Free flight"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 2.5l2.6 6.9 6.9 2.6-6.9 2.6L12 21.5l-2.6-6.9L2.5 12l6.9-2.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
           <button type="button" id="globeIn" aria-label="Zoom in">+</button>
           <button type="button" id="globeOut" aria-label="Zoom out">&minus;</button>
         </div>
@@ -7039,24 +7061,27 @@ function globeApply(M, v){
 function globeHalf(){ return globe.halfOverride || Math.min(globe.w, globe.h) / 2; }
 function globeProject(M, v){
   const q = globeApply(M, v);
+  const c = globeCamV(), L = Math.hypot(c[0], c[1], globe.dist);
   // Over the horizon, with a margin that shrinks as you come down to the ground.
-  const zl = 1 / globe.dist;
-  if (q[2] < zl + (1 - zl) * 0.02) return null;
+  const zl = 1 / L;
+  if ((q[0] * c[0] + q[1] * c[1] + q[2] * globe.dist) / L < zl + (1 - zl) * 0.02) return null;
   const f = 1 / Math.tan(GLOBE_FOV / 2), d = globe.dist - q[2], s = globeHalf();
-  return [globe.w / 2 + (globe.offX || 0) + f * q[0] / d * s, globe.h / 2 + (globe.offY || 0) - f * q[1] / d * s, q[2]];
+  if (d < 1e-5) return null;                    // behind the camera
+  return [globe.w / 2 + (globe.offX || 0) + f * (q[0] - c[0]) / d * s, globe.h / 2 + (globe.offY || 0) - f * (q[1] - c[1]) / d * s, q[2]];
 }
 /* The other way: which point of the ball is under a screen pixel. */
 function globePick(px, py){
-  if (globeOff()) return null;
+  if (globe.jump) return null;
   const f = 1 / Math.tan(GLOBE_FOV / 2), s = globeHalf();
   const nx = (px - globe.w / 2 - (globe.offX || 0)) / s, ny = (globe.h / 2 + (globe.offY || 0) - py) / s;
   let dx = nx / f, dy = ny / f, dz = -1;
   const len = Math.hypot(dx, dy, dz); dx /= len; dy /= len; dz /= len;
-  const oz = globe.dist;                      // ray from (0, 0, dist)
-  const b = oz * dz, c = oz * oz - 1, disc = b * b - c;
-  if (disc < 0) return null;
+  const cT = globeCamV(), ox = cT[0], oy = cT[1], oz = globe.dist;   // ray from the camera
+  const b = ox * dx + oy * dy + oz * dz, c = ox * ox + oy * oy + oz * oz - 1, disc = b * b - c;
+  if (disc < 0 || c < 0) return null;
   const t = -b - Math.sqrt(disc);
-  const q = [dx * t, dy * t, oz + dz * t];
+  if (t <= 0) return null;
+  const q = [ox + dx * t, oy + dy * t, oz + dz * t];
   const M = globeMatrix();                    // rotation: inverse is the transpose
   const p = [M[0] * q[0] + M[3] * q[1] + M[6] * q[2],
              M[1] * q[0] + M[4] * q[1] + M[7] * q[2],
@@ -8579,7 +8604,11 @@ function globeQuatMat(q){
           2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
           2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
 }
-/* --- free flight (round 14) ------------------------------------------------
+/* --- free flight (round 14, mode added in 14c) -------------------------------
+   Free flight is a mode (the button by the zoom buttons, or any flight key):
+   drag looks around, the wheel and W/S fly, nothing pulls you back to a
+   world, and the Earth holds still under you. Esc or the button again turns
+   you back to the world you are at and the map works as usual.
    Space Engine style: W/S fly forward and back, A/D slide sideways, R/F up and
    down, Q/E roll, Shift goes faster. Speed scales with the distance to the
    nearest world's surface, and eases in and out (momentum). Right-drag looks
@@ -8590,6 +8619,16 @@ function globeQuatMat(q){
 const GLOBE_FREE = { accel: 0.22, look: 0.0022, roll: 1.1, boost: 3, speed: 0.7 };
 function globeOff(){
   return !!globe.jump || !!(globe.camT && (Math.abs(globe.camT[0]) > 1e-5 || Math.abs(globe.camT[1]) > 1e-5));
+}
+function globeCamV(){ return globeOff() && globe.camT ? globe.camT : [0, 0]; }
+// distance from the camera to this world's centre (in its radii)
+function globeCamL(){ const c = globeCamV(); return Math.hypot(c[0], c[1], globe.dist); }
+// the layers drawn on the ball follow the camera wherever it is
+function globeGpuCam(gl, L, m){
+  const c = globeCamV(), z = 1 / globeCamL();
+  if (L.uCam) gl.uniform2f(L.uCam, c[0], c[1]);
+  gl.uniform1f(L.uHorizon, z + (1 - z) * (m || 0));
+  if (globeOff() && globe.projArr) gl.uniformMatrix4fv(L.uProj, false, globe.projArr);
 }
 function globeFreeState(){
   return globe.free || (globe.free = { keys: new Set(), v: [0, 0, 0], roll: 0, t: 0, recentre: false, lookAt: 0 });
@@ -8606,11 +8645,14 @@ function globeFreeKey(e, down){
   if (!globe.on || mapProjection !== 'globe' || globe.recording) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = (e.target && e.target.tagName) || '';
-  if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
+  if (globe.el && globe.el.hidden) return;
   if (expansionState && expansionState.editing) return;           // the planner has its own keys
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const S = globeFreeState();
+  if (k === 'Escape' && down && globe.freeMode){ globeFreeExit(); e.preventDefault(); return; }
   if ('wasdrfqe'.includes(k) && k.length === 1){
+    if (down && !globe.freeMode && !globe.jump) globeFreeEnter();
     if (down){ S.keys.add(k); globe.zoomGoal = null; globe.intro = null; globe.vLat = globe.vLon = 0; S.t = 0; }
     else S.keys.delete(k);
     e.preventDefault();
@@ -8632,6 +8674,32 @@ function globeFreeGap(){
 }
 // Face the world again (eased), keeping the camera where it is.
 function globeFreeRecentre(){ if (globeOff() && !globe.jump) globeFreeState().recentre = true; }
+function globeFreeUi(){
+  const b = document.getElementById('globeFree'), h = document.getElementById('globeFreeHint');
+  if (b) b.setAttribute('aria-pressed', globe.freeMode ? 'true' : 'false');
+  if (h) h.hidden = !globe.freeMode;
+}
+function globeFreeEnter(){
+  if (!globe.on || globe.recording) return;
+  globe.freeMode = true;
+  const S = globeFreeState(); S.recentre = false;
+  globe.zoomGoal = null; globe.intro = null; globe.vLat = globe.vLon = 0;
+  globeShowCard(null); globeShowTip(null);
+  globeFreeUi(); globeRequestDraw();
+}
+// + / - (and the buttons) in free flight: a push along the view
+function globeFreePush(dir){
+  const S = globeFreeState();
+  S.v[2] += dir * 2.5 * globeFreeGap(); S.t = 0;
+  globeRequestDraw();
+}
+function globeFreeExit(){
+  globe.freeMode = false;
+  const S = globeFreeState(); S.keys.clear(); S.v = [0, 0, 0];
+  globe.look = null;
+  globeFreeRecentre();
+  globeFreeUi(); globeRequestDraw();
+}
 function globeFreeStep(now){
   const S = globeFreeState();
   const dt = Math.min(0.1, Math.max(0, (now - (S.t || now)) / 1000)); S.t = now;
@@ -8677,6 +8745,54 @@ function globeFreeStep(now){
     }
   }
   if (moving || busy){ S.lookAt = now; globe.inputAt = now; globeRequestDraw(); }
+}
+/* Name tags on a world too small to see (Space Engine style): the world you
+   are at, and the other one, each get a small tag beside them once they shrink
+   to a few pixels. The far one's tag flies there; your own world's tag takes
+   you back to the map view of it. */
+function globeBodyTags(){
+  const host = globe.el;
+  if (!host) return;
+  let T = globe.tags;
+  if (!T){
+    T = globe.tags = {};
+    for (const k of ['here', 'far']){
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'globe-body-tag'; b.hidden = true;
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (k === 'far'){ if (b.dataset.go) globeJumpTo(b.dataset.go); }
+        else if (globe.freeMode) globeFreeExit(); else globeFreeRecentre();
+      });
+      host.appendChild(b); T[k] = b;
+    }
+  }
+  const name = (w) => w === 'moon' ? 'Moon' : 'Earth';
+  const place = (b, x, y, rp, label, title) => {
+    const ok = x > -20 && y > 10 && x < globe.w - 60 && y < globe.h - 10;
+    if (!ok){ if (!b.hidden) b.hidden = true; return; }
+    if (b.textContent !== label) b.textContent = label;
+    if (b.title !== title){ b.title = title; b.setAttribute('aria-label', title); }
+    b.style.left = (x + Math.max(2, rp) + 9).toFixed(1) + 'px';
+    b.style.top = y.toFixed(1) + 'px';
+    if (b.hidden) b.hidden = false;
+  };
+  const live = globe.on && !globe.recording && !globe.jump && globe.sky && globe.sky.ok && globe.sky.drawn;
+  const f = 1 / Math.tan(GLOBE_FOV / 2), half = globeHalf();
+  const cx = globe.w / 2 + (globe.offX || 0), cy = globe.h / 2 + (globe.offY || 0);
+  // the world you are at
+  const r = globeRadiusPx(), c = globeCamV();
+  if (live && r < 9 && globe.dist > 0.05){
+    const here = mapWorld === 'moon' ? 'moon' : 'earth';
+    place(T.here, cx - f * half * c[0] / globe.dist, cy + f * half * c[1] / globe.dist, r, name(here), 'Back to the ' + name(here));
+  } else if (!T.here.hidden) T.here.hidden = true;
+  // the other world
+  const F = globe.sky && globe.sky.last;
+  if (live && F && F.show && F.b && F.rp < 9){
+    T.far.dataset.go = F.b.go;
+    place(T.far, F.bx, F.byDown, F.rp, name(F.b.go), 'Fly to the ' + name(F.b.go));
+  } else if (!T.far.hidden) T.far.hidden = true;
 }
 function globeJumpTo(world){
   if (globe.jump || mapWorld === world || !globe.on) return;
@@ -8873,7 +8989,7 @@ function globeFrame(){
   }
   globeSunUpdate(performance.now());
   globeMoonOrbit(performance.now());
-  if (!globeOff() && globe.roll && !(globe.free && globe.free.roll)){
+  if (!globeOff() && !globe.freeMode && globe.roll && !(globe.free && globe.free.roll)){
     const tn = performance.now(), dtr = Math.min(0.1, Math.max(0, (tn - (globe.rollAt || tn)) / 1000));
     globe.rollAt = tn;
     if (Math.abs(globe.roll) < 1e-3) globe.roll = 0;
@@ -8942,9 +9058,9 @@ function globeFrame(){
     const L = globe.loc, E = globe.edgeLat || [1.45, -1.03], sea = globe.seaRgb || [0.11, 0.17, 0.36];
     // Night eases off as you come down, so the ground is never hard to read.
     const jfx = globe.jump ? globe.jump.fx : 1;
-    gl.uniform1f(L.uNight, fx && dayNight ? jfx * Math.max(0, Math.min(1, (globe.dist - 1.2) / 0.7)) : 0);
+    gl.uniform1f(L.uNight, fx && dayNight ? jfx * Math.max(0, Math.min(1, (globeCamL() - 1.2) / 0.7)) : 0);
     // Clouds only from far out; gone well before the land is close enough to read.
-    gl.uniform1f(L.uClouds, fx ? jfx * Math.max(0, Math.min(1, (globe.dist - 2.5) / 0.9)) : 0);
+    gl.uniform1f(L.uClouds, fx ? jfx * Math.max(0, Math.min(1, (globeCamL() - 2.5) / 0.9)) : 0);
     gl.uniform1f(L.uPxA, 1 / ((1 / Math.tan(GLOBE_FOV / 2)) * globeHalf() * (globe.dpr || 1)));
     gl.uniform1f(L.uBpr, globeBlocksPerRad());
     const PS = globe.poleSea || [sea, sea];
@@ -8954,7 +9070,7 @@ function globeFrame(){
     if (typeof globeGpu !== 'undefined' && globeGpu.prog && globeGpu.loc && globeGpu.loc.uNightL){
       gl.useProgram(globeGpu.prog);
       gl.uniform3f(globeGpu.loc.uNightL, NL[0], NL[1], NL[2]);
-      gl.uniform1f(globeGpu.loc.uNight, fx && dayNight ? Math.max(0, Math.min(1, (globe.dist - 1.2) / 0.7)) : 0);
+      gl.uniform1f(globeGpu.loc.uNight, fx && dayNight ? Math.max(0, Math.min(1, (globeCamL() - 1.2) / 0.7)) : 0);
       gl.useProgram(globe.prog);
     }
     gl.uniform1f(L.uTime, performance.now() / 1000 % 100000);
@@ -8984,8 +9100,8 @@ function globeFrame(){
       Ld = globeNorm([0, 1, 2].map(i => Ld[i] * (1 - w) + real[i] * w));
     }
     gl.uniform3f(globe.loc.uLight, Ld[0], Ld[1], Ld[2]);
-    gl.uniform1f(globe.loc.uShade, globe.jump ? 1 : Math.max(0, Math.min(1, (globe.dist - 1.03) / 0.6)));
-    gl.uniform1f(globe.loc.uMoonMod, sk && sk.mariaTex ? Math.max(0, Math.min(1, (globe.dist - 1.15) / 0.8)) : 0);
+    gl.uniform1f(globe.loc.uShade, globe.jump ? 1 : Math.max(0, Math.min(1, (globeCamL() - 1.03) / 0.6)));
+    gl.uniform1f(globe.loc.uMoonMod, sk && sk.mariaTex ? Math.max(0, Math.min(1, (globeCamL() - 1.15) / 0.8)) : 0);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, sk ? sk.mariaTex : null);
     gl.uniform1i(globe.loc.uMoonTex, 3);
     const moon = globeOnMoon();
@@ -8994,7 +9110,7 @@ function globeFrame(){
     gl.uniform1i(globe.loc.uSkinTex, 2);
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, globe.moonDetail || null);
     gl.uniform1i(globe.loc.uDetail, 4);
-    gl.uniform1f(globe.loc.uDetailW, moon && globe.moonDetail ? 1 - Math.max(0, Math.min(1, (globe.dist - 1.1) / 0.2)) : 0);
+    gl.uniform1f(globe.loc.uDetailW, moon && globe.moonDetail ? 1 - Math.max(0, Math.min(1, (globeCamL() - 1.1) / 0.2)) : 0);
     gl.uniform1f(globe.loc.uDetailK, globe.moonDetailSpan ? globeBlocksPerRad() / globe.moonDetailSpan : 1);
     gl.activeTexture(gl.TEXTURE0);
   }
@@ -9019,8 +9135,8 @@ function globeFrame(){
   if (!ballHidden){
     gl.drawElements(gl.TRIANGLES, globe.count, gl.UNSIGNED_SHORT, 0);
     if (!globe.jump){              // on the way, only the plain world; the detail comes back on arrival
-    if (globe.terrain && globe.dist > 1.0) globeDrawTiles(gl, V);
-    if (!globeOff()){ globeTerrDraw(gl); globeGpuDraw(gl); }   // borders wait while you look away
+    if (globe.terrain) globeDrawTiles(gl, V);
+    globeTerrDraw(gl); globeGpuDraw(gl);
     }
     try { globeLightsDraw(gl); } catch (e){ globeLights.failed = true; }
   }
@@ -9030,6 +9146,7 @@ function globeFrame(){
     try { drawn = globeSkyDraw(gl, M, globeRadiusPx()); } catch (e){ globe.sky.ok = false; console.warn('Globe sky stopped:', e && e.message); }
     globe.sky.drawn = drawn;
   }
+  try { globeBodyTags(); } catch (_e){}
 
   // The atmosphere: a soft halo sized to the ball, behind it.
   const r = globeRadiusPx();
@@ -9088,7 +9205,7 @@ function globeView(M){
   return { M, F, d, cx: globe.w / 2 + ox, cy: globe.h / 2 + oy, w: globe.w, h: globe.h,
     zl: 1 / d, lim: Math.sqrt(Math.max(0, 1 - 1 / (d * d))),
     horizon: Math.acos(1 / d), halfDiag: Math.hypot(globe.w / 2 + Math.abs(ox), globe.h / 2 + Math.abs(oy)),
-    bpp: globeBlocksPerRad() * (d - 1) / F,        // blocks per screen pixel in the middle
+    bpp: globeBlocksPerRad() * (globeCamL() - 1) / F,        // blocks per screen pixel in the middle
     sx: new Float32Array(4096), vis: new Uint8Array(2048) };
 }
 
@@ -9717,14 +9834,14 @@ function globeGpuInit(gl){
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec4 aCol; attribute float aSize;
       uniform mat4 uProj; uniform mat3 uRot; uniform float uDist;
-      uniform float uPoint; uniform float uF; uniform float uDpr; uniform vec2 uNudge;
+      uniform float uPoint; uniform float uF; uniform float uDpr; uniform vec2 uNudge; uniform vec2 uCam;
       varying vec4 vCol; varying float vZ;
       uniform vec3 uNightL; uniform float uNight; varying float vNt;
       void main(){
         vec3 p = uRot * aPos;
-        vZ = p.z; vCol = aCol;
+        vec3 cC = vec3(uCam, uDist); vZ = dot(p, cC) / length(cC); vCol = aCol;
         vNt = smoothstep(0.06, -0.2, dot(normalize(p), uNightL)) * uNight;
-        gl_Position = uProj * vec4(p.x, p.y, p.z - uDist, 1.0);
+        gl_Position = uProj * vec4(p - vec3(uCam, uDist), 1.0);
         gl_Position.xy += uNudge * gl_Position.w;   // borders are drawn a few times, a pixel apart
         gl_PointSize = 1.0;
         if (uPoint > 0.5){
@@ -9753,7 +9870,7 @@ function globeGpuInit(gl){
       uNudge: gl.getUniformLocation(prog, 'uNudge'),
       uProj: gl.getUniformLocation(prog, 'uProj'), uRot: gl.getUniformLocation(prog, 'uRot'),
       uDist: gl.getUniformLocation(prog, 'uDist'), uAlpha: gl.getUniformLocation(prog, 'uAlpha'),
-      uHorizon: gl.getUniformLocation(prog, 'uHorizon'),
+      uHorizon: gl.getUniformLocation(prog, 'uHorizon'), uCam: gl.getUniformLocation(prog, 'uCam'),
       uNightL: gl.getUniformLocation(prog, 'uNightL'), uNight: gl.getUniformLocation(prog, 'uNight'),
     };
     return true;
@@ -9881,7 +9998,7 @@ function globeGpuDraw(gl){
   const M = globeMatrix();
   gl.uniformMatrix3fv(L.uRot, false, new Float32Array([M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]]));
   gl.uniform1f(L.uDist, globe.dist);
-  gl.uniform1f(L.uHorizon, 1 / globe.dist);
+  globeGpuCam(gl, L, 0);
   const projArr = new Float32Array([
     fx, 0, 0, 0,  0, fy, 0, 0,  -2 * (globe.offX || 0) / globe.w, 2 * (globe.offY || 0) / globe.h, (fa + n) / (n - fa), -1,  0, 0, 2 * fa * n / (n - fa), 0]);
   const rotArr = new Float32Array([M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]]);
@@ -9967,16 +10084,16 @@ function globeMarksInit(gl){
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec4 aCol; attribute vec2 aInfo;
-      uniform mat4 uProj; uniform mat3 uRot; uniform float uDist; uniform float uZoomK; uniform float uDpr;
+      uniform mat4 uProj; uniform mat3 uRot; uniform float uDist; uniform float uZoomK; uniform float uDpr; uniform vec2 uCam;
       varying vec4 vCol; varying float vZ; varying float vCap; varying float vRad; varying float vSize;
       void main(){
         vec3 p = uRot * aPos;
-        vZ = p.z; vCol = aCol; vCap = aInfo.y;
+        vec3 cC = vec3(uCam, uDist); vZ = dot(p, cC) / length(cC); vCol = aCol; vCap = aInfo.y;
         float rad = (aInfo.y > 0.5 ? 4.2 : aInfo.x) * uZoomK * uDpr;
         vRad = rad;
         vSize = 2.0 * rad + 3.0 * uDpr;
         gl_PointSize = vSize;
-        gl_Position = uProj * vec4(p.x, p.y, p.z - uDist, 1.0);
+        gl_Position = uProj * vec4(p - vec3(uCam, uDist), 1.0);
       }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
       precision highp float;
@@ -10017,7 +10134,7 @@ function globeMarksInit(gl){
     globeMarks.prog = prog;
     const u = n => gl.getUniformLocation(prog, n), a = n => gl.getAttribLocation(prog, n);
     globeMarks.loc = { aPos: a('aPos'), aCol: a('aCol'), aInfo: a('aInfo'), uProj: u('uProj'), uRot: u('uRot'),
-      uDist: u('uDist'), uZoomK: u('uZoomK'), uDpr: u('uDpr'), uHorizon: u('uHorizon'), uRim: u('uRim') };
+      uDist: u('uDist'), uCam: u('uCam'), uZoomK: u('uZoomK'), uDpr: u('uDpr'), uHorizon: u('uHorizon'), uRim: u('uRim') };
     return true;
   } catch (e){
     globeMarks.failed = true;
@@ -10053,7 +10170,7 @@ function globeMarksDraw(gl, projArr, rotArr){
   gl.uniformMatrix4fv(L.uProj, false, projArr);
   gl.uniformMatrix3fv(L.uRot, false, rotArr);
   gl.uniform1f(L.uDist, globe.dist);
-  gl.uniform1f(L.uHorizon, 1 / globe.dist + (1 - 1 / globe.dist) * 0.02);
+  globeGpuCam(gl, L, 0.02);
   gl.uniform1f(L.uZoomK, zoomK * 0.8 / 0.8);
   gl.uniform1f(L.uDpr, globe.dpr || 1);
   gl.uniform1f(L.uRim, zoomK > 1.6 ? 1 : 0);
@@ -10217,7 +10334,7 @@ function globeTerrDraw(gl){
   const f = liveBorders.frame;
   if (!f || !f.rings || !globeGpuInit(gl)) return;
   {
-    const fv0 = 1 / Math.tan(GLOBE_FOV / 2), k0 = 1 / (globeBlocksPerRad() * (globe.dist - 1) / (fv0 * globeHalf()));
+    const fv0 = 1 / Math.tan(GLOBE_FOV / 2), k0 = 1 / (globeBlocksPerRad() * (globeCamL() - 1) / (fv0 * globeHalf()));
     if (k0 >= HIST_CLOSE_FROM_K) return;               // close up: chunk-true borders, drawn like the flat map
   }
   let fid = globeTerrFrameIds.get(f); if (!fid){ fid = ++globeTerrFrameN; globeTerrFrameIds.set(f, fid); }
@@ -10233,7 +10350,7 @@ function globeTerrDraw(gl){
   const M = globeMatrix();
   gl.uniformMatrix3fv(L.uRot, false, new Float32Array([M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]]));
   gl.uniform1f(L.uDist, globe.dist);
-  gl.uniform1f(L.uHorizon, 1 / globe.dist);
+  globeGpuCam(gl, L, 0);
   gl.uniform1f(L.uPoint, 0);
   gl.uniform2f(L.uNudge, 0, 0);
   gl.disableVertexAttribArray(L.aSize);
@@ -10861,13 +10978,14 @@ function globeWire(){
   ['pointerdown', 'wheel', 'keydown'].forEach(ev => ov.addEventListener(ev, () => { globe.intro = null; }, { passive: true }));
   ov.addEventListener('contextmenu', (e) => { if (mapProjection === 'globe') e.preventDefault(); });
   ov.addEventListener('pointerdown', (e) => {
-    if (e.button === 2 && e.pointerType === 'mouse' && !globe.jump){
+    if (globe.freeMode && globe.look) return;          // one finger looks; the rest wait
+    if (((e.button === 2 && e.pointerType === 'mouse') || globe.freeMode) && !globe.jump){
       ov.setPointerCapture(e.pointerId);
       globe.look = { p: local(e), id: e.pointerId };
       globe.zoomGoal = null; globe.vLat = globe.vLon = 0; globeFreeState().recentre = false;
       return;
     }
-    if (globeOff()) globeFreeRecentre();
+    if (globeOff() && !globe.freeMode) globeFreeRecentre();
     ov.setPointerCapture(e.pointerId);
     globe.pointers.set(e.pointerId, local(e));
     globe.vLat = globe.vLon = 0;
@@ -10963,7 +11081,7 @@ function globeWire(){
     e.preventDefault();
     const p = local(e);
     const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
-    if (globeOff()){      // looking away: the wheel moves you along your view
+    if (globeOff() || globe.freeMode){      // the wheel moves you along your view
       const S = globeFreeState(), g = globeFreeGap();
       S.v[2] += Math.max(-240, Math.min(240, e.deltaY * unit)) * 0.012 * g;
       S.t = 0; globeRequestDraw();
@@ -10976,6 +11094,8 @@ function globeWire(){
   }, { passive: false });
 
   ov.addEventListener('keydown', (e) => {
+    if (globe.freeMode && e.key.startsWith('Arrow')) return;
+    if (globe.freeMode && (e.key === '+' || e.key === '=' || e.key === '-')){ globeFreePush(e.key === '-' ? 1 : -1); e.preventDefault(); return; }
     if (e.key.startsWith('Arrow') && globeOff()) globeFreeRecentre();
     const step = 6 * Math.min(globe.dist - 1, 6) / 3;
     if (e.key === 'ArrowLeft') globe.lon -= step;
@@ -10991,14 +11111,17 @@ function globeWire(){
   });
 
   ov.addEventListener('dblclick', (e) => {
+    if (globe.freeMode) return;
     const p = local(e);
     const g = globePick(p[0], p[1]);
     if (g){ globe.lat = Math.max(-84, Math.min(84, g.lat)); globe.lon = g.lon; }
     globeZoomSmooth(1 + (globe.dist - 1) * 0.55, null);
   });
 
-  document.getElementById('globeIn').addEventListener('click', () => globeZoomSmooth(1 + (globe.dist - 1) * 0.7, null));
-  document.getElementById('globeOut').addEventListener('click', () => globeZoomSmooth(1 + (globe.dist - 1) / 0.7, null));
+  document.getElementById('globeIn').addEventListener('click', () => globe.freeMode ? globeFreePush(-1) : globeZoomSmooth(1 + (globe.dist - 1) * 0.7, null));
+  document.getElementById('globeOut').addEventListener('click', () => globe.freeMode ? globeFreePush(1) : globeZoomSmooth(1 + (globe.dist - 1) / 0.7, null));
+  document.getElementById('globeFree').addEventListener('click', () => globe.freeMode ? globeFreeExit() : globeFreeEnter());
+  document.getElementById('globeFreeBack').addEventListener('click', () => globeFreeExit());
 }
 
 /* Zooming past the closest the globe allows lands in the flat map, at the
@@ -11087,7 +11210,7 @@ function globeSpinStep(now){
   const onMoon = mapWorld === 'moon';
   const card = document.getElementById('globeCard');
   // Calm, and only from afar: close in, the ground holds still under you.
-  const want = spaceFxOn() && !globe.jump && !globe.recording && !(hist.on && hist.playing) && !document.hidden
+  const want = spaceFxOn() && !globe.jump && !globe.freeMode && !globe.recording && !(hist.on && hist.playing) && !document.hidden
     && !(card && !card.hidden) && !globe.pinch
     ? 2 * Math.max(0, Math.min(1, ((onMoon ? 99 : globe.dist) - 2.2) / 2)) : 0;
   S.v += (want - S.v) * Math.min(1, dt * 1.5);
@@ -11124,15 +11247,15 @@ function globeLightsInit(gl){
   const p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, `
     attribute vec3 aPos; attribute vec2 aW;
-    uniform mat4 uProj; uniform mat3 uRot; uniform float uDist, uK, uDpr, uFade, uHorizon; uniform vec3 uLight;
+    uniform mat4 uProj; uniform mat3 uRot; uniform float uDist, uK, uDpr, uFade, uHorizon; uniform vec3 uLight; uniform vec2 uCam;
     varying float vA; varying float vE;
     void main(){
       vec3 p = uRot * aPos;
       float night = smoothstep(0.03, -0.2, dot(p, uLight));
-      vA = night * uFade * (p.z < uHorizon ? 0.0 : 1.0);
+      vA = night * uFade * (dot(p, normalize(vec3(uCam, uDist))) < uHorizon ? 0.0 : 1.0);
       vE = aW.y;
       gl_PointSize = vA > 0.0 ? max(2.0, aW.x * uK * uDpr) : 0.0;
-      gl_Position = uProj * vec4(p.x * 1.0004, p.y * 1.0004, p.z * 1.0004 - uDist, 1.0);
+      gl_Position = uProj * vec4(p * 1.0004 - vec3(uCam, uDist), 1.0);
     }`));
   gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `
     precision mediump float;
@@ -11148,7 +11271,7 @@ function globeLightsInit(gl){
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = n => gl.getUniformLocation(p, n), a = n => gl.getAttribLocation(p, n);
   globeLights.loc = { aPos: a('aPos'), aW: a('aW'), uProj: u('uProj'), uRot: u('uRot'), uDist: u('uDist'), uK: u('uK'),
-    uDpr: u('uDpr'), uFade: u('uFade'), uHorizon: u('uHorizon'), uLight: u('uLight') };
+    uDpr: u('uDpr'), uFade: u('uFade'), uHorizon: u('uHorizon'), uLight: u('uLight'), uCam: u('uCam') };
   globeLights.prog = p;
   return true;
 }
@@ -11156,7 +11279,7 @@ function globeLightsDraw(gl){
   if (!dayNightOn() || hist.on || globe.recording || !globe.sky || !globe.sky.ok || globeOnMoon() || globe.jump) return;
   // dimmer while the ball is small, so far out the night side glows, not burns
   const rpx = globeRadiusPx();
-  const fade = Math.max(0, Math.min(1, (globe.dist - 1.25) / 0.45)) * Math.max(0, Math.min(1, (rpx - 90) / 160)) * (0.5 + 0.5 * Math.max(0, Math.min(1, (rpx - 250) / 600)));
+  const fade = Math.max(0, Math.min(1, (globeCamL() - 1.25) / 0.45)) * Math.max(0, Math.min(1, (rpx - 90) / 160)) * (0.5 + 0.5 * Math.max(0, Math.min(1, (rpx - 250) / 600)));
   if (fade <= 0 || !globe.projArr || !globeLightsInit(gl)) return;
   const a1 = (state && state.towns) || [], a2 = (worldCache && worldCache.towns) || [];
   const all = a2.length > a1.length ? a2 : a1;
@@ -11188,7 +11311,7 @@ function globeLightsDraw(gl){
   gl.uniform1f(L.uK, Math.max(1, Math.min(2.2, globeRadiusPx() / 300)));
   gl.uniform1f(L.uDpr, globe.dpr || 1);
   gl.uniform1f(L.uFade, fade);
-  gl.uniform1f(L.uHorizon, 1 / globe.dist);
+  globeGpuCam(gl, L, 0);
   gl.uniform3f(L.uLight, Ld[0], Ld[1], Ld[2]);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   gl.depthFunc(gl.LEQUAL); gl.depthMask(false);

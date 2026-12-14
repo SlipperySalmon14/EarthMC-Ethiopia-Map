@@ -3468,6 +3468,8 @@ const IS_SMALL_SCREEN = window.matchMedia('(max-width: 820px)').matches;
  * The Map layers box turns it back on for anyone who wants to risk it. */
 let showTerrain = !IS_SMALL_SCREEN;
 let showTowns = false;  // same reasoning — town markers get their own independent toggle
+let spaceFx = (() => { try { return localStorage.getItem('spaceFx') !== '0'; } catch (_e){ return true; } })();
+function spaceFxOn(){ return spaceFx && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 let showDim = false;    // translucent mask over terrain, off by default so the map reads normally
 // Recolours towns by how long since their most recent resident login, rather
 // than by nation. Thresholds are in ACTIVITY_COLORS below.
@@ -6862,7 +6864,14 @@ function globeEnsureBuilt(){
     uniform sampler2D uTex; uniform float uHasTex; uniform float uBright; uniform float uTile; uniform float uMoon; uniform vec3 uCap;
     uniform vec3 uLight; uniform sampler2D uMoonTex; uniform float uMoonMod; uniform float uShade;
     uniform sampler2D uSkinTex, uDetail; uniform float uDetailK, uDetailW;
+    uniform float uNight, uClouds, uTime, uSeamW; uniform vec2 uEdge; uniform vec3 uSea, uNightL;
     varying vec2 vUv; varying vec3 vN; varying vec3 vView; varying float vLat; varying vec3 vSph;
+    float h13(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    float vn(vec3 p){
+      vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h13(i), h13(i + vec3(1,0,0)), f.x), mix(h13(i + vec3(0,1,0)), h13(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(h13(i + vec3(0,0,1)), h13(i + vec3(1,0,1)), f.x), mix(h13(i + vec3(0,1,1)), h13(i + vec3(1,1,1)), f.x), f.y), f.z);
+    }
     void main(){
       vec3 n = normalize(vN);
       vec4 t = texture2D(uTex, vUv);
@@ -6883,12 +6892,49 @@ function globeEnsureBuilt(){
         vec2 mu = vec2(atan(q.x, q.z) / 6.2831853 + 0.5, 0.5 - asin(clamp(q.y, -1.0, 1.0)) / 3.1415927);
         base *= mix(1.0, texture2D(uMoonTex, mu).a * 2.0, uMoonMod);
       }
-      float diff = max(dot(n, uLight), 0.0);
+      float keep = 1.0;
+      if (uMoon < 0.5 && uHasTex > 0.5){
+        vec3 q = normalize(vSph);
+        // The map's last degrees by the poles ease into open sea and pack ice
+        // (the map itself stops there), instead of a smeared edge.
+        float la = asin(clamp(q.y, -1.0, 1.0));
+        float w = max(smoothstep(uEdge.x - 0.06, uEdge.x + 0.008, la), smoothstep(-uEdge.y - 0.06, -uEdge.y + 0.008, -la));
+        if (w > 0.0){
+          float edge = la > 0.0 ? uEdge.x : -uEdge.y;
+          float toPole = clamp((abs(la) - edge + 0.03) / (1.5708 - edge + 0.03), 0.0, 1.0);
+          float ice = smoothstep(0.6, 0.72, vn(q * 26.0) * 0.55 + vn(q * 71.0) * 0.3 + vn(q * 190.0) * 0.15 + toPole * 0.42);
+          vec3 sea = uSea * (0.9 + 0.18 * vn(q * 55.0));
+          vec3 pk = vec3(0.78, 0.84, 0.92) * (0.86 + 0.16 * vn(q * 140.0));
+          base = mix(base, mix(sea, pk, ice), w);
+          keep = 1.0 - w;
+        }
+        // The world's edge, out in the Pacific: the close pictures stop just
+        // short of it and the ball's own picture (seamless there) shows.
+        if (uTile > 0.5) keep *= smoothstep(0.5 * uSeamW, 1.5 * uSeamW, 3.14159265 - abs(atan(q.x, q.z)));
+      }
+      float kd = dot(n, uLight);
+      float diff = max(kd, 0.0);
       // Lit like a planet from afar; close in, the map's own colours, as in game.
-      vec3 col = base * mix(1.0, uMoon > 0.5 ? 0.25 + 0.9 * diff : 0.5 + 0.62 * diff, uShade) * uBright;
+      float day = uMoon > 0.5 ? 0.25 + 0.9 * diff : 0.5 + 0.62 * diff;
+      float kn = dot(n, uNightL);
+      if (uMoon < 0.5) day = mix(day, 0.15, smoothstep(0.05, -0.3, kn) * uNight);
+      vec3 col = base * mix(1.0, day, uShade) * uBright;
+      if (uClouds > 0.0 && uMoon < 0.5){
+        vec3 q = normalize(vSph);
+        float a = uTime * 0.004, ca = cos(a), sa = sin(a);
+        vec3 cq = vec3(ca * q.x - sa * q.z, q.y, sa * q.x + ca * q.z);
+        // Thin, streaky weather: stretched along the winds, thickest in the
+        // storm belts, never a solid sheet.
+        vec3 wq = cq * vec3(1.0, 2.2, 1.0);
+        float c = vn(wq * 6.0) * 0.45 + vn(wq * 14.0 + 7.0) * 0.3 + vn(wq * 33.0 + 3.0) * 0.25;
+        float la2 = asin(clamp(q.y, -1.0, 1.0));
+        float belt = 0.55 + 0.45 * max(exp(-pow((abs(la2) - 0.9) / 0.25, 2.0)), exp(-pow(la2 / 0.12, 2.0)));
+        float cl = smoothstep(0.5, 0.78, c) * belt * uClouds;
+        col = mix(col, vec3(0.94, 0.96, 1.0) * (0.1 + 0.95 * smoothstep(-0.15, 0.6, min(kd, kn + 0.3))), cl * 0.38);
+      }
       float rim = pow(1.0 - max(dot(n, normalize(vView)), 0.0), 2.6);
       col = mix(col, uMoon > 0.5 ? vec3(0.86, 0.85, 0.82) : vec3(0.42, 0.62, 1.0), rim * (uMoon > 0.5 ? 0.16 : 0.6));
-      gl_FragColor = vec4(col, uTile > 0.5 ? t.a : 1.0);
+      gl_FragColor = vec4(col, (uTile > 0.5 ? t.a : 1.0) * (uTile > 0.5 ? keep : 1.0));
     }`));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
@@ -6904,6 +6950,9 @@ function globeEnsureBuilt(){
     uMoonMod: gl.getUniformLocation(prog, 'uMoonMod'), uShade: gl.getUniformLocation(prog, 'uShade'),
     uSkinTex: gl.getUniformLocation(prog, 'uSkinTex'), uDetail: gl.getUniformLocation(prog, 'uDetail'),
     uDetailK: gl.getUniformLocation(prog, 'uDetailK'), uDetailW: gl.getUniformLocation(prog, 'uDetailW'),
+    uNight: gl.getUniformLocation(prog, 'uNight'), uClouds: gl.getUniformLocation(prog, 'uClouds'),
+    uTime: gl.getUniformLocation(prog, 'uTime'), uSeamW: gl.getUniformLocation(prog, 'uSeamW'),
+    uEdge: gl.getUniformLocation(prog, 'uEdge'), uSea: gl.getUniformLocation(prog, 'uSea'), uNightL: gl.getUniformLocation(prog, 'uNightL'),
   };
 
   // A latitude/longitude mesh. The seam column is doubled (u = 0 and u = 1)
@@ -7082,6 +7131,10 @@ async function globeBuildTexture(){
       ectx.globalAlpha = 1;
     }
   }
+  try {
+    ectx.drawImage(eq, 3, 0, 1, H, 0, 0, 3, H);
+    ectx.drawImage(eq, W - 4, 0, 1, H, W - 3, 0, 3, H);
+  } catch (_e){}
   mos.width = mos.height = 0;            // free the mosaic
 
   try {
@@ -7097,6 +7150,8 @@ async function globeBuildTexture(){
     if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT,
       Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     globe.tex = tex; globe.hasTex = true; globe.skinBpp = (c.xE - c.xW) / W;
+    globe.edgeLat = [globeLonLat(0, z0 + top * bpp)[1] * GLOBE_D2R, globeLonLat(0, z0 + bottom * bpp)[1] * GLOBE_D2R];
+    globe.seaRgb = sea.map(v => v / 255);
     if (mapWorld !== 'earth'){ globeStashSkin('earth'); globeStatus(''); return; }   // the moon was picked meanwhile
   } catch (_e){
     if (!globe.viaWorker){ globe.viaWorker = true; globe.texState = 'none'; return globeBuildTexture(); }
@@ -7557,14 +7612,41 @@ function globeSkyBuild(gl){
 
   /* Near stars: real points round the two worlds (14 to 60 world radii
      out), so as you turn and pull back they drift against the far sky. */
-  const nNear = IS_SMALL_SCREEN ? 500 : 1000, near = [];
+  /* Round 9: layers from 14 to 400 world radii out, so near and far drift
+     at different speeds; a few are big and bright, most are faint. */
+  const nNear = IS_SMALL_SCREEN ? 1100 : 2400, near = [];
   for (let i = 0; i < nNear; i++){
     const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, rr = Math.sqrt(1 - z * z);
-    const r = 14 * Math.pow(60 / 14, rnd());
-    const m = Math.pow(rnd(), 4);
+    const r = 14 * Math.pow(400 / 14, rnd());
+    const big = rnd() < 0.03;
+    const m = big ? 0.7 + 0.3 * rnd() : Math.pow(rnd(), 4);
     const tint = tints[Math.min(tints.length - 1, Math.floor(rnd() * tints.length))];
-    near.push(r * rr * Math.cos(a), r * z, r * rr * Math.sin(a), 0.22 + 0.6 * m, 1.1 + 1.6 * m, tint[0], tint[1], tint[2]);
+    near.push(r * rr * Math.cos(a), r * z, r * rr * Math.sin(a), 0.22 + 0.6 * m, 1.1 + (big ? 2.6 : 1.6) * m, tint[0], tint[1], tint[2]);
   }
+  /* Soft gas clouds, each at its own distance (so they slide over one
+     another as you move), and a few far galaxies. Quads of 6 corners. */
+  const vols = [], quadC = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+  const addVol = (pos, rad, asp, ang, alpha, col) => { for (const q of quadC) vols.push(pos[0], pos[1], pos[2], q[0], q[1], rad, asp, ang, alpha, col[0], col[1], col[2]); };
+  const gasCols = [[0.62, 0.24, 0.4], [0.26, 0.38, 0.72], [0.22, 0.5, 0.56], [0.5, 0.36, 0.62], [0.7, 0.42, 0.3]];
+  const nVol = IS_SMALL_SCREEN ? 12 : 26;
+  for (let i = 0; i < nVol; i++){
+    const inBand = i < nVol * 0.65;
+    let d;
+    if (inBand){ const a = gauss() * 1.2, o = gauss() * 0.1; d = globeNorm([0, 1, 2].map(k => U[k] * Math.cos(a) + V2[k] * Math.sin(a) + N[k] * o)); }
+    else { const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, rr = Math.sqrt(1 - z * z); d = [rr * Math.cos(a), z, rr * Math.sin(a)]; }
+    const dist = 40 * Math.pow(10, rnd());
+    const c = gasCols[Math.floor(rnd() * gasCols.length)];
+    addVol(d.map(v => v * dist), dist * (0.06 + 0.14 * rnd()), 0.35 + 0.65 * rnd(), rnd() * Math.PI, (inBand ? 0.085 : 0.05) * (0.6 + 0.8 * rnd()), c);
+  }
+  for (let i = 0; i < (IS_SMALL_SCREEN ? 4 : 7); i++){
+    const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, rr = Math.sqrt(1 - z * z);
+    const dist = 6000;
+    addVol([rr * Math.cos(a) * dist, z * dist, rr * Math.sin(a) * dist], dist * (0.0035 + 0.004 * rnd()), 0.25 + 0.6 * rnd(), rnd() * Math.PI, 0.32 + 0.25 * rnd(), [0.86, 0.84, 0.96]);
+  }
+  const volBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, volBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vols), gl.STATIC_DRAW);
+  const volCount = vols.length / 12;
   const nearBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, nearBuf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(near), gl.STATIC_DRAW);
@@ -7577,7 +7659,7 @@ function globeSkyBuild(gl){
     precision highp float;
     uniform sampler2D uBodyTex, uMaria; uniform float uDpr;
     uniform mat3 uBodyRot; uniform vec3 uLight, uCapC; uniform vec4 uG0, uG1, uG2;
-    uniform vec2 uBodyPx; uniform float uBodyRp, uKind, uSkin, uBright;
+    uniform vec2 uBodyPx; uniform float uBodyRp, uKind, uSkin, uBright, uAmb;
     void main(){
       vec2 p = gl_FragCoord.xy / uDpr;
       vec2 of = (p - uBodyPx) / uBodyRp;
@@ -7601,7 +7683,7 @@ function globeSkyBuild(gl){
         } else alb = uSkin > 0.5 ? texture2D(uBodyTex, uv).rgb : vec3(0.09, 0.15, 0.30);
         // Exactly as the globe itself is lit, so arriving changes nothing.
         float diff = max(dot(nl, uLight), 0.0);
-        vec3 lit = alb * (moon ? 0.25 + 0.9 * diff : 0.5 + 0.62 * diff) * uBright;
+        vec3 lit = alb * (moon ? uAmb + 0.9 * diff : 0.5 + 0.62 * diff) * uBright;
         float rim = pow(1.0 - nl.z, 2.6);
         lit = mix(lit, moon ? vec3(0.86, 0.85, 0.82) : vec3(0.42, 0.62, 1.0), rim * (moon ? 0.16 : 0.6));
         float a = clamp((1.0 - o) * uBodyRp + 0.5, 0.0, 1.0);
@@ -7681,29 +7763,89 @@ function globeSkyBuild(gl){
   /* The Sun's disc and close glare: worked out for every screen pixel at
      the device's own resolution, so it stays round and crisp on any phone
      and moves smoothly with the sky. */
+  const volP = program(`
+    attribute vec3 aC; attribute vec2 aQ; attribute vec4 aS; attribute vec3 aCol;
+    uniform mat3 uRot; uniform vec2 uBall, uWH; uniform float uFH, uDist, uMaxR, uFade;
+    varying vec2 vQ; varying vec3 vCol;
+    void main(){
+      vec3 v = uRot * aC - vec3(0.0, 0.0, uDist);
+      vec2 c = uBall + v.xy / max(-v.z, 1e-3) * uFH;
+      float pr = min(aS.x / max(-v.z, 1e-3) * uFH, uMaxR);
+      float ca = cos(aS.z), sa = sin(aS.z);
+      vec2 o = vec2(aQ.x * pr, aQ.y * pr * aS.y);
+      o = vec2(ca * o.x - sa * o.y, sa * o.x + ca * o.y);
+      gl_Position = vec4((c + o) / uWH * 2.0 - 1.0, 1.0, 1.0);
+      if (v.z > -1.0 || pr < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      vQ = aQ;
+      vCol = aCol * aS.w * uFade;
+    }`, `
+    precision mediump float;
+    varying vec2 vQ; varying vec3 vCol;
+    void main(){
+      float r2 = dot(vQ, vQ);
+      vec3 c = vCol * exp(-r2 * 3.2) * max(0.0, 1.0 - r2);
+      gl_FragColor = vec4(c, max(max(c.r, c.g), c.b));
+    }`);
+  const metP = program(`
+    attribute vec2 aQ; uniform vec2 uA, uD, uWH; uniform float uL, uW;
+    varying vec2 vQ;
+    void main(){
+      vec2 t = vec2(aQ.x * 0.5 + 0.5, aQ.y);
+      vec2 n = vec2(-uD.y, uD.x);
+      gl_Position = vec4((uA - uD * t.x * uL + n * t.y * uW) / uWH * 2.0 - 1.0, 1.0, 1.0);
+      vQ = t;
+    }`, `
+    precision mediump float;
+    uniform float uK; varying vec2 vQ;
+    void main(){
+      float a = pow(1.0 - vQ.x, 2.2) * exp(-vQ.y * vQ.y * 5.0) * uK;
+      vec3 c = vec3(0.86, 0.92, 1.0) * a;
+      gl_FragColor = vec4(c, a);
+    }`);
   const sunP = program(`
     attribute vec2 aQ; uniform vec2 uSunPx, uWH; uniform float uSunR;
     void main(){ gl_Position = vec4((uSunPx + aQ * uSunR) / uWH * 2.0 - 1.0, 1.0, 1.0); }`, `
     precision highp float;
-    uniform mat3 uRot; uniform vec2 uC; uniform float uHalf, uTan, uDpr, uPxA, uK; uniform vec3 uSunDir;
+    uniform mat3 uRot; uniform vec2 uC; uniform float uHalf, uTan, uDpr, uPxA, uK, uTime, uFx; uniform vec3 uSunDir;
+    float h13(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    float vn(vec3 p){
+      vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h13(i), h13(i + vec3(1,0,0)), f.x), mix(h13(i + vec3(0,1,0)), h13(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(h13(i + vec3(0,0,1)), h13(i + vec3(1,0,1)), f.x), mix(h13(i + vec3(0,1,1)), h13(i + vec3(1,1,1)), f.x), f.y), f.z);
+    }
     void main(){
       vec2 p = gl_FragCoord.xy / uDpr;
       vec3 sd = normalize(vec3((p - uC) / uHalf * uTan, -1.0) * uRot);
       float sa = 2.0 * asin(clamp(length(sd - uSunDir) * 0.5, 0.0, 1.0));
       const float R = 0.0095;
+      vec3 t1 = normalize(cross(uSunDir, abs(uSunDir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+      vec3 t2 = cross(uSunDir, t1);
+      vec2 uv = vec2(dot(sd - uSunDir, t1), dot(sd - uSunDir, t2)) / R;     // 1 = the Sun's edge
+      float r = sa / R;
       float disc = 1.0 - smoothstep(R - uPxA, R + uPxA, sa);
-      float mu = sqrt(max(0.0, 1.0 - (sa * sa) / (R * R)));
-      vec3 c = vec3(1.0, 0.985, 0.95) * disc * (0.74 + 0.26 * mu) * 1.15
-             + vec3(1.0, 0.93, 0.8) * (0.5 * exp(-sa / 0.011) + 0.16 * exp(-sa / 0.028));
-      c *= uK;
+      float mu = sqrt(max(0.0, 1.0 - min(1.0, r * r)));
+      // A hot surface: boiling grain, darker and redder toward the edge.
+      float tm = uTime * uFx;
+      float gr = 0.9 + 0.16 * vn(vec3(uv * 7.0, tm * 0.25)) + 0.06 * vn(vec3(uv * 15.0, tm * 0.4 + 9.0));
+      vec3 surf = mix(vec3(1.0, 0.55, 0.22), vec3(1.0, 0.95, 0.86), pow(mu, 0.45)) * (0.5 + 0.55 * pow(mu, 0.5)) * mix(1.0, gr, uFx);
+      // The corona: soft uneven streamers, and an inner glow hugging the edge.
+      vec2 dir = uv / max(r, 1e-4);
+      float st = vn(vec3(dir * 3.2, 1.7 + tm * 0.02)) * 0.7 + vn(vec3(dir * 9.0, 4.3)) * 0.3;
+      float out1 = max(r - 1.0, 0.0);
+      float cor = (exp(-out1 / 0.13) * 0.55 + exp(-out1 / (0.55 + 0.7 * st)) * (0.18 + 0.5 * st * st) * uFx) * (1.0 - disc);
+      float bloom = 0.2 * exp(-sa / 0.016) + 0.09 * exp(-sa / 0.04);
+      vec3 c = surf * disc * 1.08 + vec3(1.0, 0.86, 0.64) * cor + vec3(1.0, 0.9, 0.74) * bloom * (1.0 - disc);
+      c *= uK * smoothstep(0.11, 0.075, sa);
       gl_FragColor = vec4(c, max(max(c.r, c.g), c.b));   // premultiplied, added
     }`);
   globe.sky = {
-    ok: true, sunP, sunL: B.locs(sunP, ['aQ', 'uSunPx', 'uWH', 'uSunR', 'uRot', 'uC', 'uHalf', 'uTan', 'uDpr', 'uPxA', 'uK', 'uSunDir']), quad: B.quad, moonTex, starBuf, lineBuf, starCount: stars.length / 8, lineCount: nLines,
+    ok: true, sunP, sunL: B.locs(sunP, ['aQ', 'uSunPx', 'uWH', 'uSunR', 'uRot', 'uC', 'uHalf', 'uTan', 'uDpr', 'uPxA', 'uK', 'uSunDir', 'uTime', 'uFx']), quad: B.quad, moonTex, starBuf, lineBuf, starCount: stars.length / 8, lineCount: nLines,
     body: { earth: bodyEarth, moon: bodyMoon }, sunDir,
     cv, g2, low, lowL: A.locs(low, ['aQ', 'uBall', 'uGlowK', 'uSunDir', 'uSky', 'uRot', 'uC', 'uFocus', 'uHalf', 'uTan', 'uLow', 'uR', 'uG0', 'uG1', 'uG2', 'uWarp', 'uFlash']), lowQuad: A.quad, cube,
-    bodyP, bodyL: B.locs(bodyP, ['aQ', 'uWH', 'uReach', 'uBodyTex', 'uMaria', 'uDpr', 'uBodyRot', 'uLight', 'uCapC', 'uG0', 'uG1', 'uG2', 'uBodyPx', 'uBodyRp', 'uKind', 'uSkin', 'uBright']),
+    bodyP, bodyL: B.locs(bodyP, ['aQ', 'uWH', 'uReach', 'uBodyTex', 'uMaria', 'uDpr', 'uBodyRot', 'uLight', 'uCapC', 'uG0', 'uG1', 'uG2', 'uBodyPx', 'uBodyRp', 'uKind', 'uSkin', 'uBright', 'uAmb']),
     mariaTex,
+    volP, volBuf, volCount, volL: B.locs(volP, ['aC', 'aQ', 'aS', 'aCol', 'uRot', 'uBall', 'uWH', 'uFH', 'uDist', 'uMaxR', 'uFade']),
+    metP, metL: B.locs(metP, ['aQ', 'uA', 'uD', 'uWH', 'uL', 'uW', 'uK']), metNext: performance.now() + 12000 + Math.random() * 20000,
     nearP, nearBuf, nearCount: nNear, nearL: B.locs(nearP, ['aPos', 'aBS', 'aCol', 'uRot', 'uBall', 'uWH', 'uFH', 'uDist', 'uDpr', 'uFade']),
     st, stL: B.locs(st, ['aDir', 'aBS', 'aCol', 'aEnd', 'uWarp', 'uLines', 'uTime', 'uTwk', 'uRot', 'uC', 'uWH', 'uFocus', 'uHalf', 'uTan', 'uDpr', 'uBodyPx', 'uBodyRp']),
     ms: 0,
@@ -7808,7 +7950,21 @@ function globeSkyDraw(gl, M, r){
     gl.uniform2f(L.uWH, globe.w, H); gl.uniform1f(L.uReach, 1.3); gl.uniform1f(L.uDpr, globe.dpr);
     const Bm = F.b.rot;
     gl.uniformMatrix3fv(L.uBodyRot, false, new Float32Array([Bm[0], Bm[3], Bm[6], Bm[1], Bm[4], Bm[7], Bm[2], Bm[5], Bm[8]]));
-    gl.uniform3fv(L.uLight, F.light);
+    {
+      let Lb = F.light, amb = 0.25;
+      if (F.b.kind === 1 && spaceFxOn()){
+        const P = 29.530588853, age = (((Date.now() / 864e5 - 10962.7597) % P) + P) % P;
+        const ph = Math.abs(Math.PI - 2 * Math.PI * age / P);            // 0 full, pi new
+        const sx = F.light[0], sy = F.light[1], sl = Math.hypot(sx, sy) || 1;
+        const want = [Math.sin(ph) * sx / sl, Math.sin(ph) * sy / sl, Math.cos(ph)];
+        // Blended back to the real light as a jump starts, so nothing pops.
+        const w = J ? Math.max(0, 1 - (performance.now() - J.t0) / 700) : 1;
+        Lb = globeNorm([0, 1, 2].map(i => F.light[i] * (1 - w) + want[i] * w));
+        amb = 0.25 + (0.08 - 0.25) * w;
+      }
+      gl.uniform3fv(L.uLight, Lb);
+      gl.uniform1f(L.uAmb, amb);
+    }
     const cap = globe.moonCap || [0.45, 0.45, 0.44];
     gl.uniform3f(L.uCapC, cap[0], cap[1], cap[2]);
     const HG = GLOBE_HALO[F.b.go];
@@ -7863,6 +8019,54 @@ function globeSkyDraw(gl, M, r){
     gl.enableVertexAttribArray(N.aCol); gl.vertexAttribPointer(N.aCol, 3, gl.FLOAT, false, 32, 20);
     gl.drawArrays(gl.POINTS, 0, s.nearCount);
     gl.disableVertexAttribArray(N.aPos); gl.disableVertexAttribArray(N.aBS); gl.disableVertexAttribArray(N.aCol);
+    if (spaceFxOn() && s.volCount){
+      const Vl = s.volL;
+      gl.useProgram(s.volP);
+      gl.uniformMatrix3fv(Vl.uRot, false, Rm);
+      gl.uniform2f(Vl.uBall, F.ballX, H - F.ballYDown); gl.uniform2f(Vl.uWH, globe.w, H);
+      gl.uniform1f(Vl.uFH, F.f * F.half); gl.uniform1f(Vl.uDist, globe.dist);
+      gl.uniform1f(Vl.uMaxR, 0.6 * Math.max(globe.w, H)); gl.uniform1f(Vl.uFade, 1 - warp);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s.volBuf);
+      gl.enableVertexAttribArray(Vl.aC); gl.vertexAttribPointer(Vl.aC, 3, gl.FLOAT, false, 48, 0);
+      gl.enableVertexAttribArray(Vl.aQ); gl.vertexAttribPointer(Vl.aQ, 2, gl.FLOAT, false, 48, 12);
+      gl.enableVertexAttribArray(Vl.aS); gl.vertexAttribPointer(Vl.aS, 4, gl.FLOAT, false, 48, 20);
+      gl.enableVertexAttribArray(Vl.aCol); gl.vertexAttribPointer(Vl.aCol, 3, gl.FLOAT, false, 48, 36);
+      gl.drawArrays(gl.TRIANGLES, 0, s.volCount);
+      gl.disableVertexAttribArray(Vl.aC); gl.disableVertexAttribArray(Vl.aQ); gl.disableVertexAttribArray(Vl.aS); gl.disableVertexAttribArray(Vl.aCol);
+    }
+    // Now and then a shooting star, out in the sky, never over the globe.
+    const tnow = performance.now();
+    if (spaceFxOn() && !J){
+      if (!s.met && tnow >= s.metNext){
+        const ang = Math.PI * (0.15 + 0.7 * Math.random()) * (Math.random() < 0.5 ? 1 : -1) - Math.PI / 2;
+        const W0 = globe.w, R0 = r * 1.2;
+        let x = 0, y = 0;
+        for (let tries = 0; tries < 8; tries++){
+          x = W0 * (0.1 + 0.8 * Math.random()); y = H * (0.3 + 0.65 * Math.random());
+          if (Math.hypot(x - F.ballX, y - (H - F.ballYDown)) > R0) break;
+        }
+        s.met = { t0: tnow, x, y, dx: Math.cos(ang), dy: Math.sin(ang), dur: 650 + 400 * Math.random(), sp: Math.min(W0, H) * (0.45 + 0.3 * Math.random()) };
+        s.metNext = tnow + 25000 + Math.random() * 45000;
+      }
+      const m = s.met;
+      if (m){
+        const e = (tnow - m.t0) / m.dur;
+        if (e >= 1) s.met = null;
+        else {
+          const Ml = s.metL, hx = m.x + m.dx * m.sp * e * (m.dur / 1000), hy = m.y + m.dy * m.sp * e * (m.dur / 1000);
+          gl.useProgram(s.metP);
+          gl.uniform2f(Ml.uA, hx, hy); gl.uniform2f(Ml.uD, m.dx, m.dy); gl.uniform2f(Ml.uWH, globe.w, H);
+          gl.uniform1f(Ml.uL, Math.min(globe.w, H) * 0.12 * Math.min(1, e * 4)); gl.uniform1f(Ml.uW, 1.1);
+          gl.uniform1f(Ml.uK, Math.sin(Math.PI * e) * 0.9);
+          gl.bindBuffer(gl.ARRAY_BUFFER, s.quad);
+          gl.enableVertexAttribArray(Ml.aQ); gl.vertexAttribPointer(Ml.aQ, 2, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          gl.disableVertexAttribArray(Ml.aQ);
+          requestAnimationFrame(() => globeRequestDraw());
+        }
+      }
+      if (IS_SMALL_SCREEN && !s.met){ clearTimeout(s.metT); s.metT = setTimeout(globeRequestDraw, Math.max(50, s.metNext - tnow)); }
+    }
     gl.useProgram(s.st);
   }
   /* A few stars twinkle softly, so the sky lives while you hold still (a
@@ -7889,6 +8093,7 @@ function globeSkyDraw(gl, M, r){
         gl.uniform2f(U.uSunPx, px, py); gl.uniform1f(U.uSunR, R); gl.uniform2f(U.uWH, globe.w, H);
         gl.uniform2f(U.uC, F.cx, H - F.cyDown); gl.uniform1f(U.uHalf, F.half); gl.uniform1f(U.uTan, 1 / F.f);
         gl.uniform1f(U.uDpr, globe.dpr); gl.uniform1f(U.uPxA, 0.75 / (ppr * globe.dpr)); gl.uniform1f(U.uK, k);
+        gl.uniform1f(U.uTime, performance.now() / 1000 % 10000); gl.uniform1f(U.uFx, spaceFxOn() ? 1 : 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, s.quad);
         gl.enableVertexAttribArray(U.aQ); gl.vertexAttribPointer(U.aQ, 2, gl.FLOAT, false, 0, 0);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -8118,6 +8323,7 @@ function globeFrame(){
   if (!globe.on) return;
   globeJumpStep(performance.now());
   globeZoomStep(performance.now());
+  globeIntroStep(performance.now());
 
   // Inertia after a fling.
   {
@@ -8156,11 +8362,22 @@ function globeFrame(){
   const f = 1 / Math.tan(GLOBE_FOV / 2), s = globeHalf();
   const n = Math.max(1e-6, (globe.dist - 1) * 0.3), fa = globe.dist + 1.2;
   const fx = f * s / (globe.w / 2), fy = f * s / (globe.h / 2);
-  gl.uniformMatrix4fv(globe.loc.uProj, false, new Float32Array([
+  gl.uniformMatrix4fv(globe.loc.uProj, false, globe.projArr = new Float32Array([
     fx, 0, 0, 0,  0, fy, 0, 0,  -2 * (globe.offX || 0) / globe.w, 2 * (globe.offY || 0) / globe.h, (fa + n) / (n - fa), -1,  0, 0, 2 * fa * n / (n - fa), 0]));
   // Column-major for WebGL: transpose of the row-major M.
-  gl.uniformMatrix3fv(globe.loc.uRot, false, new Float32Array([M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]]));
+  gl.uniformMatrix3fv(globe.loc.uRot, false, globe.rotArr = new Float32Array([M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]]));
   gl.uniform1f(globe.loc.uDist, globe.dist);
+  {
+    const fx = spaceFxOn() && globe.sky && globe.sky.ok && !globe.recording;
+    const L = globe.loc, E = globe.edgeLat || [1.45, -1.03], sea = globe.seaRgb || [0.11, 0.17, 0.36];
+    gl.uniform1f(L.uNight, fx ? 1 : 0);
+    gl.uniform1f(L.uClouds, fx ? 0.9 * Math.max(0, Math.min(1, (globe.dist - 1.8) / 1.2)) : 0);
+    const NL = globeNightDir(M);
+    gl.uniform3f(L.uNightL, NL[0], NL[1], NL[2]);
+    gl.uniform1f(L.uTime, performance.now() / 1000 % 100000);
+    gl.uniform1f(L.uSeamW, Math.max(2e-5, V.bpp * 1.5 / globeBlocksPerRad()));
+    gl.uniform2f(L.uEdge, E[0], E[1]); gl.uniform3f(L.uSea, sea[0], sea[1], sea[2]);
+  }
   gl.uniform1f(globe.loc.uHasTex, globe.hasTex && globe.terrain ? 1 : 0);
   gl.uniform1f(globe.loc.uBright, showDim ? 0.62 : 1.0);
   gl.uniform1f(globe.loc.uMoon, globeOnMoon() ? 1 : 0);
@@ -8207,6 +8424,7 @@ function globeFrame(){
     if (globe.terrain) globeDrawTiles(gl, V);
     globeTerrDraw(gl);
     globeGpuDraw(gl);
+    try { globeLightsDraw(gl); } catch (e){ globeLights.failed = true; }
   }
   /* The sky, after the ball: only the pixels the ball left empty. */
   if (globe.sky){
@@ -9973,6 +10191,7 @@ function globeWire(){
 
   /* The planner on the ball: a chunk under a screen point. */
   const chunkAt = (p) => { const g = globePick(p[0], p[1]); return g ? [Math.floor(g.x / 16), Math.floor(g.z / 16), g] : null; };
+  ['pointerdown', 'wheel', 'keydown'].forEach(ev => ov.addEventListener(ev, () => { globe.intro = null; }, { passive: true }));
   ov.addEventListener('pointerdown', (e) => {
     ov.setPointerCapture(e.pointerId);
     globe.pointers.set(e.pointerId, local(e));
@@ -10091,6 +10310,129 @@ function globeWire(){
 function globeMinDist(){
   return 1 + GLOBE_DEEPEST_BPP * globeHalf() / Math.tan(GLOBE_FOV / 2) / globeBlocksPerRad();
 }
+/* Where night falls: the readable key light, pulled hard toward the real
+   Sun, so a terminator crosses the far side of the ball and you see dusk
+   and city lights at the edge, while the side you look at stays lit. */
+function globeNightDir(M){
+  const s = globe.sky;
+  if (!s || !s.ok || !s.sunDir) return globeNorm(GLOBE_KEY);
+  const v = globeApply(globeSkyR(M), s.sunDir);
+  return globeNorm([GLOBE_KEY[0] + 0.6 * v[0], GLOBE_KEY[1] + 0.6 * v[1], GLOBE_KEY[2] + 0.6 * v[2]]);
+}
+/* --- city lights: every town, glowing on the night side ------------------ */
+const globeLights = { prog: null, buf: null, count: 0, key: '', failed: false };
+function globeLightsInit(gl){
+  if (globeLights.prog || globeLights.failed) return !!globeLights.prog;
+  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
+    if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, `
+    attribute vec3 aPos; attribute vec2 aW;
+    uniform mat4 uProj; uniform mat3 uRot; uniform float uDist, uK, uDpr, uFade, uHorizon; uniform vec3 uLight;
+    varying float vA; varying float vE;
+    void main(){
+      vec3 p = uRot * aPos;
+      float night = smoothstep(0.03, -0.2, dot(p, uLight));
+      vA = night * uFade * (p.z < uHorizon ? 0.0 : 1.0);
+      vE = aW.y;
+      gl_PointSize = vA > 0.0 ? max(2.0, aW.x * uK * uDpr) : 0.0;
+      gl_Position = uProj * vec4(p.x * 1.0004, p.y * 1.0004, p.z * 1.0004 - uDist, 1.0);
+    }`));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `
+    precision mediump float;
+    varying float vA; varying float vE;
+    void main(){
+      vec2 q = gl_PointCoord - 0.5;
+      float r2 = dot(q, q) * 4.0;
+      vec3 warm = mix(vec3(1.0, 0.74, 0.38), vec3(1.0, 0.86, 0.55), vE);
+      vec3 c = warm * (exp(-r2 * 14.0) * 0.95 + exp(-r2 * 3.5) * 0.3) * vA * (1.0 + 0.35 * vE);
+      gl_FragColor = vec4(c, max(max(c.r, c.g), c.b));
+    }`));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = n => gl.getUniformLocation(p, n), a = n => gl.getAttribLocation(p, n);
+  globeLights.loc = { aPos: a('aPos'), aW: a('aW'), uProj: u('uProj'), uRot: u('uRot'), uDist: u('uDist'), uK: u('uK'),
+    uDpr: u('uDpr'), uFade: u('uFade'), uHorizon: u('uHorizon'), uLight: u('uLight') };
+  globeLights.prog = p;
+  return true;
+}
+function globeLightsDraw(gl){
+  if (!spaceFxOn() || hist.on || globe.recording || !globe.sky || !globe.sky.ok || globeOnMoon()) return;
+  const fade = Math.max(0, Math.min(1, (globe.dist - 1.25) / 0.45));
+  if (fade <= 0 || !globe.projArr || !globeLightsInit(gl)) return;
+  const a1 = (state && state.towns) || [], a2 = (worldCache && worldCache.towns) || [];
+  const towns = a2.length > a1.length ? a2 : a1;
+  const key = towns.length + '|' + mapWorld + '|' + globeCalibVer;
+  if (key !== globeLights.key){
+    globeLights.key = key;
+    const d = [];
+    for (const t of towns){
+      if (typeof t.homeX !== 'number' || t.isMoon) continue;
+      const v = globeVec(...globeLonLat(t.homeX, t.homeZ));
+      const eth = String(t.nationName || '').toLowerCase() === 'ethiopia' ? 1 : 0;
+      const size = Math.max(2.2, Math.min(9, 2 + Math.sqrt(Math.max(1, t.population || t.residents || 1)) * 0.9)) * (t.isCapital ? 1.25 : 1);
+      d.push(v[0], v[1], v[2], size, eth);
+    }
+    if (!globeLights.buf) globeLights.buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, globeLights.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW);
+    globeLights.count = d.length / 5;
+  }
+  if (!globeLights.count) return;
+  const L = globeLights.loc, M = globeMatrix();
+  const Ld = globeNightDir(M);
+  gl.useProgram(globeLights.prog);
+  gl.uniformMatrix4fv(L.uProj, false, globe.projArr);
+  gl.uniformMatrix3fv(L.uRot, false, globe.rotArr);
+  gl.uniform1f(L.uDist, globe.dist);
+  gl.uniform1f(L.uK, Math.max(1, Math.min(2.2, globeRadiusPx() / 300)));
+  gl.uniform1f(L.uDpr, globe.dpr || 1);
+  gl.uniform1f(L.uFade, fade);
+  gl.uniform1f(L.uHorizon, 1 / globe.dist);
+  gl.uniform3f(L.uLight, Ld[0], Ld[1], Ld[2]);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
+  gl.bindBuffer(gl.ARRAY_BUFFER, globeLights.buf);
+  gl.enableVertexAttribArray(L.aPos); gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 20, 0);
+  gl.enableVertexAttribArray(L.aW); gl.vertexAttribPointer(L.aW, 2, gl.FLOAT, false, 20, 12);
+  gl.drawArrays(gl.POINTS, 0, globeLights.count);
+  gl.disableVertexAttribArray(L.aW);
+  gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(true); gl.depthFunc(gl.LESS);
+  gl.useProgram(globe.prog);
+}
+
+/* --- fly-in: once a visit, from deep space to where the globe opens ------- */
+function globeIntroStart(){
+  if (globe.introTried || !spaceFxOn() || globe.recording || globe.jump) return;
+  globe.introTried = true;
+  try { if (sessionStorage.getItem('globeIntro')) return; sessionStorage.setItem('globeIntro', '1'); } catch (_e){}
+  const to = { lat: globe.lat, lon: globe.lon, dist: globe.dist };
+  const from = { lat: Math.max(-70, Math.min(70, to.lat - 14)), lon: to.lon - 70, dist: GLOBE_MAX_DIST };
+  globe.intro = { to, from, t0: 0, asked: performance.now() };
+  globe.lat = from.lat; globe.lon = ((from.lon + 540) % 360) - 180; globe.dist = from.dist;
+  globe.intro.set = [globe.lat, globe.lon, globe.dist];
+}
+function globeIntroStep(now){
+  const I = globe.intro;
+  if (!I) return;
+  // Anything else moving the camera takes over from here.
+  if (globe.lat !== I.set[0] || globe.lon !== I.set[1] || globe.dist !== I.set[2] || globe.jump){ globe.intro = null; return; }
+  if (!I.t0){
+    // Wait for the world's picture (a few seconds at most), then come in.
+    if (globe.texState !== 'ready' && now - I.asked < 4000){ globeRequestDraw(); return; }
+    I.t0 = now;
+  }
+  const e = Math.min(1, (now - I.t0) / 2600), k = e < 0.5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2;
+  let dl = I.to.lon - I.from.lon; dl = ((dl + 540) % 360) - 180;
+  globe.lat = I.from.lat + (I.to.lat - I.from.lat) * k;
+  globe.lon = ((I.from.lon + dl * k + 540) % 360) - 180;
+  globe.dist = 1 + (I.from.dist - 1) * Math.pow((I.to.dist - 1) / (I.from.dist - 1), k);
+  I.set = [globe.lat, globe.lon, globe.dist];
+  if (e >= 1) globe.intro = null;
+  globeRequestDraw();
+}
+
 /* Eased zoom: a goal the frames glide to (about a sixth of a second). */
 function globeZoomSmooth(next, at){
   const d = Math.max(globeMinDist(), Math.min(GLOBE_MAX_DIST, next));
@@ -10160,6 +10502,7 @@ function setMapProjection(mode, at){
       }
       // The whole ball first, turned to where you were; zoom in from there.
       globe.dist = Math.max(4.4, globeDistForZoom(map.getZoom()));
+      globeIntroStart();
     }
     mapProjection = 'globe';
     globe.on = true;
@@ -14458,6 +14801,8 @@ class MapController{
           else self.map.removeLayer(self.terrainLayer);
           applyZoomCap();
         } },
+      { group: 'earth', label: 'Space effects', globe: true, when: () => mapProjection === 'globe',
+        get: () => spaceFx, set: (v) => { spaceFx = v; try { localStorage.setItem('spaceFx', v ? '1' : '0'); } catch (_e){} if (!v) globe.intro = null; globeRequestDraw(); } },
       { group: 'earth', label: 'Dim terrain', globe: true,
         needs: () => (mapProjection === 'globe' ? globe.terrain : showTerrain),
         get: () => showDim, set: (v) => {

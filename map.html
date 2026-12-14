@@ -3695,10 +3695,12 @@ const IS_SMALL_SCREEN = window.matchMedia('(max-width: 820px)').matches;
  * town border, claims, regions and highways all render. Terrain is the
  * prettiest layer and the only expendable one, so it is the one that goes.
  * The Map layers box turns it back on for anyone who wants to risk it. */
-let showTerrain = !IS_SMALL_SCREEN;
+let showTerrain = true;   // phones too: without it the opening view was empty
 let showTowns = false;  // same reasoning — town markers get their own independent toggle
 let spaceFx = (() => { try { return localStorage.getItem('spaceFx') !== '0'; } catch (_e){ return true; } })();
 function spaceFxOn(){ return spaceFx && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+let dayNight = (() => { try { return localStorage.getItem('dayNight') !== '0'; } catch (_e){ return true; } })();
+function dayNightOn(){ return dayNight && spaceFxOn(); }
 let showDim = false;    // translucent mask over terrain, off by default so the map reads normally
 // Recolours towns by how long since their most recent resident login, rather
 // than by nation. Thresholds are in ACTIVITY_COLORS below.
@@ -3901,7 +3903,7 @@ class AuditLog{
    native Minecraft blocks, with brighter major lines and X=0/Z=0 axes.
    ========================================================================= */
 const McGridLayer = L.GridLayer.extend({
-  options: { tileSize: 256, noWrap: false, updateWhenZooming: false, zIndex: 1 },
+  options: { tileSize: 256, noWrap: false, updateWhenZooming: false, zIndex: 1, minZoom: -7 },
 
   createTile(coords){
     const tile = document.createElement('canvas');
@@ -8182,8 +8184,15 @@ function globeSkyBuild(gl){
       float out1 = max(r - 1.0, 0.0);
       float cor = (exp(-out1 / 0.13) * 0.55 + exp(-out1 / (0.55 + 0.7 * st)) * (0.18 + 0.5 * st * st) * uFx) * (1.0 - disc);
       float bloom = 0.2 * exp(-sa / 0.016) + 0.09 * exp(-sa / 0.04);
-      vec3 c = surf * disc * 1.08 + vec3(1.0, 0.86, 0.64) * cor + vec3(1.0, 0.9, 0.74) * bloom * (1.0 - disc);
-      c *= uK * smoothstep(0.11, 0.075, sa);
+      // Too bright to see an edge: a white core that blooms into warm glare,
+      // with faint uneven rays; no rim, no ring.
+      float core = exp(-pow(sa / (R * 1.05), 2.0) * 1.6);
+      float g1 = exp(-sa / 0.007), g2 = exp(-sa / 0.022), g3 = exp(-sa / 0.06);
+      float rays = 0.6 + 0.8 * st * uFx;
+      vec3 c = vec3(1.0, 0.99, 0.96) * core * 2.4 + vec3(1.0, 0.93, 0.8) * g1 * 0.9
+             + vec3(1.0, 0.85, 0.64) * g2 * 0.3 * rays + vec3(1.0, 0.8, 0.58) * g3 * 0.06;
+      c = 1.0 - exp(-c * 1.5);
+      c *= uK * smoothstep(0.11, 0.06, sa);
       gl_FragColor = vec4(c, max(max(c.r, c.g), c.b));   // premultiplied, added
     }`);
   globe.sky = {
@@ -8310,7 +8319,7 @@ function globeSkyDraw(gl, M, r){
         // Blended back to the real light as a jump starts, so nothing pops.
         const w = J ? Math.max(0, 1 - (performance.now() - J.t0) / 700) : 1;
         Lb = globeNorm([0, 1, 2].map(i => F.light[i] * (1 - w) + want[i] * w));
-        amb = 0.25 + (0.13 - 0.25) * w;          // a little earthshine on the dark part
+        amb = 0.25 + (0.2 - 0.25) * w;           // earthshine on the dark part, so it still reads as a ball
       }
       gl.uniform3fv(L.uLight, Lb);
       gl.uniform1f(L.uAmb, amb);
@@ -8538,7 +8547,7 @@ function globeJumpStep(now){
       globe.offX = j.aim[0] * e; globe.offY = j.aim[1] * e;
       globe.skyOffX = globe.skyOffY = 0;
       j.grow = 1 + 0.4 * e;
-      j.warp = 0.2 * ss(0.55, 1, t / G.turn);
+      j.warp = 0;
     } else {
       // Go: the world you leave falls away to the side, the stars stream past.
       const e = Math.min(1, (t - G.turn) / G.go), ein = e * e * (3 - 2 * e) * 0.35 + e * e * 0.65;
@@ -8547,7 +8556,7 @@ function globeJumpStep(now){
       globe.offX = j.aim[0] + dir[0] * px; globe.offY = j.aim[1] + dir[1] * px;
       globe.skyOffX = -dir[0] * px; globe.skyOffY = -dir[1] * px;
       j.grow = 1.4 * Math.pow(G.rp / (j.rp0 * 1.4), ein);
-      j.warp = 0.2 + 0.45 * ss(0, 0.9, e);
+      j.warp = 0;
       j.hide = false;
       if (e >= 1){
         j.switched = true; j.cruise = now;
@@ -8593,7 +8602,7 @@ function globeJumpStep(now){
     j.prog = Math.min(1, j.prog + sp * dt);
     const e = j.prog, k = e < 0.5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2;
     globe.dist = 1 + (j.d0 - 1) * Math.pow((j.to - 1) / (j.d0 - 1), k);
-    j.warp = j.warp0 * (1 - ss(0, 0.5, e));
+    j.warp = 0;
     if (e >= 1){ globe.dist = j.to; globeJumpEnd(); return; }
   }
   globeRequestDraw();
@@ -8698,6 +8707,12 @@ function globeFrame(){
   globeZoomStep(performance.now());
   globeIntroStep(performance.now());
   globeSpinStep(performance.now());
+  if (globe.ovCanvas && !globe.jump){
+    // far out, borders and dots would only be a smudge on a small ball
+    const op = Math.max(0, Math.min(1, (globeRadiusPx() - 45) / 75));
+    const want = op >= 1 ? '' : op.toFixed(2);
+    if (globe.ovCanvas.style.opacity !== want) globe.ovCanvas.style.opacity = want;
+  }
   globeSunUpdate(performance.now());
   globeMoonOrbit(performance.now());
 
@@ -8747,7 +8762,7 @@ function globeFrame(){
     const fx = spaceFxOn() && globe.sky && globe.sky.ok && !globe.recording;
     const L = globe.loc, E = globe.edgeLat || [1.45, -1.03], sea = globe.seaRgb || [0.11, 0.17, 0.36];
     // Night eases off as you come down, so the ground is never hard to read.
-    gl.uniform1f(L.uNight, fx ? Math.max(0, Math.min(1, (globe.dist - 1.2) / 0.7)) : 0);
+    gl.uniform1f(L.uNight, fx && dayNight ? Math.max(0, Math.min(1, (globe.dist - 1.2) / 0.7)) : 0);
     // Clouds only from far out; gone well before the land is close enough to read.
     gl.uniform1f(L.uClouds, fx ? Math.max(0, Math.min(1, (globe.dist - 2.5) / 0.9)) : 0);
     gl.uniform1f(L.uPxA, 1 / ((1 / Math.tan(GLOBE_FOV / 2)) * globeHalf() * (globe.dpr || 1)));
@@ -8759,7 +8774,7 @@ function globeFrame(){
     if (typeof globeGpu !== 'undefined' && globeGpu.prog && globeGpu.loc && globeGpu.loc.uNightL){
       gl.useProgram(globeGpu.prog);
       gl.uniform3f(globeGpu.loc.uNightL, NL[0], NL[1], NL[2]);
-      gl.uniform1f(globeGpu.loc.uNight, fx ? Math.max(0, Math.min(1, (globe.dist - 1.2) / 0.7)) : 0);
+      gl.uniform1f(globeGpu.loc.uNight, fx && dayNight ? Math.max(0, Math.min(1, (globe.dist - 1.2) / 0.7)) : 0);
       gl.useProgram(globe.prog);
     }
     gl.uniform1f(L.uTime, performance.now() / 1000 % 100000);
@@ -9899,7 +9914,7 @@ function globeTerrBuild(gl, f){
     }
     return out;
   };
-  const edge = [18, 20, 24];
+  const edge = [14, 16, 15];
   f.rings.fine.forEach((rings, id) => {
     if (only !== null && id !== only) return;
     const fc = gpuRgb(histStyleOf(f, id).fill);
@@ -10693,7 +10708,7 @@ function globeWire(){
       const dx = p[0] - globe.drag.p[0], dy = p[1] - globe.drag.p[1];
       globe.moved += Math.abs(dx) + Math.abs(dy);
       // Degrees per pixel at the middle, so the ground keeps up with the finger.
-      const k = Math.min(globe.dist - 1, 2.6) / (globeHalf() / Math.tan(GLOBE_FOV / 2)) / GLOBE_D2R;
+      const k = Math.min(globe.dist - 1, 6) / (globeHalf() / Math.tan(GLOBE_FOV / 2)) / GLOBE_D2R;
       const dLon = -dx * k, dLat = dy * k;
       globe.lon = ((globe.lon + dLon + 540) % 360) - 180;
       globe.lat = Math.max(-84, Math.min(84, globe.lat + dLat));
@@ -10740,12 +10755,13 @@ function globeWire(){
     const p = local(e);
     const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
     const from = globe.zoomGoal ? globe.zoomGoal.d : globe.dist;
-    const next = 1 + (from - 1) * Math.exp(Math.max(-240, Math.min(240, e.deltaY * unit)) * 0.0026);
+    const far = 1 + Math.max(0, Math.min(1.5, (from - 8) / 40));
+    const next = 1 + (from - 1) * Math.exp(Math.max(-240, Math.min(240, e.deltaY * unit)) * 0.0026 * far);
     globeZoomSmooth(next, p);
   }, { passive: false });
 
   ov.addEventListener('keydown', (e) => {
-    const step = 6 * Math.min(globe.dist - 1, 2.6) / 3;
+    const step = 6 * Math.min(globe.dist - 1, 6) / 3;
     if (e.key === 'ArrowLeft') globe.lon -= step;
     else if (e.key === 'ArrowRight') globe.lon += step;
     else if (e.key === 'ArrowUp') globe.lat = Math.min(84, globe.lat + step);
@@ -10801,7 +10817,13 @@ function globeSunUpdate(now){
   if (!s || !s.ok) return;
   if (!s.sunAt || now - s.sunAt > 5000){ s.sunAt = now; s.sunBody = globeSunBody(Date.now()); }
   const Q = (globe.skyQ && globe.skyQ.earth) || GLOBE_I3;
-  s.sunDir = globeNorm(globeApply(Q, s.sunBody));
+  let sb = s.sunBody;
+  if (globe.spinSun){
+    // the Sun stays put in the sky while the world turns under it
+    const a = -globe.spinSun * GLOBE_D2R, c = Math.cos(a), sn = Math.sin(a);
+    sb = [sb[0] * c + sb[2] * sn, sb[1], -sb[0] * sn + sb[2] * c];
+  }
+  s.sunDir = globeNorm(globeApply(Q, sb));
 }
 /* The Moon keeps slowly going round the Earth while you look (Earth side
    only, and never during a jump, so the trip there is unchanged). */
@@ -10810,11 +10832,12 @@ function globeMoonOrbit(now){
   if (!s || !s.ok || !s.body) return;
   const dt = Math.min(0.1, Math.max(0, (now - (s.orbitAt || now)) / 1000));
   s.orbitAt = now;
-  if (!spaceFxOn() || globe.jump || mapWorld === 'moon' || !dt) return;
-  const Q = (globe.skyQ && globe.skyQ.earth) || GLOBE_I3;
-  const k = globeNorm(globeApply(Q, [0, 1, 0])), a = -0.2 * GLOBE_D2R * dt;
-  const v = s.body.moon, c = Math.cos(a), sn = Math.sin(a), kv = globeDot(k, v), x = globeCross(k, v);
-  s.body.moon = globeNorm([0, 1, 2].map(i => v[i] * c + x[i] * sn + k[i] * kv * (1 - c)));
+  if (!spaceFxOn() || globe.jump || !dt) return;
+  const Q = (globe.skyQ && globe.skyQ.earth) || GLOBE_I3, w = mapWorld === 'moon' ? 'earth' : 'moon';
+  const k = globeNorm(globeApply(Q, [0, 1, 0])), a = -1.5 * GLOBE_D2R * dt;
+  const v = s.body[w], c = Math.cos(a), sn = Math.sin(a), kv = globeDot(k, v), x = globeCross(k, v);
+  s.body[w] = globeNorm([0, 1, 2].map(i => v[i] * c + x[i] * sn + k[i] * kv * (1 - c)));
+  globeRequestDraw();
 }
 /* A slow turn of the world when nobody is using the map: about one full
    turn in two minutes, only when zoomed out, eased in after 8 seconds and
@@ -10828,9 +10851,20 @@ function globeSpinStep(now){
     && !globe.zoomGoal && !globe.recording && globe.dist >= 2.2 && !(hist.on && hist.playing) && !document.hidden
     && !(globe.pointers && globe.pointers.size) && !(card && !card.hidden)
     && Math.abs(globe.vLon || 0) < 0.002 && Math.abs(globe.vLat || 0) < 0.002;
-  if (!ok){ S.v = 0; return; }
+  if (!ok){
+    S.v = 0;
+    if (Math.abs(globe.spinSun || 0) > 0.01){ globe.spinSun *= Math.exp(-dt / 1.2); globeRequestDraw(); }
+    else globe.spinSun = 0;
+    return;
+  }
   S.v = Math.min(3, S.v + dt * 1.2);
+  const here = mapWorld === 'moon' ? 'moon' : 'earth';
+  const R0 = globeSkyR(globeMatrix());
   globe.lon = ((globe.lon - S.v * dt + 540) % 360) - 180;
+  // keep the sky where it was: this world's turn absorbs the spin
+  globe.skyQ = globe.skyQ || { earth: GLOBE_I3, moon: GLOBE_I3 };
+  globe.skyQ[here] = globeMul3(globeT3(R0), globeMatrix());
+  if (here === 'earth') globe.spinSun = (globe.spinSun || 0) + S.v * dt;
   globeRequestDraw();
 }
 ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'].forEach(e => window.addEventListener(e, () => {
@@ -10863,7 +10897,7 @@ function globeLightsInit(gl){
       vec2 q = gl_PointCoord - 0.5;
       float r2 = dot(q, q) * 4.0;
       vec3 warm = mix(vec3(1.0, 0.74, 0.38), vec3(1.0, 0.86, 0.55), vE);
-      vec3 c = warm * (exp(-r2 * 14.0) * 0.95 + exp(-r2 * 3.5) * 0.3) * vA * (1.0 + 0.35 * vE);
+      vec3 c = warm * (exp(-r2 * 14.0) * 0.8 + exp(-r2 * 3.5) * 0.18) * vA * (1.0 + 0.25 * vE);
       gl_FragColor = vec4(c, max(max(c.r, c.g), c.b));
     }`));
   gl.linkProgram(p);
@@ -10875,12 +10909,16 @@ function globeLightsInit(gl){
   return true;
 }
 function globeLightsDraw(gl){
-  if (!spaceFxOn() || hist.on || globe.recording || !globe.sky || !globe.sky.ok || globeOnMoon()) return;
-  const fade = Math.max(0, Math.min(1, (globe.dist - 1.25) / 0.45));
+  if (!dayNightOn() || hist.on || globe.recording || !globe.sky || !globe.sky.ok || globeOnMoon() || globe.jump) return;
+  // dimmer while the ball is small, so far out the night side glows, not burns
+  const rpx = globeRadiusPx();
+  const fade = Math.max(0, Math.min(1, (globe.dist - 1.25) / 0.45)) * Math.max(0, Math.min(1, (rpx - 90) / 160)) * (0.5 + 0.5 * Math.max(0, Math.min(1, (rpx - 250) / 600)));
   if (fade <= 0 || !globe.projArr || !globeLightsInit(gl)) return;
   const a1 = (state && state.towns) || [], a2 = (worldCache && worldCache.towns) || [];
-  const towns = a2.length > a1.length ? a2 : a1;
-  const key = towns.length + '|' + mapWorld + '|' + globeCalibVer;
+  const all = a2.length > a1.length ? a2 : a1;
+  const alone = typeof nationFocus !== 'undefined' && nationFocus.alone && nationFocus.name ? nationFocus.name : '';
+  const towns = alone ? focusFilter(all) : all;
+  const key = towns.length + '|' + mapWorld + '|' + globeCalibVer + '|' + alone;
   if (key !== globeLights.key){
     globeLights.key = key;
     const d = [];
@@ -10974,16 +11012,28 @@ function globeZoomTo(next, at){
   /* Toward the cursor: the ground under it before the zoom is turned back
      under it afterwards, so you zoom into what you are pointing at. */
   const before = at ? globePick(at[0], at[1]) : null;
+  const was = globe.dist;
   globe.dist = Math.max(min, Math.min(GLOBE_MAX_DIST, next));
+  /* How much to follow the cursor: fully in the middle of the ball, not at
+     all near its rim (where a tiny zoom swings the ground a long way), and
+     only gently when pulling out, so zooming out never spins the world. */
+  let wgt = 0;
   if (before){
+    const rr = Math.hypot(at[0] - (globe.w / 2 + (globe.offX || 0)), at[1] - (globe.h / 2 + (globe.offY || 0))) / Math.max(1, globeRadiusPx());
+    const rim = Math.max(0, Math.min(1, (rr - 0.55) / 0.35));
+    wgt = 1 - rim * rim * (3 - 2 * rim);
+    if (globe.dist > was) wgt *= Math.max(0, Math.min(1, (3 - was) / 1.5)) * 0.6;
+    if (globe.lat > 80 || globe.lat < -80) wgt *= 0.5;
+  }
+  if (before && wgt > 0.01){
     // A few small corrections converge on it; one is only roughly right.
     for (let i = 0; i < 4; i++){
       const after = globePick(at[0], at[1]);
       if (!after) break;
       let dl = before.lon - after.lon;
       if (dl > 180) dl -= 360; else if (dl < -180) dl += 360;
-      globe.lon = ((globe.lon + dl + 540) % 360) - 180;
-      globe.lat = Math.max(-84, Math.min(84, globe.lat + (before.lat - after.lat)));
+      globe.lon = ((globe.lon + dl * wgt + 540) % 360) - 180;
+      globe.lat = Math.max(-84, Math.min(84, globe.lat + (before.lat - after.lat) * wgt));
     }
   }
   globeRequestDraw();
@@ -11093,7 +11143,7 @@ const HIST_TOWNS_FROM_K = 1 / 6;
 const HIST_UNION_FROM_K = 1 / 48;                                       // from here a nation's land is drawn joined with its claims                                        // screen px per block from which towns are drawn
 const HIST_DOTS_FROM_K = 1 / 72;                                        // ... and town markers
 const HIST_FILL_ALPHA = 0.74;                                           // how strongly the land is tinted, all of it alike
-const HIST_LINE_ALPHA = 0.78;                                           // ... and the borders
+const HIST_LINE_ALPHA = 0.92;                                           // ... and the borders
 const HIST_FINE_FROM_K = 1 / 56;
 const HIST_CLOSE_FROM_K = 1 / 10;                                       // ... and from here, chunk-true borders (flat map)                                        // ... and the finer outlines
 
@@ -11863,87 +11913,149 @@ function histCompute(snap, land, reach, moon, fineLand){
     owner[i] = best;
   });
 
-  // 2. Nation land as an influence map. Every town gives off influence
-  //    that fades smoothly with distance (a Gaussian of width SIG cells);
-  //    a nation's influence is the sum over its towns. A cell goes to the
-  //    nation with the most influence there if that is at least 1; with
-  //    less, it goes to it only if a second nation also reaches it with at
-  //    least T2 (the strip between two neighbours), and stays wild
-  //    otherwise. Claims always stay their own nation's.
-  const qa = S.q;
+  // 2. Nation land is a "closing" of its claims: every land cell first goes
+  //    to its nearest claim in a straight line if within that town's reach
+  //    (an exact Euclidean distance transform, Felzenszwalb and Huttenlocher,
+  //    carrying the nearest claim along), then is given back unless it lies
+  //    at least that reach (less the town's own ring) from unclaimed land.
+  //    So towns close together join up and the gaps and coasts between them
+  //    fill in, but nothing bulges out past them as a round blob. The sea and
+  //    neighbouring nations do not wear land away, so coasts stay solid and
+  //    two nations meet along one shared line.
+  const INF = 1e12;
+  const g = S.g, sy = S.sy, v = S.v, z = S.z, d2 = S.d2, nearest = S.site;
   for (let i = 0; i < N; i++) if (owner[i] === HIST_NATIONLESS) free[i] = 1;
-  {
-    const SIG = 7.0 * reach / 1280 * (64 / HIST_CELL);       // cells
-    const T2 = 0.2, CUT = 0.02, twoS2 = 2 * SIG * SIG;
-    const acc = S.rr, bestV = S.ring, secV = S.d2, bestO = S.sy, touched = S.q;
-    acc.fill(0); bestV.fill(0); secV.fill(0); bestO.fill(0);
-    const okNear = S.seen; okNear.fill(0);
-    const EXT = 1.0 * SIG;
-    const byN = new Map();
-    for (const p of pre){
-      if (p.ni < 0 || !p.n) continue;
-      const id = nations[p.ni].id;
-      let l = byN.get(id); if (!l) byN.set(id, l = []); l.push(p);
+  const site = (i) => claimed[i] && !free[i];
+  let maxR = 0;
+  for (let i = 0; i < N; i++) if (rr[i] > maxR) maxR = rr[i];
+  const cut2 = (maxR + 1) * (maxR + 1);
+  const near = S.v;
+  const edt = (isSite, want, take) => {
+    near.fill(-1);
+    for (let y = 0, i = 0; y < H; y++){
+      for (let x = 0; x < W; x++, i++){
+        if (isSite(i)) near[x] = y;
+        const l = near[x];
+        if (l >= 0){ g[i] = (y - l) * (y - l); sy[i] = l; } else { g[i] = INF; sy[i] = -1; }
+      }
     }
-    byN.forEach((list, id) => {
-      // a bigger nation leaves a slightly bigger mark: x1 at 6 towns, at most x1.35
-      const boost = Math.min(1.35, 1 + 0.07 * Math.log2(Math.max(1, list.length / 6)));
-      let nt = 0;
-      for (const p of list){
-        const act = 0.55 + 0.45 * (p.af == null ? 1 : p.af);
-        const gf = p.gf == null ? 1 : p.gf;
-        // on its own, the town's land reaches about r cells (a small town
-        // about 160 blocks, a big one 450+ at Normal)
-        const r = (2.4 + 0.36 * Math.sqrt(p.n)) * act * gf * reach / 1280 * (64 / HIST_CELL);
-        const w = Math.exp(r * r / twoS2) * boost;
-        const R = SIG * Math.sqrt(2 * Math.log(w / CUT));
-        const gx = (p.x - cx0) / step, gz = (p.z - cz0) / step;
-        const x0 = Math.max(0, Math.floor(gx - R)), x1 = Math.min(W - 1, Math.ceil(gx + R));
-        const y0 = Math.max(0, Math.floor(gz - R)), y1 = Math.min(H - 1, Math.ceil(gz + R));
-        const RE2 = (r + EXT) * (r + EXT);
-        for (let y = y0; y <= y1; y++){
-          const dy = y + 0.5 - gz, row = y * W;
-          for (let x = x0; x <= x1; x++){
-            const i = row + x;
-            if (!land[i] && !claimed[i]) continue;
-            const dx = x + 0.5 - gx, d2 = dx * dx + dy * dy;
-            const v = w * Math.exp(-d2 / twoS2);
-            if (v < CUT) continue;
-            if (acc[i] === 0) touched[nt++] = i;
-            acc[i] += v;
-            if (d2 <= RE2) okNear[i] = 1;
-          }
+    near.fill(-1);
+    for (let y = H - 1; y >= 0; y--){
+      for (let x = 0, i = y * W; x < W; x++, i++){
+        if (isSite(i)) near[x] = y;
+        const l = near[x];
+        if (l >= 0){ const d = (l - y) * (l - y); if (d < g[i]){ g[i] = d; sy[i] = l; } }
+      }
+    }
+    for (let y = 0; y < H; y++){
+      const row = y * W;
+      let k = -1;
+      for (let q = 0; q < W; q++){
+        const fq = g[row + q];
+        if (fq >= INF || fq > cut2) continue;
+        if (k < 0){ k = 0; v[0] = q; z[0] = -Infinity; z[1] = Infinity; continue; }
+        let s;
+        for (;;){
+          const p = v[k];
+          s = ((fq + q * q) - (g[row + p] + p * p)) / (2 * q - 2 * p);
+          if (s <= z[k] && k > 0) k--; else break;
+        }
+        k++; v[k] = q; z[k] = s; z[k + 1] = Infinity;
+      }
+      if (k < 0) continue;
+      let j = 0;
+      for (let q = 0; q < W; q++){
+        while (z[j + 1] < q) j++;
+        const i = row + q;
+        if (!want(i)) continue;
+        const p = v[j];
+        take(i, (q - p) * (q - p) + g[row + p], sy[row + p] * W + p);
+      }
+    }
+  };
+  const open = (i) => free[i] ? owner[i] === HIST_NATIONLESS : (!owner[i] && land[i]);
+  nearest.fill(-1);
+  const grow = (d, si) => { const r = rr[si]; return d <= r * r; };
+  let big = 0;
+  const nearAll = S.q; nearAll.fill(-1);
+  edt(site, open, (i, d, si) => { nearAll[i] = si; if (grow(d, si)){ owner[i] = owner[si]; nearest[i] = si; } });
+  // Ground nearest a small town but past its reach can still go to a big town that reaches it.
+  for (let i = 0; i < N; i++) if (site(i) && rr[i] >= 0.5 * maxR) big++;
+  if (big) edt((i) => site(i) && rr[i] >= 0.5 * maxR, open, (i, d, si) => { if (grow(d, si)){ owner[i] = owner[si]; nearest[i] = si; nearAll[i] = si; } });
+  // Shrink back from unclaimed land: each unclaimed cell clears round itself
+  // as far as its own nearest town would have grown.
+  edt((i) => !owner[i] && land[i] && !claimed[i], (i) => nearest[i] >= 0, (i, d, sc) => {
+    const s = nearAll[sc];
+    if (s < 0) return;
+    const si = nearest[i];
+    const need = (rr[s] + rr[si]) / 2 - ring[si] - 0.5;
+    if (need <= 0 || d >= need * need) return;
+    const x = i % W, y = (i - x) / W, sx = si % W, syy = (si - sx) / W;
+    const r = ring[si] + 0.5;
+    if ((x - sx) * (x - sx) + (y - syy) * (y - syy) > r * r) owner[i] = free[i] ? HIST_NATIONLESS : 0;
+  });
+
+  for (let pass = 0; pass < 2; pass++){
+    const drop = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1, i = y * W + 1; x < W - 1; x++, i++){
+      const o = owner[i];
+      if (!o || o === HIST_NATIONLESS || claimed[i]) continue;
+      if ((owner[i - 1] !== o && owner[i + 1] !== o) || (owner[i - W] !== o && owner[i + W] !== o)) drop.push(i);
+    }
+    if (!drop.length) break;
+    for (const i of drop) owner[i] = free[i] ? HIST_NATIONLESS : 0;
+  }
+
+  // 3. Only what joins up with the nation's own towns over its own land.
+  const seen = S.seen, qa = S.q;
+  seen.fill(0);
+  let qn = 0;
+  for (let i = 0; i < N; i++) if (site(i)){ seen[i] = 1; qa[qn++] = i; }
+  for (let h = 0; h < qn; h++){
+    const i = qa[h], o = owner[i], x = i % W;
+    if (x > 0 && !seen[i - 1] && owner[i - 1] === o){ seen[i - 1] = 1; qa[qn++] = i - 1; }
+    if (x < W - 1 && !seen[i + 1] && owner[i + 1] === o){ seen[i + 1] = 1; qa[qn++] = i + 1; }
+    if (i >= W && !seen[i - W] && owner[i - W] === o){ seen[i - W] = 1; qa[qn++] = i - W; }
+    if (i < N - W && !seen[i + W] && owner[i + W] === o){ seen[i + W] = 1; qa[qn++] = i + W; }
+  }
+  /* Islands: a piece cut off from the nation's towns only by water is still
+     its land (an island off its coast). A piece that touches another
+     nation was reached past it, and goes. */
+  {
+    const cq = S.sy;
+    for (let i0 = 0; i0 < N; i0++){
+      const o = owner[i0];
+      if (!o || o === HIST_NATIONLESS || seen[i0]) continue;
+      let n = 0, head = 0, wet = false, other = false;
+      cq[n++] = i0; seen[i0] = 2;
+      while (head < n){
+        const i = cq[head++], x = i % W;
+        for (let d = 0; d < 4; d++){
+          let j;
+          if (d === 0){ if (x === 0) continue; j = i - 1; }
+          else if (d === 1){ if (x === W - 1) continue; j = i + 1; }
+          else if (d === 2){ if (i < W) continue; j = i - W; }
+          else { if (i >= N - W) continue; j = i + W; }
+          const q = owner[j];
+          if (q === o){ if (!seen[j]){ seen[j] = 2; cq[n++] = j; } }
+          else if (!q){ if (!land[j]) wet = true; }
+          else if (q !== HIST_NATIONLESS) other = true;
         }
       }
-      for (let k = 0; k < nt; k++){
-        const i = touched[k], v = okNear[i] ? acc[i] : 0; acc[i] = 0; okNear[i] = 0;
-        if (v > bestV[i]){ secV[i] = bestV[i]; bestV[i] = v; bestO[i] = id; }
-        else if (v > secV[i]) secV[i] = v;
-      }
-    });
-    for (let i = 0; i < N; i++){
-      if (claimed[i] || !land[i]) continue;
-      const v = bestV[i];
-      if (v >= 1 || (v >= T2 && secV[i] >= T2)) owner[i] = bestO[i];
+      if (wet && !other) for (let k = 0; k < n; k++) seen[cq[k]] = 1;
     }
+  }
+  for (let i = 0; i < N; i++) if (owner[i] && owner[i] !== HIST_NATIONLESS && seen[i] !== 1) owner[i] = free[i] ? HIST_NATIONLESS : 0;
 
-    // Wild pockets: wild land with nations all round it (water counts as a
-    // wall, so a river or coast does not leave it open; the map edge does).
-    // Inside one nation it is filled with it, up to 4*LIM cells; between
-    // several nations it is shared out by who is nearest, up to 2*LIM (LIM
-    // if it is more coast than nation edge). A nationless town in a pocket
-    // keeps the part nearest to it wild. Bigger open country stays wild.
-    // Water is only given to a nation as a small pond (<=40 cells) inside
-    // it, so seas and big lakes stay water.
-    const LIM = Math.round(900 * Math.max(1, (SIG / 7.0) * (SIG / 7.0)));
-    const comp = touched, mark = S.dist, KEEP = HIST_NATIONLESS - 1;
+  // 3b. A lake or a pocket of unclaimed land wholly inside one nation, up to
+  //     about 900 cells (roughly 1,900 blocks across), is filled with it, as
+  //     a real map does, rather than left as a hole.
+  {
+    const comp = qa, mark = S.dist;          // working space, reused below
     mark.fill(0);
-    for (let pass = 0; pass < 2; pass++)
     for (let i0 = 0; i0 < N; i0++){
       if (owner[i0] || mark[i0]) continue;
-      const wet = !land[i0];
-      if (wet !== (pass === 1)) continue;
-      let n = 0, head = 0, who = 0, many = false, open = false, coast = 0, rim = 0, nl = false;
+      let n = 0, head = 0, who = 0, open = false;
       comp[n++] = i0; mark[i0] = 1;
       while (head < n){
         const i = comp[head++], x = i % W;
@@ -11954,58 +12066,173 @@ function histCompute(snap, land, reach, moon, fineLand){
           else if (d === 2){ if (i < W){ open = true; continue; } j = i - W; }
           else { if (i >= N - W){ open = true; continue; } j = i + W; }
           const o = owner[j];
-          if (o){ rim++; if (o === HIST_NATIONLESS){ if (wet) open = true; else nl = true; } else if (who && who !== o) many = true; else who = o; }
-          else if (!land[j] !== wet){ if (wet) open = true; else coast++; }
+          if (o){ if (o === HIST_NATIONLESS || (who && who !== o)) open = true; else who = o; }
           else if (!mark[j]){ mark[j] = 1; comp[n++] = j; }
         }
-        if (n > 4 * LIM) open = true;
       }
-      if (open || !who) continue;
-      if (wet){ if (!many && n <= 40) for (let k = 0; k < n; k++) owner[comp[k]] = who; continue; }
-      // A pocket walled by one nation (and the sea) is that nation's land,
-      // unless it is a big open stretch facing mostly sea.
-      if (!many && !nl){ if (!(coast > rim && n > LIM)) for (let k = 0; k < n; k++) owner[comp[k]] = who; continue; }
-      // Between several nations: only holes, not coast.
-      if (coast * 2 > rim) continue;
-      // between several nations only a sliver is shared (a gap a few cells
-      // wide); open country between them stays wild
-      if (n > 40) continue;
-      // shared out from the rim inwards, a ring at a time
-      for (let guard = 0; guard < 400; guard++){
-        const put = [];
-        for (let k = 0; k < n; k++){
-          const i = comp[k];
-          if (owner[i]) continue;
-          const x = i % W;
-          const a = x > 0 ? owner[i - 1] : 0, b = x < W - 1 ? owner[i + 1] : 0, c = owner[i - W], e = owner[i + W];
-          const o = a || b || c || e;
-          if (o) put.push(i, o === HIST_NATIONLESS ? KEEP : o);
-        }
-        if (!put.length) break;
-        for (let k = 0; k < put.length; k += 2) owner[put[k]] = put[k + 1];
-      }
-      if (nl) for (let k = 0; k < n; k++) if (owner[comp[k]] === KEEP) owner[comp[k]] = 0;
-    }
-
-    // Specks: a piece of a nation's land with none of its own claims in it
-    // and under 6 cells (left over where two pulls nearly cancel) goes.
-    const seen = S.seen; seen.fill(0);
-    for (let i0 = 0; i0 < N; i0++){
-      const o = owner[i0];
-      if (!o || o === HIST_NATIONLESS || seen[i0]) continue;
-      let n = 0, head = 0, has = false;
-      comp[n++] = i0; seen[i0] = 1;
-      while (head < n){
-        const i = comp[head++], x = i % W;
-        if (claimed[i]) has = true;
-        if (x > 0 && !seen[i - 1] && owner[i - 1] === o){ seen[i - 1] = 1; comp[n++] = i - 1; }
-        if (x < W - 1 && !seen[i + 1] && owner[i + 1] === o){ seen[i + 1] = 1; comp[n++] = i + 1; }
-        if (i >= W && !seen[i - W] && owner[i - W] === o){ seen[i - W] = 1; comp[n++] = i - W; }
-        if (i < N - W && !seen[i + W] && owner[i + W] === o){ seen[i + W] = 1; comp[n++] = i + W; }
-      }
-      if (!has && n < 6) for (let k = 0; k < n; k++) owner[comp[k]] = 0;
+      if (!open && who && n <= 900) for (let k = 0; k < n; k++) owner[comp[k]] = who;
     }
   }
+
+  // 3b2. A small pocket of unclaimed land squeezed between nations goes to
+  //      the one around most of it, so borders meet without slivers.
+  {
+    const comp = qa, mark = S.dist, tally = new Map();
+    mark.fill(0);
+    for (let i0 = 0; i0 < N; i0++){
+      if (owner[i0] || !land[i0] || mark[i0]) continue;
+      let n = 0, head = 0, big = false;
+      tally.clear();
+      comp[n++] = i0; mark[i0] = 1;
+      while (head < n){
+        const i = comp[head++], x = i % W;
+        for (let d = 0; d < 4; d++){
+          let j;
+          if (d === 0){ if (x === 0) continue; j = i - 1; }
+          else if (d === 1){ if (x === W - 1) continue; j = i + 1; }
+          else if (d === 2){ if (i < W) continue; j = i - W; }
+          else { if (i >= N - W) continue; j = i + W; }
+          const o = owner[j];
+          if (o){ if (o !== HIST_NATIONLESS) tally.set(o, (tally.get(o) || 0) + 1); }
+          else if (land[j] && !mark[j]){ mark[j] = 1; comp[n++] = j; if (n > 12) big = true; }
+        }
+        if (big) break;
+      }
+      if (big){ while (head < n){ const i = comp[head++], x = i % W;      // finish marking, leave it
+          for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < N - W ? i + W : -1])
+            if (j >= 0 && !owner[j] && land[j] && !mark[j]){ mark[j] = 1; comp[n++] = j; } }
+        continue; }
+      if (tally.size < 2) continue;                 // inside one nation: 3b's job
+      let best = 0, top = 0;
+      tally.forEach((c, o) => { if (c > top){ top = c; best = o; } });
+      for (let k = 0; k < n; k++) owner[comp[k]] = best;
+    }
+  }
+
+  // 3b2b. A strip of wilderness up to about 5 cells (320 blocks) wide with
+  //       nation land on both sides, across or diagonally, goes to the
+  //       nearer side, so neighbours share one border instead of a sliver.
+  //       The sea and nationless towns stop it; real gaps stay.
+  {
+    const K = 3, put = new Uint16Array(N);
+    const DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
+    const look = (x, y, dx, dy) => {
+      for (let s = 1; s <= K; s++){
+        const xx = x + dx * s, yy = y + dy * s;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) return null;
+        const j = yy * W + xx, o = owner[j];
+        if (o === HIST_NATIONLESS) return null;
+        if (o) return [o, s];
+        if (!land[j]) return null;
+      }
+      return null;
+    };
+    // Only wild land within K cells of some nation can be in a strip.
+    const cand = [], dq = S.q, dd = S.dist;
+    dd.fill(0);
+    let qn = 0;
+    for (let i = 0; i < N; i++){
+      const o = owner[i];
+      if (!o || o === HIST_NATIONLESS) continue;
+      const x = i % W;
+      if ((x > 0 && !owner[i - 1]) || (x < W - 1 && !owner[i + 1]) || (i >= W && !owner[i - W]) || (i < N - W && !owner[i + W])){ dq[qn++] = i; dd[i] = 1; }
+    }
+    for (let h = 0; h < qn; h++){
+      const i = dq[h], x = i % W, lv = dd[i];
+      if (lv > K) continue;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < N - W ? i + W : -1]){
+        if (j < 0 || dd[j] || owner[j] || !land[j] || claimed[j]) continue;
+        dd[j] = lv + 1; dq[qn++] = j; cand.push(j);
+      }
+    }
+    for (const i of cand){
+      const x = i % W, y = (i - x) / W;
+      let bestW = 99, who = 0;
+      for (let k = 0; k < 4; k++){
+        const dx = DIRS[k][0], dy = DIRS[k][1];
+        const a = look(x, y, dx, dy); if (!a) continue;
+        const b = look(x, y, -dx, -dy); if (!b) continue;
+        const w = a[1] + b[1] - 1;
+        if (w > 2 * K - 1 || w >= bestW) continue;
+        bestW = w; who = a[1] < b[1] ? a[0] : b[1] < a[1] ? b[0] : Math.min(a[0], b[0]);
+      }
+      if (who) put[i] = who;
+    }
+    for (let i = 0; i < N; i++) if (put[i]) owner[i] = put[i];
+    // Then round off tight corners: an unclaimed land cell mostly surrounded
+    // by one other owner (5 of its 8 neighbours) takes that owner; a cell
+    // sticking out with almost nothing of its own round it lets go.
+    const tv = new Int32Array(8), tc = new Int32Array(8);
+    for (let pass = 0; pass < 2; pass++){
+      put.fill(0);
+      let changed = 0;
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){
+        const i = y * W + x;
+        if (claimed[i] || !land[i]) continue;
+        const o = owner[i];
+        if (o === HIST_NATIONLESS) continue;
+        // Most of the world is open country or deep inside one nation: skip fast.
+        if (owner[i - 1] === o && owner[i + 1] === o && owner[i - W] === o && owner[i + W] === o) continue;
+        let same = 0, nt = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+          if (!dx && !dy) continue;
+          const j = i + dy * W + dx, q = land[j] || owner[j] ? owner[j] : -1;
+          if (q === o){ same++; continue; }
+          if (q < 0 || q === HIST_NATIONLESS) continue;
+          let k = 0; while (k < nt && tv[k] !== q) k++;
+          if (k === nt){ tv[nt] = q; tc[nt++] = 0; }
+          tc[k]++;
+        }
+        if (same > 2) continue;
+        let top = 0, by = -1;
+        for (let k = 0; k < nt; k++) if (tc[k] > top){ top = tc[k]; by = tv[k]; }
+        if (top >= 5){ put[i] = by === 0 ? HIST_WILD : by; changed++; }
+      }
+      if (!changed) break;
+      for (let i = 0; i < N; i++) if (put[i]) owner[i] = put[i] === HIST_WILD ? 0 : put[i];
+    }
+  }
+
+  // 3b3. Enclaves: a nation whose border runs at least three quarters along
+  //      one other nation keeps only the land right round its own claims (about 130 blocks; the
+  //      reach); the rest goes to the nation around it.
+  {
+    const edges = new Map();               // owner -> Map(neighbour -> edge count); 0 = wild/sea
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+      const i = y * W + x, o = owner[i];
+      if (!o || o === HIST_NATIONLESS) continue;
+      const nb = [x > 0 ? owner[i - 1] : 0, x < W - 1 ? owner[i + 1] : 0, y > 0 ? owner[i - W] : 0, y < H - 1 ? owner[i + W] : 0];
+      for (const q of nb){
+        if (q === o) continue;
+        let m = edges.get(o); if (!m) edges.set(o, m = new Map());
+        const k = q === HIST_NATIONLESS ? 0 : q;
+        m.set(k, (m.get(k) || 0) + 1);
+      }
+    }
+    const ringBy = new Map();
+    edges.forEach((m, o) => {
+      let all = 0, top = 0, who = 0;
+      m.forEach((c, q) => { all += c; if (q && c > top){ top = c; who = q; } });
+      if (who && all >= 8 && top >= all * 0.75) ringBy.set(o, who);
+      /* A small nation mostly hemmed in by one bigger one (60% of its border
+         with other nations, which is at least half its whole border) keeps
+         only the land its own claims stand on; the bigger nation's towns
+         around it take the rest. */
+      const nat = all - (m.get(0) || 0), A = nations[o - 1], B = nations[who - 1];
+      if (who && nat >= 6 && nat >= all * 0.5 && top >= nat * 0.6 && A && B && A.chunks < B.chunks) ringBy.set(o, who);
+    });
+    /* What it keeps: only the cells its own towns claim in; the bigger
+       nation's towns around it take the rest. */
+    if (ringBy.size){
+      const drop = [];
+      for (let i = 0; i < N; i++){
+        const o = owner[i];
+        if (ringBy.has(o) && !claimed[i]) drop.push(i);
+      }
+      for (const i of drop) owner[i] = ringBy.get(owner[i]);
+    }
+  }
+
 
   // 3c. An island held by one nation alone is coloured to its coast when
   //     the nation already has a fair share of it (about a third), so small
@@ -12321,10 +12548,10 @@ function histCompute(snap, land, reach, moon, fineLand){
 function histLineWidths(k){
   return {
     band: 0,
-    edge: k >= HIST_CLOSE_FROM_K ? 1.6 : 1.25,
+    edge: Math.min(3, Math.max(1.5, k * 60)),   // the solid outline of the 10 Dec map
   };
 }
-const HIST_LINE_RGB = 'rgb(18,20,24)';
+const HIST_LINE_RGB = 'rgb(14,16,15)';
 function histLayer(ctx, alpha, draw, shadow){
   const cv = ctx.canvas;
   let Lc = hist.layerCanvas;
@@ -13606,7 +13833,50 @@ function globeDrawHistory(ctx, V, part, frame, opts){
   if (terr) histPaintLand(ctx, list, k, groups, globe.quick, !(showClaims && k >= HIST_TOWNS_FROM_K), cedge);
   histPaintTowns(ctx, looks, k);
   ctx.restore();
+  globeNightOverlay(ctx, V);
   if (o.towns !== false) histPaintDots(ctx, f, (x, z) => { const p = globeProject(V.M, globeVecOfBlock(x, z)); return p ? [p[0], p[1]] : null; }, k);
+}
+/* Night over the colours painted on the overlay: a small mask of the ball's
+   night side (worked out per cell, the same fall-off as the ground), laid on
+   only where colour is already painted, so nations dim with the land. */
+function globeNightOverlay(ctx, V){
+  if (globe.recording || !dayNightOn() || !globe.sky || !globe.sky.ok || globeOnMoon()) return;
+  const nf = Math.max(0, Math.min(1, (globe.dist - 1.2) / 0.7));
+  if (nf <= 0) return;
+  const NL = globeNightDir(V.M), d = globe.dist;
+  const F = globeHalf() / Math.tan(GLOBE_FOV / 2);
+  const cx = globe.w / 2 + (globe.offX || 0), cy = globe.h / 2 + (globe.offY || 0), rpx = globeRadiusPx() * 1.03;
+  const x0 = Math.max(0, Math.floor(cx - rpx)), y0 = Math.max(0, Math.floor(cy - rpx));
+  const x1 = Math.min(globe.w, Math.ceil(cx + rpx)), y1 = Math.min(globe.h, Math.ceil(cy + rpx));
+  if (x1 - x0 < 2 || y1 - y0 < 2) return;
+  const S = globe.quick ? 96 : 160, sw = Math.min(S, x1 - x0), sh = Math.min(S, y1 - y0);
+  const c = globe.nightCv || (globe.nightCv = document.createElement('canvas'));
+  if (c.width !== sw || c.height !== sh){ c.width = sw; c.height = sh; }
+  const g = c.getContext('2d'), img = g.createImageData(sw, sh), D = img.data;
+  let any = false;
+  for (let j = 0; j < sh; j++){
+    const dy = -((y0 + (j + 0.5) / sh * (y1 - y0)) - cy) / F;
+    for (let i = 0; i < sw; i++){
+      const dx = ((x0 + (i + 0.5) / sw * (x1 - x0)) - cx) / F;
+      const l = Math.hypot(dx, dy, 1), ux = dx / l, uy = dy / l, uz = -1 / l;
+      const b = d * uz, disc = b * b - (d * d - 1);
+      if (disc < 0) continue;
+      const t = -b - Math.sqrt(disc);
+      const kn = t * ux * NL[0] + t * uy * NL[1] + (d + t * uz) * NL[2];
+      const e = Math.max(0, Math.min(1, (0.06 - kn) / 0.26)), nt = e * e * (3 - 2 * e) * nf;
+      if (nt <= 0.004) continue;
+      const o = (j * sw + i) * 4;
+      D[o] = 8; D[o + 1] = 14; D[o + 2] = 38; D[o + 3] = Math.round(nt * 0.6 * 255);
+      any = true;
+    }
+  }
+  if (!any) return;
+  g.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0);
+  ctx.restore();
 }
 
 /* ---- hover and click ----------------------------------------------------- */
@@ -15506,6 +15776,9 @@ class MapController{
         } },
       { group: 'earth', label: 'Space effects', globe: true, when: () => mapProjection === 'globe',
         get: () => spaceFx, set: (v) => { spaceFx = v; try { localStorage.setItem('spaceFx', v ? '1' : '0'); } catch (_e){} if (!v) globe.intro = null; globeRequestDraw(); } },
+      { group: 'earth', label: 'Day and night', globe: true, when: () => mapProjection === 'globe' && mapWorld !== 'moon',
+        needs: () => spaceFx,
+        get: () => dayNight, set: (v) => { dayNight = v; try { localStorage.setItem('dayNight', v ? '1' : '0'); } catch (_e){} globeRequestDraw(); } },
       { group: 'earth', label: 'Dim terrain', globe: true,
         needs: () => (mapProjection === 'globe' ? globe.terrain : showTerrain),
         get: () => showDim, set: (v) => {

@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'today = record now · wayback = fill in past days from the Wayback Machine · aurora = our history on the old Aurora map'
+        description: 'today = record now · wayback = fill in past days from the Wayback Machine · aurora = our history on the old Aurora map · aurora-upload = send aurora-history.json from the repo'
         type: choice
-        options: [today, wayback, aurora]
+        options: [today, wayback, aurora, aurora-upload]
         default: today
       area:
         description: 'aurora only. Which part of the old map to keep (Ethiopia is always kept)'
@@ -53,4 +53,4 @@ jobs:
           AURORA_AREA: ${{ github.event.inputs.area }}
           AURORA_NATIONS: ${{ github.event.inputs.nations }}
           AURORA_EVERY: ${{ github.event.inputs.every }}
-        run: node tools/map-history.mjs ${{ github.event.inputs.mode == 'wayback' && '--wayback' || github.event.inputs.mode == 'aurora' && '--aurora' || '' }}
+        run: node tools/map-history.mjs ${{ github.event.inputs.mode == 'wayback' && '--wayback' || github.event.inputs.mode == 'aurora' && '--aurora' || github.event.inputs.mode == 'aurora-upload' && '--aurora --upload aurora-history.json' || '' }}

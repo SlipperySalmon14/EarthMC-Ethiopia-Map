@@ -38,8 +38,8 @@
  * Environment: HISTORY_URL (the Worker), HISTORY_KEY (the shared secret).
  * Needs Node 18+ and nothing else.
  */
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
+import { readFile, writeFile, mkdir, readdir, rename } from 'node:fs/promises';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import path from 'node:path';
 
 const SOURCE = 'https://map.earthmc.net/tiles/minecraft_overworld/markers.json';
@@ -555,18 +555,108 @@ async function storeAurora(date, data, taken){
     console.log(line + ' · written to ' + out);
     return;
   }
+  if (BUNDLE){
+    bundle.days[date] = { summary, gz: day.toString('base64') };
+    await saveBundle();
+    console.log(line + ' · added to ' + BUNDLE);
+    return;
+  }
+  await putAurora(date, day, summary);
+  console.log(line + ' · saved');
+}
+
+/* A bundle is one file holding the days read on a home computer, so it can be
+   uploaded to the repo in one go and sent on by the GitHub Action, which holds
+   the key. Only the small trimmed copies go in it. */
+const BUNDLE = arg('--bundle');
+let bundle = { format: 'ethiopia-aurora-bundle-1', days: {} };
+async function loadBundle(file){
+  const b = JSON.parse(await readFile(file, 'utf8'));
+  if (b.format !== 'ethiopia-aurora-bundle-1' || !b.days) throw new Error(`${file} is not an Aurora bundle`);
+  return b;
+}
+async function saveBundle(){
+  await writeFile(BUNDLE + '.part', JSON.stringify(bundle));
+  await rename(BUNDLE + '.part', BUNDLE);
+}
+
+async function putAurora(date, day, summary){
   if (!KEY) throw new Error('HISTORY_KEY is not set (add it as a repository secret)');
   for (let attempt = 1; ; attempt++){
     const res = await fetch(`${WORKER}/api/internal/history/aurora/${date}`, { method: 'PUT', body: day,
       headers: { 'X-History-Key': KEY, 'Content-Type': 'application/gzip', 'X-History-Summary': encodeURIComponent(JSON.stringify(summary)) } });
-    if (res.ok) break;
+    if (res.ok) return;
     const msg = await res.text();
     if (res.status >= 500 && attempt < 3){ await sleep(5000 * attempt); continue; }
     const err = new Error(`Worker said HTTP ${res.status}: ${msg.slice(0, 200)}`);
     err.worker = res.status;
     throw err;
   }
-  console.log(line + ' · saved');
+}
+
+/* Days the site already has, plus days already in the bundle. */
+async function auroraDone(){
+  const done = new Set();
+  if (!arg('--out')){
+    try {
+      const idx = await (await fetch(`${WORKER}/history/aurora/index.json`)).json();
+      (idx.days || []).forEach(d => done.add(d.date));
+    } catch (_e){ /* nothing recorded yet */ }
+  }
+  if (BUNDLE){
+    try { bundle = await loadBundle(BUNDLE); console.log(`${BUNDLE}: ${Object.keys(bundle.days).length} day(s) already in it.`); }
+    catch (e){ if (e.code !== 'ENOENT') throw e; }
+    Object.keys(bundle.days).forEach(d => done.add(d));
+  }
+  return done;
+}
+
+/* Sends every day in a bundle that the site doesn't have yet. */
+async function uploadBundle(file){
+  /* The browser reader splits big downloads: aurora-history.json,
+     aurora-history-2.json, ... All parts next to the named file are read. */
+  const dir = path.dirname(file), files = [file];
+  try { (await readdir(dir)).filter(n => /^aurora-history-\d+\.json$/.test(n)).sort().forEach(n => files.push(path.join(dir, n))); } catch (_e){}
+  const b = { days: {} };
+  for (const f of files){
+    try { Object.assign(b.days, (await loadBundle(f)).days); }
+    catch (e){ if (e.code === 'ENOENT' && f !== file) continue; throw e; }
+  }
+  const done = await auroraDone();
+  const dates = Object.keys(b.days).sort().filter(d => !done.has(d) && /^\d{4}-\d{2}-\d{2}$/.test(d));
+  console.log(`${files.map(f => path.basename(f)).join(', ')}: ${Object.keys(b.days).length} day(s), ${dates.length} not on the site yet.`);
+  let saved = 0;
+  for (const date of dates){
+    const { summary, gz } = b.days[date];
+    try { await putAurora(date, Buffer.from(gz, 'base64'), summary); saved++; console.log(`${date}: saved`); }
+    catch (e){
+      console.log(`${date}: ${e.message}`);
+      if (e.worker){ console.log('Stopping here. If this is the daily storage limit, run it again tomorrow; it carries on.'); break; }
+    }
+    await sleep(500);
+  }
+  console.log(`Done: ${saved} day(s) sent.`);
+}
+
+/* Old copies of markers.json saved by hand: any file whose name has a date in
+   it (2024-10-12 or 20241012), plain or .gz. */
+async function recordAuroraDir(dir){
+  const done = await auroraDone();
+  const names = (await readdir(dir)).sort();
+  let saved = 0, skipped = 0;
+  for (const name of names){
+    const m = /(20\d\d)-?(\d\d)-?(\d\d)/.exec(name);
+    if (!m) continue;
+    const date = `${m[1]}-${m[2]}-${m[3]}`;
+    if (done.has(date)){ skipped++; continue; }
+    try {
+      let raw = await readFile(path.join(dir, name));
+      if (raw[0] === 0x1f && raw[1] === 0x8b) raw = gunzipSync(raw);
+      await storeAurora(date, JSON.parse(raw.toString('utf8')), null);
+      done.add(date); saved++;
+    } catch (e){ console.log(`${name}: could not use it (${e.message})`); }
+  }
+  console.log(`Done: ${saved} day(s) added from ${dir}, ${skipped} already there.`);
 }
 
 /* The Wayback Machine allows only a few downloads a minute and answers 429
@@ -604,13 +694,7 @@ async function recordAurora(){
   const every = Math.max(1, parseInt(arg('--every') || process.env.AURORA_EVERY || '7', 10) || 7);
   const stopAt = Date.now() + (+process.env.AURORA_MINUTES || 200) * 60000;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error('--from and --to must look like 2025-02-20');
-  const done = new Set();
-  if (!arg('--out')){
-    try {
-      const idx = await (await fetch(`${WORKER}/history/aurora/index.json`)).json();
-      (idx.days || []).forEach(d => done.add(d.date));
-    } catch (_e){ /* nothing recorded yet */ }
-  }
+  const done = await auroraDone();
   const cdx = 'https://web.archive.org/cdx/search/cdx?' + new URLSearchParams({
     url: 'map.earthmc.net/tiles/minecraft_overworld/markers.json', matchType: 'prefix',
     output: 'json', fl: 'timestamp,original,statuscode,length', filter: 'statuscode:200',
@@ -699,7 +783,11 @@ async function recordAuroraFile(){
 }
 
 async function main(){
-  if (has('--aurora')) return arg('--file') ? recordAuroraFile() : recordAurora();
+  if (has('--aurora')){
+    if (arg('--upload')) return uploadBundle(arg('--upload'));
+    if (arg('--dir')) return recordAuroraDir(arg('--dir'));
+    return arg('--file') ? recordAuroraFile() : recordAurora();
+  }
   if (has('--wayback')) return recordWayback();
   if (arg('--file')) return recordFile();
   return recordToday();

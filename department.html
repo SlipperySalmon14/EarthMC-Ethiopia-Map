@@ -41,6 +41,17 @@
   .falls{ font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .falls.f1{ color:#ff7a7e; } .falls.f2{ color:#ffb347; } .falls.f3{ color:var(--yellow); } .falls.f4{ color:var(--text-2); }
   .tag{ display:inline-block; font-size:.72rem; font-weight:700; padding:.05rem .45rem; border-radius:4px; background:rgba(229,72,77,.16); color:#ff9a9d; margin-left:.35rem; }
+  .tag.k-handed{ background:rgba(31,160,85,.18); color:var(--green-hi); }
+  .tag.k-inherited, .tag.k-changed{ background:rgba(59,123,224,.2); color:#9cc0ff; }
+  .tag.k-left, .tag.k-reclaimed{ background:rgba(252,221,9,.15); color:var(--yellow); }
+  .chg{ display:block; font-size:.78rem; margin-top:.15rem; color:var(--text-2); }
+  .chg .tag{ margin:0 .35rem 0 0; }
+  .mc{ display:grid; gap:0; }
+  .mc .row{ display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.6rem .7rem; border-bottom:1px solid var(--line-soft); }
+  .mc .row:last-child{ border-bottom:0; }
+  .mc .row .sub{ display:block; color:var(--text-2); font-size:.84rem; margin-top:.1rem; }
+  .mc .when{ text-align:right; white-space:nowrap; color:var(--text-3); font-size:.8rem; }
+  .mc .when .tag{ margin:0 0 .2rem; }
   .st{ display:inline-block; font-size:.75rem; font-weight:700; padding:.1rem .55rem; border-radius:999px; background:rgba(255,255,255,.08); color:var(--text-2); }
   .st.contacted{ background:rgba(59,123,224,.2); color:#9cc0ff; } .st.watching{ background:rgba(252,221,9,.15); color:var(--yellow); } .st.handled{ background:rgba(31,160,85,.18); color:var(--green-hi); }
   .note-text{ display:block; color:var(--text-2); font-size:.8rem; margin-top:.2rem; max-width:22rem; overflow-wrap:anywhere; }
@@ -141,6 +152,9 @@
     <div class="card stat"><span class="v" id="f-towns">—</span><span class="k">towns in the nation</span></div>
   </div>
   <p class="small muted" id="swept" style="margin:.6rem 0 0"></p>
+
+  <div class="sec-head"><h2 class="h-sec">Mayor changes</h2></div>
+  <div class="card" style="padding:.3rem .4rem"><div class="mc" id="mc"></div></div>
 
   <div class="sec-head"><h2 class="h-sec">Towns at risk</h2></div>
   <div class="card" style="padding:.9rem .6rem .6rem">
@@ -490,10 +504,26 @@ function fallText(d){
 }
 function ago(iso){
   var m = (Date.now() - Date.parse(iso)) / 60000; if (!isFinite(m)) return '';
-  if (m < 60) return Math.max(1, Math.round(m)) + ' min ago';
+  if (m < 1) return 'just now';
+  if (m < 60) return Math.round(m) + ' min ago';
   if (m < 1440) return Math.round(m / 60) + ' h ago';
-  return Math.round(m / 1440) + ' days ago';
+  var dd = Math.round(m / 1440); return dd + (dd === 1 ? ' day ago' : ' days ago');
 }
+
+var KIND = { sniped:'Sniped', handed:'Handed over', inherited:'New mayor', fell:'Fell', reclaimed:'Reclaimed', left:'Left', changed:'New mayor' };
+function changeText(c){
+  var o = c.oldMayor || 'the old mayor', n = c.newMayor || 'someone';
+  switch (c.kind){
+    case 'sniped': return 'Sniped by ' + n + ' from ' + o;
+    case 'handed': return o + ' handed it to ' + n;
+    case 'inherited': return n + ' took over after ' + o + ' went inactive';
+    case 'fell': return 'Fell into ruins. Mayor was ' + o;
+    case 'reclaimed': return 'Reclaimed by ' + n;
+    case 'left': return 'Left Ethiopia' + (c.nation ? ' for ' + c.nation : '');
+    default: return n + ' is mayor now, was ' + o;
+  }
+}
+function changeTag(c){ return el('span', 'tag k-' + c.kind, KIND[c.kind] || 'New mayor'); }
 
 async function home(access){
   mount('tpl-home');
@@ -522,7 +552,18 @@ async function home(access){
   $('f-towns').textContent = towns.length;
   if (+$('f-week').textContent > 0) $('f-week').classList.add('bad');
   if (+$('f-over').textContent > 0) $('f-over').classList.add('warn');
-  if (data.sweptAt) $('swept').textContent = 'Towns updated ' + ago(data.sweptAt) + '. A town falls 42 days after its mayor last logs in.';
+  var checked = data.checkedAt || data.sweptAt;
+  if (checked) $('swept').textContent = 'Checked ' + ago(checked) + '. A town falls once none of its residents has logged in for 42 days.';
+
+  /* mayor changes */
+  var mc = $('mc'), changes = data.changes || [];
+  changes.slice(0, 12).forEach(function(c){
+    var row = el('div', 'row');
+    var a = el('div'); a.appendChild(el('b', '', c.town)); a.appendChild(el('span', 'sub', changeText(c)));
+    var b = el('div', 'when'); b.appendChild(changeTag(c)); b.appendChild(el('span', 'sub', ago(c.at)));
+    row.appendChild(a); row.appendChild(b); mc.appendChild(row);
+  });
+  if (!changes.length) mc.appendChild(el('p', 'empty', 'No mayor changes in the last two weeks.'));
 
   /* table */
   var filter = '14', query = '', shown = 25;
@@ -582,6 +623,10 @@ async function home(access){
       var c1 = el('td'); var b = el('b', '', t.name); c1.appendChild(b);
       if (t.overclaimed) c1.appendChild(el('span', 'tag', 'Overclaimed'));
       c1.appendChild(el('span', 'sub', 'Mayor ' + (t.mayor || 'unknown')));
+      if (t.change && Date.now() - Date.parse(t.change.at) < 7 * 86400000){
+        var cg = el('span', 'chg'); cg.appendChild(changeTag(t.change)); cg.appendChild(document.createTextNode(changeText(t.change) + ' · ' + ago(t.change.at)));
+        c1.appendChild(cg);
+      }
       var c2 = el('td', 'n'); c2.appendChild(el('span', 'falls ' + fallClass(t.fallsInDays), fallText(t.fallsInDays)));
       tr.appendChild(c1); tr.appendChild(c2);
       tr.appendChild(el('td', 'n hide-sm', ETH.fmt(t.residents)));

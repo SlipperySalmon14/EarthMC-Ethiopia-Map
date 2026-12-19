@@ -2824,6 +2824,77 @@ body.mv2 .nc-detail h3{ font:900 1.35rem var(--font-body); letter-spacing:-.02em
 .gc-acts + .gc-go{ margin-top:.35rem; }
 .gc-x{ border-radius:50%; }
 </style>
+
+<style id="regions-v2">
+/* ---- Regions, v2 ---------------------------------------------------------- */
+.region-name span{ letter-spacing:.16em; font-weight:800; color:#fff; transition:opacity .2s;
+  text-shadow:0 0 1px rgba(6,8,10,.95), 0 0 3px rgba(6,8,10,.85), 0 1px 6px rgba(6,8,10,.6); }
+.region-name.is-dim span{ opacity:.5; }
+.region-name.is-on span{ color:#fff; }
+.region-name i{ position:absolute; left:50%; transform:translate(-50%, 0); width:22px; height:2px; border-radius:2px;
+  background:var(--tc); box-shadow:0 0 0 1px rgba(6,8,10,.5); }
+.leaflet-marker-icon.region-capital-star{ background:none; border:0; color:inherit; text-shadow:none; font-size:0; }
+.rg-cap{ position:relative; width:18px; height:18px; border-radius:50%; display:grid; place-items:center;
+  background:#11151a; box-shadow:0 0 0 1.5px var(--tc), 0 2px 6px rgba(0,0,0,.6); transition:transform .15s; }
+.rg-cap svg{ width:11px; height:11px; display:block; }
+.rg-cap:hover{ transform:scale(1.15); }
+.rg-cap.is-dim{ opacity:.55; }
+
+/* card (popup, globe card and the Regions tab share it) */
+.tc.rg-card .tc-top{ padding-bottom:.6rem; }
+.rg-card .tc-claim b{ color:#fff; font-weight:700; }
+.rg-card .tc-lead.none{ color:var(--text-3,#717b76); font-size:.76rem; padding-top:.55rem; }
+.rg-card .tc-share{ padding-top:.65rem; }
+.rg-card .tc-share p{ font-size:.64rem; text-transform:uppercase; letter-spacing:.06em; }
+.rg-card .rg-pad{ height:.85rem; }
+.region-detail .tc.rg-card{ max-width:none; min-width:0; margin:.35rem 0 .2rem; border-radius:12px; overflow:hidden;
+  background:rgba(255,255,255,.035); padding-bottom:0; }
+
+/* Regions tab */
+#panel-eth-regions .region-cards{ gap:0; }
+.rg-tabs{ display:flex; gap:.3rem; margin:.1rem 0 .7rem; }
+.rg-tabs button{ border:0; border-radius:8px; padding:.32rem .65rem; background:rgba(255,255,255,.05); color:#c9d0cc;
+  font:600 .74rem var(--font-body); cursor:pointer; }
+.rg-tabs button:hover{ background:rgba(255,255,255,.1); color:#fff; }
+.rg-tabs button[aria-pressed="true"]{ background:#eef1ef; color:#0b0e0d; }
+.rg-total{ display:flex; align-items:baseline; gap:.45rem; margin:0 0 .5rem; }
+.rg-total b{ font:800 1.55rem/1 var(--font-hud, var(--font-body)); color:#fff; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+.rg-total span{ font:600 .76rem var(--font-body); color:#a7b0ab; }
+.rg-bar{ display:flex; height:12px; border-radius:99px; overflow:hidden; gap:2px; margin:0 0 .9rem; background:rgba(255,255,255,.04); }
+.rg-bar i{ display:block; height:100%; min-width:3px; background:var(--tc); cursor:pointer; transition:opacity .15s, filter .15s; }
+.rg-bar i:hover{ filter:brightness(1.2); }
+.rg-bar.has-on i:not(.is-on){ opacity:.3; }
+.rg-bar i.out{ background:repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 3px, rgba(255,255,255,.05) 3px 6px); cursor:default; }
+.rg-row{ display:grid; grid-template-columns:22px 1fr auto; align-items:center; gap:.65rem; width:100%;
+  border:0; background:none; color:inherit; text-align:left; font:inherit; padding:.5rem .45rem; margin:0 -.45rem;
+  width:calc(100% + .9rem); border-radius:8px; cursor:pointer; position:relative; }
+.rg-row:hover, .rg-row:focus-visible{ background:rgba(255,255,255,.06); outline:none; }
+.rg-row.is-on{ background:color-mix(in srgb, var(--tc) 16%, transparent); }
+.rg-row .sw{ width:22px; height:22px; border-radius:6px; background:color-mix(in srgb, var(--tc) 30%, #12161a);
+  box-shadow:inset 0 0 0 1.5px var(--tc); display:grid; place-items:center; font:800 .62rem var(--font-body); color:#fff; }
+.rg-row b{ display:block; font:700 .88rem/1.25 var(--font-body); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rg-row .sub{ display:block; font:500 .72rem/1.3 var(--font-body); color:#a7b0ab; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rg-row .sub em{ font-style:normal; color:#f2c94c; }
+.rg-row .v{ text-align:right; font:700 .84rem var(--font-body); color:#eef1ef; font-variant-numeric:tabular-nums; }
+.rg-row .v small{ display:block; font:600 .68rem var(--font-body); color:#717b76; }
+.rg-row .mini{ grid-column:2 / 4; height:3px; border-radius:99px; background:rgba(255,255,255,.06); overflow:hidden; margin-top:-.15rem; }
+.rg-row .mini i{ display:block; height:100%; background:var(--tc); border-radius:inherit; opacity:.85; }
+.rg-row.out{ cursor:default; }
+.rg-row.out:hover{ background:none; }
+.rg-row.out .sw{ background:repeating-linear-gradient(135deg, rgba(255,255,255,.16) 0 3px, transparent 3px 6px); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18); }
+.rg-row.out b{ color:#a7b0ab; font-weight:600; }
+.rg-warn{ margin:.6rem 0 0; font:500 .74rem var(--font-body); color:#f87171; }
+#panel-eth-regions .region-detail{ margin:0 0 .8rem; padding-top:0; border-top:0; }
+.rg-more{ margin-top:.7rem; }
+.rg-more .eh-h{ font-size:.92rem; margin:.2rem 0 .45rem; }
+.rg-towns{ display:flex; flex-wrap:wrap; gap:.3rem; }
+.rg-towns button{ border:0; border-radius:7px; padding:.22rem .5rem; background:rgba(255,255,255,.06); color:#e6eae8;
+  font:600 .72rem var(--font-body); cursor:pointer; }
+.rg-towns button:hover{ background:rgba(255,255,255,.12); }
+.rg-towns button small{ color:#717b76; font-weight:600; margin-left:.25rem; }
+.rg-towns button.cap{ box-shadow:inset 0 0 0 1px rgba(242,201,76,.55); }
+.rg-note{ margin:.55rem 0 0; font:500 .72rem/1.45 var(--font-body); color:#a7b0ab; }
+</style>
 </head>
 <body class="mv2">
 
@@ -3159,8 +3230,8 @@ body.mv2 .nc-detail h3{ font:900 1.35rem var(--font-body); letter-spacing:-.02em
 
       <section class="panel view-ethiopia" id="panel-eth-regions" data-chip="regions">
         <div class="panel-head">
-          <span class="eyebrow">Regions</span>
-          <h2>Regions of Ethiopia</h2>
+          <span class="eyebrow">Ethiopia</span>
+          <h2>Regions</h2>
         </div>
         <div class="region-cards" id="ethRegionCards">
           <p class="empty-hint">No regions yet.</p>
@@ -6482,6 +6553,91 @@ function buildSplitPolygons(ring, pA, pB){
    are always correctly and freshly bound after any clear-and-redraw —
    without brittle unbind/rebind bookkeeping on reused layers.
    ========================================================================= */
+/* ---- Region colours ----
+   One colour per region, so a glance tells them apart. A colour an admin
+   picked is kept when it is that region's own; when most regions share one
+   colour (or have none) every region gets one from this set instead, chosen
+   so that no two neighbours match. */
+const REGION_TONES = ['#2fa36b', '#e3b341', '#d9604a', '#4a90e2', '#a274dc', '#22b3a6', '#ea8a3c', '#d4669c', '#8cb63c', '#6a7fe6'];
+let regionTones = new Map();
+let regionToneSig = '';
+function regionMix(hex, amt){
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return hex;
+  const n = parseInt(m[1], 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * amt));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function regionRings(region){
+  try { return globeLatLngRings(region.layer.getLatLngs()).map(r => r.map(ll => [ll.lng, -ll.lat])); }
+  catch (_e){ return []; }
+}
+function regionComputeTones(){
+  if (typeof regionManager === 'undefined' || !regionManager) return;
+  const list = [...regionManager.regions.values()];
+  const rings = new Map(list.map(r => [r.id, regionRings(r)]));
+  let sig = '';
+  list.forEach(r => { sig += r.id + (r.fillColor || '') + ':'; (rings.get(r.id) || []).forEach(q => { sig += q.length + ','; if (q[0]) sig += Math.round(q[0][0] + q[0][1]) + ';'; }); });
+  if (sig === regionToneSig) return;
+  regionToneSig = sig;
+  const fills = list.map(r => (r.fillColor || '').toLowerCase()).filter(Boolean);
+  const counts = new Map(); fills.forEach(f => counts.set(f, (counts.get(f) || 0) + 1));
+  const auto = counts.size < Math.max(2, list.length / 2);
+  const next = new Map();
+  const bbox = (id) => { let a = [Infinity, Infinity, -Infinity, -Infinity]; (rings.get(id) || []).forEach(q => q.forEach(([x, z]) => { a = [Math.min(a[0], x), Math.min(a[1], z), Math.max(a[2], x), Math.max(a[3], z)]; })); return a; };
+  const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; let t = ((px - ax) * dx + (pz - az) * dz) / L2; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, pz - az - t * dz); };
+  const near = (a, b) => {
+    const A = bbox(a), B = bbox(b), pad = 160;
+    if (A[0] - pad > B[2] || B[0] - pad > A[2] || A[1] - pad > B[3] || B[1] - pad > A[3]) return false;
+    for (const q of rings.get(a) || []) for (const [x, z] of q) for (const r of rings.get(b) || []) for (let i = 0; i < r.length; i++){
+      const p = r[i], n2 = r[(i + 1) % r.length];
+      if (segD(x, z, p[0], p[1], n2[0], n2[1]) < pad) return true;
+    }
+    return false;
+  };
+  const area = (id) => (rings.get(id) || []).reduce((s, q) => s + Math.abs(gpuRingArea(q)), 0);
+  const order = list.slice().sort((p, q) => area(q.id) - area(p.id));
+  const used = new Map();
+  order.forEach(r => {
+    const own = (r.fillColor || '').toLowerCase();
+    if (!auto && own && counts.get(own) === 1){ next.set(r.id, r.fillColor); return; }
+    const taken = new Set(order.filter(o => o !== r && next.has(o.id) && (near(r.id, o.id) || near(o.id, r.id))).map(o => next.get(o.id)));
+    const free = REGION_TONES.filter(c => !taken.has(c));
+    const pool = free.length ? free : REGION_TONES;
+    pool.sort((p, q) => (used.get(p) || 0) - (used.get(q) || 0) || REGION_TONES.indexOf(p) - REGION_TONES.indexOf(q));
+    next.set(r.id, pool[0]);
+    used.set(pool[0], (used.get(pool[0]) || 0) + 1);
+  });
+  regionTones = next;
+}
+function regionTone(id){
+  return regionTones.get(id) || (typeof regionManager !== 'undefined' && regionManager ? regionManager._colorFor(id) : REGION_TONES[0]);
+}
+/* Dark casing under every region line, and a soft glow round the picked one.
+   Its own pane sits under the shared canvas and never takes a click. */
+let regionCaseGroup = null, regionCaseRenderer = null;
+function regionCasingRender(){
+  const mc = typeof mapController !== 'undefined' ? mapController : null;
+  if (!mc || !mc.map || !mc.regionsLayerGroup || typeof regionManager === 'undefined' || !regionManager) return;
+  if (!regionCaseGroup){
+    const pane = mc.map.createPane('regionCasePane');
+    pane.style.zIndex = 395; pane.style.pointerEvents = 'none';
+    regionCaseRenderer = L.canvas({ pane: 'regionCasePane', padding: 0.5 });
+    regionCaseGroup = L.layerGroup().addTo(mc.regionsLayerGroup);
+  }
+  regionCaseGroup.clearLayers();
+  const act = regionManager.activeId;
+  regionManager.regions.forEach((r, id) => {
+    let ll; try { ll = r.layer.getLatLngs(); } catch (_e){ return; }
+    const o = { renderer: regionCaseRenderer, pane: 'regionCasePane', fill: false, interactive: false, pmIgnore: true, lineJoin: 'round' };
+    if (id === act){
+      const tone = regionTone(id);
+      L.polygon(ll, { ...o, color: tone, weight: 18, opacity: .22 }).addTo(regionCaseGroup);
+      L.polygon(ll, { ...o, color: tone, weight: 9, opacity: .45 }).addTo(regionCaseGroup);
+    }
+    L.polygon(ll, { ...o, color: '#05070a', weight: id === act ? 5.5 : 4.2, opacity: act && id !== act ? .3 : .55 }).addTo(regionCaseGroup);
+  });
+}
+
 class RegionManager{
   constructor(map, layerGroup, auditLog, callbacks){
     this.map = map;
@@ -6504,29 +6660,28 @@ class RegionManager{
   _styleFor(id){
     const isActive = id === this.activeId;
     const isSelected = this.selectedIds.has(id);
-    const region = this.regions.get(id);
-    const color = (region && region.fillColor) || this._colorFor(id);
-    // Border falls back to the fill when unset, so picking just a fill still
-    // looks deliberate. The active region keeps its brass highlight either
-    // way — that's selection feedback, not styling.
-    const stroke = (region && region.strokeColor) || color;
+    const dim = !!this.activeId && !isActive && this.regions.has(this.activeId);
+    const tone = regionTone(id);
     return {
-      color: isActive ? COLORS.brassHi : stroke,
-      weight: isActive ? 3 : (isSelected ? 2.5 : 1.8),
-      opacity: 0.95,
-      fillColor: color,
-      fillOpacity: isActive ? 0.32 : 0.18,
+      color: isActive ? '#ffffff' : regionMix(tone, .3),
+      weight: isActive ? 2.6 : (isSelected ? 2.4 : 1.5),
+      opacity: dim ? .45 : .95,
+      fillColor: tone,
+      fillOpacity: isActive ? .28 : (dim ? .08 : .21),
       dashArray: (isSelected && !isActive) ? '6 4' : null,
+      lineJoin: 'round',
     };
   }
 
   _hoverStyle(id){
     const base = this._styleFor(id);
-    return { ...base, weight: base.weight + 1, fillOpacity: Math.min(0.5, base.fillOpacity + 0.15) };
+    return { ...base, weight: base.weight + .8, color: '#ffffff', opacity: 1, fillOpacity: Math.min(.4, base.fillOpacity + .12) };
   }
 
   restyleAll(){
+    regionComputeTones();
     this.regions.forEach((region, id) => region.layer.setStyle(this._styleFor(id)));
+    try { regionCasingRender(); } catch (_e){}
   }
 
   _registerRegion(layer, props = {}){
@@ -6576,30 +6731,17 @@ class RegionManager{
     // can still click a region directly on the map — this popup (function
     // form, so it's rebuilt fresh on every open rather than going stale)
     // keeps basic viewing working for everyone, not just admins.
-    layer.bindPopup(() => this._buildRegionPopupHtml(region));
+    layer.bindPopup(() => this._buildRegionPopupHtml(region), { maxWidth: 320 });
+    layer.on('popupclose', () => {
+      if (this.activeId === id && typeof activeView !== 'undefined' && activeView !== 'admin') this.setActive(null);
+    });
 
     this.recount();
     return region;
   }
 
   _buildRegionPopupHtml(region){
-    // The governor's head comes from Minotar by name, same as town mayors.
-    // Both fields are admin-set, so they're shown as unset rather than
-    // guessed at when blank.
-    const gov = region.governor
-      ? `<span class="mc-mayor">${playerHead(region.governor, 20)}${escapeHtml(region.governor)}</span>`
-      : '—';
-    return `<div class="mc-popup">
-      <h4>${escapeHtml(region.name)}</h4>
-      <table>
-        <tr><td>Governor</td><td>${gov}</td></tr>
-        <tr><td>Capital</td><td>${region.capitalTown ? '★ ' + escapeHtml(region.capitalTown) : '—'}</td></tr>
-        <tr><td>Population</td><td>${CoordUtils.fmt(region.stats.population)}</td></tr>
-        <tr><td>Towns</td><td>${CoordUtils.fmt(region.stats.townCount)}</td></tr>
-        <tr><td>Claimed chunks</td><td>${CoordUtils.fmt(region.stats.claimChunks)}</td></tr>
-        <tr><td>Election progress</td><td>${region.electionProgress}%</td></tr>
-      </table>
-    </div>`;
+    return regionCardHtml(region);
   }
 
   createFromDraw(layer, name){
@@ -6682,6 +6824,7 @@ class RegionManager{
   resolveOverlaps(){ this.recount(); }
 
   recount(){
+    try { regionComputeTones(); } catch (_e){}
     try { renderRegionNames(); } catch (_e){}
     const shapes = [];
     this.regions.forEach(r => {
@@ -6797,6 +6940,7 @@ class RegionManager{
   recalcAll(towns){
     this.currentTowns = (towns || []).filter(t => !t.isMoon);
     this.recount();
+    try { this.restyleAll(); } catch (_e){}
     this.onChange();
     /* The map is the only thing that knows where a town physically is — the
        Worker has no polygons and no coordinates — so once overlaps are
@@ -9067,6 +9211,7 @@ function globeRequestDraw(){
 function globeFrame(){
   globe.queued = false;
   if (!globe.on) return;
+  if (histAuroraBack.want !== histAuroraBack.globeOn) histAuroraGlobe();
   globeJumpStep(performance.now());
   globeZoomStep(performance.now());
   globeIntroStep(performance.now());
@@ -9640,10 +9785,14 @@ function drawMapName(ctx, text, x, y, px, weight, tracking){
 
 function globeDrawRegions(ctx, V, areas, zoomK){
   const labels = [];
+  regionComputeTones();
+  const actId = regionManager.activeId;
   regionManager.regions.forEach((region, id) => {
     if (!region.layer) return;
     const st = regionManager._styleFor(id);
     const rings = globeLatLngRings(region.layer.getLatLngs()).map(r => ({ e: globeRing(r, 256, globeFromLL, true) }));
+    if (id === actId) globeDrawPolys(ctx, V, [rings], { stroke: regionTone(id), strokeAlpha: .22, width: 12 }, null);
+    globeDrawPolys(ctx, V, [rings], { stroke: '#05070a', strokeAlpha: actId && id !== actId ? .3 : .5, width: Math.max(3.4, st.weight * 0.8 + 2.4) }, null);
     const got = globeDrawPolys(ctx, V, [rings], {
       fill: st.fillColor, fillAlpha: st.fillOpacity, stroke: st.color, width: Math.max(1.2, st.weight * 0.8),
       dash: st.dashArray ? st.dashArray.split(/\s+/).map(Number) : null,
@@ -9664,16 +9813,16 @@ function globeDrawRegions(ctx, V, areas, zoomK){
         const room = Math.hypot(e[0] - p[0], e[1] - p[1]);    // pixels from the spot to the nearest edge
         const text = String(a.label).toUpperCase();
         let px = Math.round(Math.min(10 + zoomK * 2.2, 18));
-        ctx.font = `700 ${px}px ${globe.font || 'sans-serif'}`;
-        let tw = ctx.measureText(text).width * 1.08;
+        ctx.font = `800 ${px}px ${globe.font || 'sans-serif'}`;
+        let tw = ctx.measureText(text).width * 1.24;
         while (px > 9 && (tw / 2 > room * 1.35 || px / 2 > room)){
-          px--; ctx.font = `700 ${px}px ${globe.font || 'sans-serif'}`; tw = ctx.measureText(text).width * 1.08;
+          px--; ctx.font = `800 ${px}px ${globe.font || 'sans-serif'}`; tw = ctx.measureText(text).width * 1.24;
         }
         if (tw / 2 > room * 1.35 || px / 2 > room) return;     // no room: leave it unnamed
         const b = [p[0] - tw / 2 - 3, p[1] - px / 2 - 2, p[0] + tw / 2 + 3, p[1] + px / 2 + 2];
         if (taken.some(t => !(b[2] < t[0] || b[0] > t[2] || b[3] < t[1] || b[1] > t[3]))) return;
         taken.push(b);
-        drawMapName(ctx, text, p[0], p[1], px, 700, '0.06em');
+        ctx.globalAlpha = actId && a.region.id !== actId ? .5 : 1; drawMapName(ctx, text, p[0], p[1], px, 800, '0.16em'); ctx.globalAlpha = 1;
       });
     ctx.restore();
   }
@@ -10896,6 +11045,7 @@ function globeTileFree(e){
 
 function globeDrawTiles(gl, V){
   if (globe.texState !== 'ready') return;
+  if (histAuroraBack.globeOn) return;
   const frame = ++globeTiles.frame;
   const leaves = globeSelectTiles(V);
   const cache = globeTiles.cache;
@@ -11012,10 +11162,7 @@ function globeShowCard(hit){
   } else if (hit.kind === 'country'){
     body = `<div class="gc-pop">${irlPopupHtml(hit.country)}</div>`;
   } else if (hit.kind === 'region'){
-    const r = hit.region;
-    const towns = (r.containedTowns || []).length;
-    body = `<div class="gc-head"><span class="gc-sw" style="background:${escapeHtml(r.fillColor || regionManager._colorFor(r.id))}"></span>
-      <div><b>${escapeHtml(r.name || 'Region')}</b><span>Region of ${escapeHtml(HOME_NATION)}${towns ? ' · ' + towns + ' towns' : ''}</span></div></div>`;
+    body = `<div class="gc-pop">${regionCardHtml(hit.region)}</div>`;
   } else if (hit.kind === 'label'){
     body = hit.html ? `<div class="gc-pop">${hit.html}</div>` : `<div class="gc-head"><div><b>${escapeHtml(hit.label)}</b></div></div>`;
   } else if (hit.kind === 'histNation'){
@@ -11821,11 +11968,24 @@ function histDayUrl(date){
 /* Aurora was the same Earth at about half Nostra's size: x -33280..33080 and
    z -16508..16640 blocks against Nostra's -64512..64512 and -32256..32256.
    Its claims are scaled up so they land in the same place on Nostra's map. */
-const HIST_AURORA = { k: 1.944, cx: -100, cz: 66 };
+/* Aurora blocks -> real longitude/latitude (measured) -> Nostra blocks through
+   the same calibration the real-world layer and the globe use. */
+const HIST_AURORA = { ax: 183.04, bx: -84, az: -10706, bz: -139.3 };
+function histAuroraParams(){
+  const c = (typeof irlState !== 'undefined' && irlState.calib) || { proj: 'miller', xW: -64512, xE: 64512, eqZ: 8000, ys: 1 };
+  return Object.assign({ c: { proj: c.proj, xW: c.xW, xE: c.xE, eqZ: c.eqZ, ys: c.ys || 1 } }, HIST_AURORA);
+}
 function histAuroraMap(snap, A){
   if (!snap || snap.mapped || !Array.isArray(snap.towns)) return snap;
-  const k = A.k, cx = A.cx, cz = A.cz;
-  const X = (b) => Math.round((b - cx) * k / 16), Z = (b) => Math.round((b - cz) * k / 16);
+  const c = A.c, k = (c.xE - c.xW) / (2 * Math.PI);
+  const Y = (f) => {
+    f = Math.max(-1.48, Math.min(1.48, f));
+    if (c.proj === 'mercator') return Math.log(Math.tan(Math.PI / 4 + f / 2));
+    if (c.proj === 'equirect') return f;
+    return 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * f));
+  };
+  const X = (b) => Math.round((c.xW + (((b - A.bx) / A.ax) + 180) / 360 * (c.xE - c.xW)) / 16);
+  const Z = (b) => Math.round((c.eqZ - Y((b - A.bz) / A.az) * k * c.ys) / 16);
   snap.towns = snap.towns.map((t) => {
     const r = t[5], out = [];
     if (Array.isArray(r)) for (let i = 0; i + 2 < r.length; i += 3){
@@ -11833,7 +11993,7 @@ function histAuroraMap(snap, A){
       const x0 = X(r[i + 1] * 16), x1 = Math.max(x0 + 1, X((r[i + 1] + r[i + 2]) * 16));
       for (let z = z0; z < z1; z++) out.push(z, x0, x1 - x0);
     }
-    const c = t.slice(); c[5] = out; return c;
+    const n = t.slice(); n[5] = out; return n;
   });
   snap.mapped = true;
   return snap;
@@ -11856,7 +12016,7 @@ function histDay(date){
     const r = await fetch(histDayUrl(date));
     if (!r.ok) throw new Error(`${histDateText(date)} did not load (HTTP ${r.status})`);
     const snap = await histUnpack(await r.arrayBuffer());
-    return date < HIST_NOSTRA_FROM ? histAuroraMap(snap, HIST_AURORA) : snap;
+    return date < HIST_NOSTRA_FROM ? histAuroraMap(snap, histAuroraParams()) : snap;
   })();
   p.catch(() => { if (hist.days.get(date) === p) hist.days.delete(date); });
   hist.days.set(date, p);
@@ -14824,6 +14984,7 @@ function histClose(){
   if (hist.rec && hist.rec.busy) return;            // finish or stop the video first
   hist.on = false;
   hist.playing = false;
+  histAuroraBackdrop(false);
   clearInterval(hist.timer); hist.timer = null;
   document.body.classList.remove('hist-on');
   document.body.classList.remove('hist-eth');
@@ -14961,7 +15122,7 @@ function histFrameFor(i, reachI){
     const moon = old ? null : await moonBox().catch(() => null);
     const reach = HIST_REACHES[reachI][0];
     if (await histPoolInit()){
-      try { return await histPoolRun({ url: histDayUrl(d.date), date: d.date, reach, moon, aurora: old ? HIST_AURORA : null }); }
+      try { return await histPoolRun({ url: histDayUrl(d.date), date: d.date, reach, moon, aurora: old ? histAuroraParams() : null }); }
       catch (err){ if (!histPool.failed) throw err; }       // a worker died: do it here instead
     }
     const [snap, land] = await Promise.all([histDay(d.date), histLand()]);
@@ -15899,11 +16060,85 @@ function histMarks(){
 
 /* What's showing: the era's cover, the world, and over the map, the date
    and anything happening that day. */
+
+/* The old Terra Aurora map behind Aurora days. The archive kept town data, not
+   pictures, so this is one picture of Aurora late in its life (a render shared
+   by the earthmc-dynmap project, GPL-3.0), placed through the same real-world
+   fit as the claims. Flat map: a whole-world picture plus a sharper one of
+   Africa and the Middle East. Globe: its own lon/lat skin, Antarctica included. */
+const AURORA_BACK = {
+  flat: [
+    { url: 'assets/aurora/aurora-world.jpg?v=1', box: [-64512, -32256, 64512, 32256] },
+    { url: 'assets/aurora/aurora-africa.jpg?v=1', box: [-7680, -9216, 24640, 23552] },
+  ],
+  globe: 'assets/aurora/aurora-globe.jpg?v=1',
+  credit: 'Aurora map picture: <a href="https://github.com/3meraldK/earthmc-dynmap" target="_blank" rel="noopener">earthmc-dynmap</a>',
+};
+const histAuroraBack = { want: false, flat: null, flatOn: false, globeTex: null, globeLoading: false, normalTex: null, globeOn: false };
+function histAuroraBackdrop(on){
+  const st = histAuroraBack;
+  st.want = !!on;
+  const mc = mapController, map = mc && mc.map;
+  if (map){
+    if (on && !st.flat){
+      if (!map.getPane('auroraBack')){ const p = map.createPane('auroraBack'); p.style.zIndex = 210; p.style.pointerEvents = 'none'; }
+      st.flat = AURORA_BACK.flat.map((f, i) => L.imageOverlay(f.url, L.latLngBounds(
+        CoordUtils.mcToLatLng(f.box[0], f.box[1]), CoordUtils.mcToLatLng(f.box[2], f.box[3])),
+        { pane: 'auroraBack', interactive: false, attribution: i ? undefined : AURORA_BACK.credit }));
+    }
+    if (st.flat && on !== st.flatOn){
+      const op = mc.terrainLayer && mc.terrainLayer.options ? mc.terrainLayer.options.opacity : 1;
+      st.flat.forEach(l => { if (on){ l.setOpacity(op == null ? 1 : op); l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); });
+      st.flatOn = on;
+    }
+  }
+  histAuroraGlobe();
+}
+function histAuroraGlobe(){
+  const st = histAuroraBack, gl = globe && globe.gl;
+  if (!gl) return;
+  const want = st.want && mapWorld === 'earth';
+  if (want && !st.globeTex){
+    if (st.globeLoading) return;
+    st.globeLoading = true;
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        st.globeTex = tex;
+      } catch (_e){ st.globeTex = null; }
+      st.globeLoading = false;
+      histAuroraGlobe();
+    };
+    img.onerror = () => { st.globeLoading = false; };
+    img.src = AURORA_BACK.globe;
+    return;
+  }
+  if (want && st.globeTex && globe.texState === 'ready' && !st.globeOn){
+    st.normalTex = globe.tex; st.normalEdge = globe.edgeLat;
+    globe.tex = st.globeTex; globe.edgeLat = [Math.PI / 2, -Math.PI / 2];
+    st.globeOn = true;
+    globeRequestDraw();
+  } else if (!want && st.globeOn){
+    if (globe.tex === st.globeTex){ globe.tex = st.normalTex; globe.edgeLat = st.normalEdge; }
+    st.globeOn = false;
+    globeRequestDraw();
+  }
+}
+
 function histNowUpdate(i){
   const d = hist.index && hist.index[i];
   if (!d) return;
   const eth = hist.mode === 'ethiopia';
   const aurora = d.date < HIST_NOSTRA_FROM;
+  histAuroraBackdrop(aurora && mapWorld !== 'moon');
   const era = eth ? ethEraOn(d.date) : null;
   const world = aurora ? 'Terra Aurora' : 'Terra Nostra';
   const w = document.getElementById('histWorld');
@@ -19344,7 +19579,7 @@ function renderRegionList(){
     // The admin's chosen fill when there is one, so the list swatch matches
     // what's actually drawn. Reading the palette directly meant the inspector
     // showed brass/green/terracotta while the map showed the real scheme.
-    swatch.style.background = region.fillColor || regionManager._colorFor(region.id);
+    swatch.style.background = regionTone(region.id);
 
     const name = document.createElement('span');
     name.className = 'rname';
@@ -21571,16 +21806,32 @@ function renderRegionNames(){
     ((viewerIsCitizen() && currentScope() !== 'global') || perkSeesEthiopia());
   if (!on || typeof regionManager === 'undefined') return;
   const pxPerBlock = Math.pow(2, mc.map.getZoom());
+  const act = regionManager.activeId;
+  const capByName = new Map((state.towns || []).map(t => [t.name, t]));
   regionManager.regions.forEach(region => {
     const spot = regionLabelSpot(region);
     if (!spot) return;
     const room = spot.r * pxPerBlock;
     const text = String(region.name || 'Region').toUpperCase();
-    const size = Math.max(10, Math.min(16, Math.round(9 + mc.map.getZoom() + 8)));
-    const textW = text.length * size * 0.68;
-    if (textW / 2 > room * 1.35 || size / 2 > room) return;
+    // Bigger regions carry bigger names, as on a printed map.
+    let size = Math.round(Math.max(10, Math.min(18, 8 + room / 16)));
+    const fits = (px) => !((text.length * px * 0.86) / 2 > room * 1.35 || px / 2 > room);
+    while (size > 10 && !fits(size)) size--;
+    if (!fits(size)) return;
+    const cls = 'region-name' + (act ? (region.id === act ? ' is-on' : ' is-dim') : '');
+    /* Keep the name off its capital's badge: step it just above or below. */
+    let dy = 0;
+    const capT = region.capitalTown && capByName.get(region.capitalTown);
+    if (capT && typeof capT.mcX === 'number'){
+      const a = mc.map.latLngToContainerPoint(CoordUtils.mcToLatLng(spot.x, spot.z));
+      const c = mc.map.latLngToContainerPoint(CoordUtils.mcToLatLng(capT.mcX, capT.mcZ));
+      if (Math.abs(c.x - a.x) < text.length * size * 0.43 + 12 && Math.abs(c.y - a.y) < size / 2 + 12){
+        const sign = a.y >= c.y ? 1 : -1;
+        dy = c.y + sign * (size / 2 + 14) - a.y;
+      }
+    }
     L.marker(CoordUtils.mcToLatLng(spot.x, spot.z), {
-      icon: L.divIcon({ className: 'region-name', html: `<span style="font-size:${size}px">${escapeHtml(text)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      icon: L.divIcon({ className: cls, html: `<span style="font-size:${size}px">${escapeHtml(text)}</span>`, iconSize: [0, 0], iconAnchor: [0, -Math.round(dy)] }),
       interactive: false, keyboard: false, pmIgnore: true,
     }).addTo(regionNamesGroup);
   });
@@ -21598,164 +21849,196 @@ function renderRegionCapitals(){
     if (!region.capitalTown) return;
     const town = byName.get(region.capitalTown);
     if (!town) return; // capital set to a town that isn't currently synced
+    const act = regionManager.activeId;
     const marker = L.marker(CoordUtils.mcToLatLng(town.mcX, town.mcZ), {
       icon: L.divIcon({
         className: 'region-capital-star',
-        html: '★',
+        html: `<div class="rg-cap${act && act !== id ? ' is-dim' : ''}" style="--tc:${escapeHtml(regionTone(id))}">` +
+          '<svg viewBox="0 0 24 24"><path fill="#f2c94c" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg></div>',
         iconSize: [18, 18],
-        iconAnchor: [9, 16],
+        iconAnchor: [9, 9],
       }),
       pmIgnore: true,
       interactive: true,
       keyboard: false,
     });
-    marker.bindTooltip(`★ ${escapeHtml(region.capitalTown)} — capital of ${escapeHtml(region.name)}`,
-      { direction: 'top', className: 'claim-tooltip' });
+    marker.bindTooltip(`${escapeHtml(region.capitalTown)} · capital of ${escapeHtml(region.name)}`,
+      { direction: 'top', offset: [0, -8], className: 'claim-tooltip' });
     marker.on('click', () => regionManager.setActive(id));
     marker.addTo(group);
   });
+}
+
+/* ---- The region card: the popup, the globe card and the Regions tab ---- */
+function regionCardHtml(region){
+  const fmt = CoordUtils.fmt;
+  const tone = regionTone(region.id);
+  const st = region.stats || {};
+  const all = [...regionManager.regions.values()];
+  const totalRes = (regionManager.totals && regionManager.totals.residents) || all.reduce((a, r) => a + ((r.stats && r.stats.population) || 0), 0);
+  const share = totalRes ? Math.round(100 * (st.population || 0) / totalRes) : 0;
+  const rank = all.slice().sort((p, q) => ((q.stats && q.stats.population) || 0) - ((p.stats && p.stats.population) || 0)).indexOf(region) + 1;
+  const towns = (region.containedTowns || []).slice().sort((a, b) => (b.population || 0) - (a.population || 0));
+  const top = towns.slice(0, 3), max = top.length ? (top[0].population || 1) : 1;
+  const gov = region.governor
+    ? `<div class="tc-lead">${playerHead(region.governor, 30)}<div><span>Governor</span><b>${escapeHtml(region.governor)}</b></div></div>`
+    : '<div class="tc-lead none">No governor yet</div>';
+  const tags = [];
+  if (rank && all.length > 1 && st.population) tags.push(`<span class="tc-tag">#${rank} of ${all.length} by residents</span>`);
+  if (region.electionProgress > 0) tags.push(`<span class="tc-tag tc-open">Election ${Math.round(region.electionProgress)}%</span>`);
+  return `<div class="tc rg-card" style="--tc:${escapeHtml(tone)}">
+    <div class="tc-top">
+      <div class="tc-eyebrow">Region${region.capitalTown ? ' · capital ' + escapeHtml(histNice(region.capitalTown)) : ''}</div>
+      <h4 class="tc-name">${escapeHtml(region.name || 'Region')}</h4>
+      ${tags.length ? `<div class="tc-tags">${tags.join('')}</div>` : ''}
+    </div>
+    ${gov}
+    <div class="tc-figs">
+      <div><b>${fmt(st.townCount || 0)}</b><span>towns</span></div>
+      <div><b>${fmt(st.population || 0)}</b><span>residents</span></div>
+      <div><b>${fmt(st.claimChunks || 0)}</b><span>chunks</span></div>
+    </div>
+    ${totalRes ? `<div class="tc-claim"><div class="tc-claim-bar"><i style="width:${Math.max(2, share)}%"></i></div><b>${share || !st.population ? share + '%' : 'Under 1%'}</b> of Ethiopia's residents</div>` : ''}
+    ${top.length ? `<div class="tc-share"><p>Biggest towns</p>${top.map(t =>
+      `<div><span>${t.name === region.capitalTown ? '★ ' : ''}${escapeHtml(histNice(t.name))}</span><i><b style="width:${Math.max(4, Math.round(100 * (t.population || 0) / max))}%"></b></i><em>${fmt(t.population || 0)}</em></div>`).join('')}</div>` : ''}
+    <div class="rg-pad"></div>
+  </div>`;
+}
+
+let regionMetric = 'residents';
+try { const m = localStorage.getItem('regionMetric'); if (['residents', 'towns', 'chunks'].includes(m)) regionMetric = m; } catch (_e) {}
+
+function regionGlobeLook(x, z){
+  const [lon, lat] = globeLonLat(x, z);
+  globe.lat = Math.max(-84, Math.min(84, lat)); globe.lon = lon;
+  globeRequestDraw();
+}
+function regionFlyTo(region){
+  const mc = mapController;
+  if (!mc || !mc.map || !region || !region.layer) return;
+  if (typeof setMapOverlay === 'function' && IS_SMALL_SCREEN) setMapOverlay(true);
+  if (mapProjection === 'globe'){
+    try {
+      const c = region.layer.getBounds().getCenter();
+      regionGlobeLook(c.lng, -c.lat);
+    } catch (_e){}
+    return;
+  }
+  try {
+    const side = document.getElementById('sidebar');
+    const left = side && !IS_SMALL_SCREEN ? Math.min(460, side.getBoundingClientRect().right + 24) : 24;
+    mc.map.flyToBounds(region.layer.getBounds(), { paddingTopLeft: [left, 40], paddingBottomRight: [80, 40], duration: .6, maxZoom: 0 });
+  } catch (_e){}
 }
 
 function renderEthRegions(){
   renderRegionCapitals();
   const host = dom.ethRegionCards;
   if (!host) return;
-  host.replaceChildren();
-
+  const fmt = CoordUtils.fmt;
   const regions = [...regionManager.regions.values()];
+  const detail = dom.ethRegionDetail;
+  // The open region's card sits under its row; take it back out before redrawing the list.
+  if (detail && host.contains(detail)) host.after(detail);
   if (!regions.length){
-    const p = document.createElement('p');
-    p.className = 'empty-hint';
-    p.textContent = 'No regions yet.';
-    host.appendChild(p);
-    if (dom.ethRegionDetail) dom.ethRegionDetail.hidden = true;
+    host.innerHTML = '<p class="eh-empty">No regions yet.</p>';
+    if (detail) detail.hidden = true;
     return;
   }
+  regionComputeTones();
+  const val = (st) => regionMetric === 'towns' ? (st.townCount || 0) : regionMetric === 'chunks' ? (st.claimChunks || 0) : (st.population || 0);
+  const o = regionManager.outside || { towns: [], residents: 0, chunks: 0 };
+  const outV = regionMetric === 'towns' ? o.towns.length : regionMetric === 'chunks' ? o.chunks : o.residents;
+  const total = regions.reduce((a, r) => a + val(r.stats || {}), 0) + outV;
+  const word = { residents: ['resident', 'residents'], towns: ['town', 'towns'], chunks: ['chunk', 'chunks'] }[regionMetric];
+  const sorted = regions.slice().sort((p, q) => val(q.stats || {}) - val(p.stats || {}));
+  const pct = (v) => total ? Math.round(100 * v / total) : 0;
+  const act = activeEthRegionId && regionManager.regions.has(activeEthRegionId) ? activeEthRegionId : null;
 
-  regions.forEach(region => {
-    const card = document.createElement('div');
-    card.className = 'region-card' + (region.id === activeEthRegionId ? ' is-active' : '');
-    const name = document.createElement('span');
-    name.textContent = region.name;
-    if (region.capitalTown){
-      const star = document.createElement('span');
-      star.className = 'rc-star';
-      star.textContent = '★';
-      star.title = `Capital: ${region.capitalTown}`;
-      name.prepend(star);
-    }
-    const meta = document.createElement('span');
-    meta.className = 'rc-meta';
-    meta.textContent = `${plural(region.stats.townCount, 'town')} · ` +
-      `${plural(region.stats.population, 'resident')} · ${plural(region.stats.claimChunks, 'chunk')}`;
-    card.append(name, meta);
-    card.addEventListener('click', () => {
-      activeEthRegionId = activeEthRegionId === region.id ? null : region.id;
-      renderEthRegions();
-      if (activeEthRegionId) regionManager.setActive(region.id);
-    });
-    host.appendChild(card);
-  });
-
-  /* The land no region covers, and proof that everything adds up. A region
-     total that silently drops land is worse than no total, because it looks
-     authoritative. */
-  const o = regionManager.outside, tot = regionManager.totals;
-  if (o && tot && tot.towns){
-    const card = document.createElement('div');
-    card.className = 'region-card region-outside';
-    const nm = document.createElement('span');
-    nm.textContent = 'Outside every region';
-    const meta = document.createElement('span');
-    meta.className = 'rc-meta';
-    meta.textContent = `${plural(o.towns.length, 'town')} · ${plural(o.residents, 'resident')} · ` +
-      `${plural(o.chunks, 'chunk')}`;
-    card.title = o.towns.length ? 'Based outside every region: ' + o.towns.map(t => t.name).join(', ') : '';
-    card.append(nm, meta);
-    host.appendChild(card);
-
-    const sumChunks = regions.reduce((s, r) => s + (r.stats.claimChunks || 0), 0) + o.chunks;
-    const sumTowns = regions.reduce((s, r) => s + (r.stats.townCount || 0), 0) + o.towns.length;
-    const sumRes = regions.reduce((s, r) => s + (r.stats.population || 0), 0) + o.residents;
-    const check = document.createElement('p');
-    check.className = 'hint region-check';
-    const ok = sumChunks === tot.chunks && sumTowns === tot.towns && sumRes === tot.residents;
-    check.textContent = (ok
-      ? `Adds up: ${plural(tot.towns, 'town')}, ${plural(tot.residents, 'resident')} and ` +
-        `${plural(tot.chunks, 'chunk')} across the regions and outside them — all of Ethiopia.`
-      : `Does not add up: ${CoordUtils.fmt(sumChunks)} of ${CoordUtils.fmt(tot.chunks)} chunks counted. Reload the map.`) +
-      (regionManager.splitTowns
-        ? ` ${CoordUtils.fmt(regionManager.splitTowns)} town${regionManager.splitTowns === 1 ? ' has' : 's have'} land ` +
-          `in more than one place — each chunk is counted where it lies, each town where most of its land is.`
-        : '');
-    if (!ok) check.classList.add('warn');
-    host.appendChild(check);
+  let html = `<div class="rg-tabs" role="group" aria-label="Measure">` +
+    [['residents', 'Residents'], ['towns', 'Towns'], ['chunks', 'Land']].map(([k, l]) =>
+      `<button type="button" data-metric="${k}" aria-pressed="${regionMetric === k}">${l}</button>`).join('') + `</div>`;
+  html += `<div class="rg-total"><b>${fmt(total)}</b><span>${total === 1 ? word[0] : word[1]} in ${regions.length} region${regions.length === 1 ? '' : 's'}</span></div>`;
+  html += `<div class="rg-bar${act ? ' has-on' : ''}">` + sorted.filter(r => val(r.stats || {}) > 0).map(r =>
+      `<i data-id="${escapeHtml(r.id)}" class="${r.id === act ? 'is-on' : ''}" style="--tc:${escapeHtml(regionTone(r.id))};flex:${val(r.stats || {})}" title="${escapeHtml(r.name)} · ${fmt(val(r.stats || {}))}"></i>`).join('') +
+    (outV > 0 ? `<i class="out" style="flex:${outV}" title="Outside every region · ${fmt(outV)}"></i>` : '') + `</div>`;
+  const best = sorted.length ? Math.max(1, val(sorted[0].stats || {})) : 1;
+  html += sorted.map((r, i) => {
+    const st = r.stats || {}, v = val(st);
+    const sub = [];
+    if (r.capitalTown) sub.push(`<em>★</em> ${escapeHtml(histNice(r.capitalTown))}`);
+    if (r.governor) sub.push(escapeHtml(r.governor));
+    if (!sub.length) sub.push(`${plural(st.townCount || 0, 'town')}`);
+    return `<button type="button" class="rg-row${r.id === act ? ' is-on' : ''}" data-id="${escapeHtml(r.id)}" style="--tc:${escapeHtml(regionTone(r.id))}">
+      <span class="sw">${i + 1}</span>
+      <span style="min-width:0"><b>${escapeHtml(r.name || 'Region')}</b><span class="sub">${sub.join(' · ')}</span></span>
+      <span class="v">${fmt(v)}<small>${pct(v) || !v ? pct(v) + '%' : '<1%'}</small></span>
+      <span class="mini"><i style="width:${Math.round(100 * v / best)}%"></i></span>
+    </button>`;
+  }).join('');
+  if (outV > 0){
+    html += `<div class="rg-row out" title="${escapeHtml(o.towns.map(t => t.name).join(', '))}">
+      <span class="sw"></span><span><b>No region</b><span class="sub">${plural(o.towns.length, 'town')}</span></span>
+      <span class="v">${fmt(outV)}<small>${pct(outV)}%</small></span></div>`;
   }
-
-  const active = activeEthRegionId ? regionManager.regions.get(activeEthRegionId) : null;
-  if (!dom.ethRegionDetail) return;
-  if (!active){ dom.ethRegionDetail.hidden = true; return; }
-  dom.ethRegionDetail.hidden = false;
-
-  const towns = active.containedTowns || [];
-  // Capital and governor are admin-set political data, not derived — EarthMC
-  // has no concept of a sub-national region. Shown as unset when blank.
-  const set = (el, v) => { if (el) el.textContent = v; };
-  set(dom.ethRegionName, active.name);
-  if (dom.ethRegionGovernor){
-    dom.ethRegionGovernor.replaceChildren();
-    if (active.governor){
-      const wrap = document.createElement('span');
-      wrap.className = 'mc-mayor';
-      wrap.innerHTML = playerHead(active.governor, 18);
-      wrap.appendChild(document.createTextNode(active.governor));
-      dom.ethRegionGovernor.appendChild(wrap);
-    } else {
-      dom.ethRegionGovernor.textContent = '—';
-    }
+  const tot = regionManager.totals;
+  if (tot && tot.towns){
+    const sumChunks = regions.reduce((a, r) => a + (r.stats.claimChunks || 0), 0) + o.chunks;
+    const sumTowns = regions.reduce((a, r) => a + (r.stats.townCount || 0), 0) + o.towns.length;
+    if (sumChunks !== tot.chunks || sumTowns !== tot.towns) html += `<p class="rg-warn">These numbers don't add up. Reload the map.</p>`;
   }
-  set(dom.ethRegionCapital, active.capitalTown ? '★ ' + active.capitalTown : '—');
-  set(dom.ethRegionTowns, CoordUtils.fmt(active.stats.townCount));
-  set(dom.ethRegionPop, CoordUtils.fmt(active.stats.population));
-  set(dom.ethRegionChunks, CoordUtils.fmt(active.stats.claimChunks));
-  if (dom.ethRegionLandFrom){
-    const from = active.stats.landFrom || [];
-    dom.ethRegionLandFrom.textContent = from.length
-      ? `Also holds land of ${from.length} town${from.length === 1 ? '' : 's'} based elsewhere: ${from.join(', ')}. ` +
-        'Their chunks count here; the towns and their residents count where most of their land is.'
-      : '';
-    dom.ethRegionLandFrom.hidden = !from.length;
-  }
+  host.innerHTML = html;
+  host.querySelectorAll('[data-metric]').forEach(b => b.addEventListener('click', () => {
+    regionMetric = b.dataset.metric;
+    try { localStorage.setItem('regionMetric', regionMetric); } catch (_e) {}
+    renderEthRegions();
+  }));
+  host.querySelectorAll('.rg-row[data-id], .rg-bar i[data-id]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.id;
+    if (activeEthRegionId === id){ activeEthRegionId = null; regionManager.setActive(null); return; }
+    regionManager.setActive(id);
+    regionFlyTo(regionManager.regions.get(id));
+  }));
 
-  /* The region's counties, and what is in it but in no county, so they add up. */
-  if (dom.ethRegionCounties){
-    const list = countiesOf(active.name);
+  if (!detail) return;
+  const active = act ? regionManager.regions.get(act) : null;
+  if (!active){ detail.hidden = true; detail.innerHTML = ''; return; }
+  detail.hidden = false;
+  const towns = (active.containedTowns || []).slice().sort((a, b) => (b.population || 0) - (a.population || 0));
+  const from = active.stats.landFrom || [];
+  let more = regionCardHtml(active);
+  if (towns.length){
+    more += `<div class="rg-more"><div class="eh-h">Towns<small>${fmt(towns.length)}</small></div><div class="rg-towns">` +
+      towns.map(t => `<button type="button" data-town="${escapeHtml(t.name)}"${t.name === active.capitalTown ? ' class="cap"' : ''}>${escapeHtml(histNice(t.name))}<small>${fmt(t.population || 0)}</small></button>`).join('') +
+      `</div>${from.length ? `<p class="rg-note">Also has land from ${from.map(n => escapeHtml(histNice(n))).join(', ')}.</p>` : ''}</div>`;
+  }
+  const clist = countiesOf(active.name);
+  if (clist.length){
     const rest = active.stats.rest || { towns: 0, residents: 0, chunks: 0 };
-    dom.ethRegionCounties.innerHTML = list.length
-      ? '<div class="nc-officer-label">Counties · ' + list.length +
-        ' <button type="button" class="hw-mini" id="countiesOnMap">' + (showCounties ? 'hide on map' : 'show on map') + '</button></div>' +
-        list.map(c => {
-          const st = c.stats || {};
-          return `<div class="econ-row"><span><i class="hw-swatch" style="background:${countyColour(c)};margin-right:.4rem"></i>` +
-            `${escapeHtml(c.name)}</span><span class="econ-num">${plural(st.towns || 0, 'town')} · ` +
-            `${plural(st.residents || 0, 'resident')} · ${plural(st.chunks || 0, 'chunk')}</span></div>`;
-        }).join('') +
-        `<div class="econ-row" style="color:var(--muted)"><span>Not in a county</span><span class="econ-num">` +
-        `${plural(rest.towns, 'town')} · ${plural(rest.residents, 'resident')} · ${plural(rest.chunks, 'chunk')}</span></div>`
-      : '';
-    const btn = document.getElementById('countiesOnMap');
-    if (btn) btn.addEventListener('click', () => setShowCounties(!showCounties));
+    more += `<div class="rg-more"><div class="eh-h">Counties<small><button type="button" class="hw-mini" id="countiesOnMap">${showCounties ? 'Hide on map' : 'Show on map'}</button></small></div>` +
+      clist.map(c => {
+        const cs = c.stats || {};
+        return `<div class="rg-row out" style="--tc:${escapeHtml(countyColour(c))};cursor:default"><span class="sw" style="background:var(--tc);box-shadow:none;width:12px;height:12px;border-radius:3px;justify-self:center"></span>` +
+          `<span><b style="color:#fff">${escapeHtml(c.name)}</b><span class="sub">${plural(cs.towns || 0, 'town')} · ${plural(cs.chunks || 0, 'chunk')}</span></span><span class="v">${fmt(cs.residents || 0)}<small>residents</small></span></div>`;
+      }).join('') +
+      (rest.towns || rest.chunks ? `<div class="rg-row out"><span class="sw"></span><span><b>No county</b><span class="sub">${plural(rest.towns, 'town')} · ${plural(rest.chunks, 'chunk')}</span></span><span class="v">${fmt(rest.residents)}<small>residents</small></span></div>` : '') +
+      `</div>`;
   }
-
-  if (dom.ethRegionTownList){
-    dom.ethRegionTownList.replaceChildren();
-    towns.slice().sort((a,b) => (b.population||0) - (a.population||0)).forEach(t => {
-      const el = document.createElement('span');
-      el.textContent = t.name;
-      el.title = `${CoordUtils.fmt(t.population)} residents`;
-      dom.ethRegionTownList.appendChild(el);
-    });
-  }
+  detail.innerHTML = more;
+  const onRow = host.querySelector('.rg-row.is-on');
+  if (onRow) onRow.after(detail);
+  const cbtn = document.getElementById('countiesOnMap');
+  if (cbtn) cbtn.addEventListener('click', () => setShowCounties(!showCounties));
+  detail.querySelectorAll('[data-town]').forEach(b => b.addEventListener('click', () => {
+    const t = towns.find(x => x.name === b.dataset.town);
+    const mc = mapController;
+    if (!t || !mc || !mc.map) return;
+    const x = typeof t.homeX === 'number' ? t.homeX : t.mcX, z = typeof t.homeZ === 'number' ? t.homeZ : t.mcZ;
+    if (typeof x !== 'number') return;
+    if (typeof setMapOverlay === 'function' && IS_SMALL_SCREEN) setMapOverlay(true);
+    if (mapProjection === 'globe'){ try { regionGlobeLook(x, z); } catch (_e){} return; }
+    mc.map.setView(CoordUtils.mcToLatLng(x, z), Math.max(mc.map.getZoom(), 0));
+  }));
 }
 
 /* ---- Ethiopia: economy ----
@@ -24718,7 +25001,7 @@ function regionByName(name){
 function countyColour(c){
   if (c.fillColor) return c.fillColor;
   const r = regionByName(c.region);
-  return r ? (r.fillColor || regionManager._colorFor(r.id)) : COLORS.muted;
+  return r ? regionTone(r.id) : COLORS.muted;
 }
 function geometryLatLngs(g){
   const ring = (rr) => rr.map(([x, y]) => L.latLng(y, x));

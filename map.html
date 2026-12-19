@@ -2521,6 +2521,9 @@ body.mv2 .eth-history{ border-bottom:0; padding-top:.2rem; }
 .eh-shelf::-webkit-scrollbar{ display:none; }
 .eh-era{ flex:none; width:122px; border:0; background:none; color:inherit; text-align:left; padding:6px; margin:-6px 0 0 -6px; border-radius:8px; cursor:pointer;
   scroll-snap-align:start; font:inherit; }
+.eh-part{ margin-top:.4rem; border:0; border-radius:999px; padding:.22rem .7rem; background:rgba(255,255,255,.1); color:#fff;
+  font:700 .72rem var(--font-body); cursor:pointer; }
+.eh-part:hover, .eh-part:focus-visible{ background:#1ed760; color:#06150b; outline:none; }
 .eh-era:hover, .eh-era:focus-visible{ background:rgba(255,255,255,.07); outline:none; }
 .eh-era b{ display:block; margin-top:.45rem; font:700 .84rem var(--font-body); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .eh-era span{ display:block; font:500 .74rem var(--font-body); color:#a7b0ab; }
@@ -2894,6 +2897,130 @@ body.mv2 .nc-detail h3{ font:900 1.35rem var(--font-body); letter-spacing:-.02em
 .rg-towns button small{ color:#717b76; font-weight:600; margin-left:.25rem; }
 .rg-towns button.cap{ box-shadow:inset 0 0 0 1px rgba(242,201,76,.55); }
 .rg-note{ margin:.55rem 0 0; font:500 .72rem/1.45 var(--font-body); color:#a7b0ab; }
+
+/* ---- timelapse player (round 2026-12-19) ---------------------------------- */
+body.mv2 #histBar.tl{ display:grid !important; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important; grid-template-rows:auto auto !important;
+  align-items:center; column-gap:1.1rem !important; row-gap:.2rem !important; padding:.65rem 1rem .45rem .7rem !important;
+  border-radius:16px !important; background:rgba(13,16,14,.94) !important; border:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04) !important; backdrop-filter:blur(18px) saturate(1.2); -webkit-backdrop-filter:blur(18px) saturate(1.2);
+  font-family:var(--font-body); color:#eef1ef; max-width:1080px; }
+body.mv2 #histBar.tl[hidden]{ display:none !important; }
+#histBar.tl .tl-now{ grid-row:1; grid-column:1; display:flex; align-items:center; gap:.75rem; min-width:0; }
+#histBar.tl .tl-cover{ width:52px; height:52px; flex:none; border-radius:6px; position:relative; overflow:hidden; box-shadow:0 6px 16px rgba(0,0,0,.45); }
+#histBar.tl .tl-cover .y{ position:absolute; left:6px; bottom:9px; font:900 .9rem var(--font-body); letter-spacing:-.03em; color:#fff; }
+#histBar.tl .tl-cover .t{ position:absolute; left:0; right:0; bottom:0; height:5px; background:linear-gradient(90deg,#078930 0 33.3%,#fcdd09 33.3% 66.6%,#da121a 66.6%); }
+#histBar.tl .tl-cover.grey{ filter:saturate(.25) brightness(.75); }
+#histBar.tl .tl-when{ display:flex; flex-direction:column; min-width:0; line-height:1.22; }
+#histBar.tl .tl-when b{ font:800 1.02rem var(--font-body); letter-spacing:-.015em; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#histBar.tl .tl-sub{ display:flex; gap:.35rem; font:600 .76rem var(--font-body); color:#a7b0ab; white-space:nowrap; overflow:hidden; font-variant-numeric:tabular-nums; }
+#histBar.tl .tl-sub i{ font-style:normal; color:#5d6762; }
+#histBar.tl .tl-sub #histWorld{ overflow:hidden; text-overflow:ellipsis; }
+#histBar.tl .tl-src{ font:500 .66rem var(--font-body); color:#6d7772; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#histBar.tl .tl-src:empty{ display:none; }
+#histBar.tl:not(.eth) .tl-sub > i, #histBar.tl:not(.eth) #histDate{ display:none; }
+
+#histBar.tl .tl-ctrl{ grid-row:1; grid-column:2; display:flex; align-items:center; gap:.55rem; }
+#histBar.tl button{ font-family:var(--font-body); -webkit-tap-highlight-color:transparent; }
+#histBar.tl .tl-step, #histBar.tl .tl-icon{ width:34px; height:34px; border:0; padding:0; border-radius:999px; background:none; color:#c5ccc8; display:grid; place-items:center; cursor:pointer; transition:color .12s, background .12s, transform .12s; }
+#histBar.tl .tl-step:hover, #histBar.tl .tl-icon:hover{ color:#fff; background:rgba(255,255,255,.07); }
+#histBar.tl .tl-step:active, #histBar.tl .tl-icon:active{ transform:scale(.92); }
+#histBar.tl .tl-step svg{ width:19px; height:19px; }
+#histBar.tl .tl-icon svg{ width:18px; height:18px; }
+#histBar.tl .tl-follow{ color:#7d8782; }
+#histBar.tl .tl-follow.on{ color:#2bbd68; }
+#histBar.tl .tl-follow.on::after{ content:''; position:absolute; width:4px; height:4px; border-radius:50%; background:#2bbd68; margin-top:28px; }
+#histBar.tl .tl-follow{ position:relative; }
+#histBar.tl:not(.eth) .tl-follow{ display:none; }
+#histBar.tl .tl-txt{ min-width:34px; height:26px; border:0; border-radius:999px; background:none; color:#c5ccc8; font:800 .74rem var(--font-body); cursor:pointer; font-variant-numeric:tabular-nums; }
+#histBar.tl .tl-txt:hover{ color:#fff; background:rgba(255,255,255,.07); }
+#histBar.tl .tl-play{ width:42px; height:42px; border:0; padding:0; border-radius:50%; background:#fff; color:#0b0e0d; display:grid; place-items:center; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.35); transition:transform .12s; }
+#histBar.tl .tl-play::before{ display:none !important; }
+#histBar.tl .tl-play:hover{ transform:scale(1.06); }
+#histBar.tl .tl-play:active{ transform:scale(.95); }
+#histBar.tl .tl-play svg{ width:22px; height:22px; grid-area:1/1; }
+#histBar.tl .tl-play .ic-pause{ display:none; }
+#histBar.tl .tl-play.playing .ic-pause{ display:block; }
+#histBar.tl .tl-play.playing .ic-play{ display:none; }
+#histBar.tl .tl-play:focus-visible, #histBar.tl button:focus-visible{ outline:2px solid #2bbd68; outline-offset:2px; }
+
+#histBar.tl .tl-right{ grid-row:1; grid-column:3; justify-self:end; display:flex; align-items:center; gap:.45rem; min-width:0; }
+#histBar.tl .tl-figs{ display:flex; gap:1rem; margin-right:.35rem; }
+#histBar.tl .tl-figs div{ display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; }
+#histBar.tl .tl-figs b{ font:800 1rem var(--font-body); color:#fff; font-variant-numeric:tabular-nums; }
+#histBar.tl .tl-figs span{ font:600 .66rem var(--font-body); color:#a7b0ab; white-space:nowrap; }
+#histBar.tl .tl-figs em{ font-style:normal; font-weight:800; }
+#histBar.tl .tl-figs em.up{ color:#2bbd68; } #histBar.tl .tl-figs em.down{ color:#ff8a8d; }
+#histBar.tl .tl-video{ display:inline-flex; align-items:center; gap:.4rem; height:30px; padding:0 .8rem; border:0; border-radius:999px; background:rgba(255,255,255,.08); color:#eef1ef; font:700 .76rem var(--font-body); cursor:pointer; }
+#histBar.tl .tl-video:hover{ background:rgba(255,255,255,.14); color:#fff; }
+#histBar.tl .tl-video i{ width:8px; height:8px; border-radius:50%; background:#e5484d; box-shadow:0 0 0 3px rgba(229,72,77,.2); }
+#histBar.tl .tl-video.on{ background:#eef1ef; color:#0b0e0d; }
+#histBar.tl .tl-x{ width:30px; height:30px; border:0; padding:0; border-radius:999px; background:none; color:#a7b0ab; display:grid; place-items:center; cursor:pointer; }
+#histBar.tl .tl-x:hover{ color:#fff; background:rgba(255,255,255,.07); }
+#histBar.tl .tl-x svg{ width:16px; height:16px; }
+#histBar.tl .tl-more{ position:relative; }
+#histBar.tl .tl-menu{ position:absolute; right:0; bottom:calc(100% + 10px); min-width:220px; padding:.35rem; border-radius:12px; background:#1a1f1c; border:1px solid rgba(255,255,255,.08); box-shadow:0 14px 40px rgba(0,0,0,.6); z-index:5; }
+#histBar.tl .tl-menu[hidden]{ display:none; }
+#histBar.tl .tl-menu button{ display:flex; width:100%; align-items:center; justify-content:space-between; gap:1rem; padding:.55rem .65rem; border:0; border-radius:8px; background:none; color:#eef1ef; font:600 .8rem var(--font-body); cursor:pointer; text-align:left; }
+#histBar.tl .tl-menu button:hover{ background:rgba(255,255,255,.07); }
+#histBar.tl .tl-menu small{ font:700 .72rem var(--font-body); color:#2bbd68; }
+
+#histBar.tl .tl-time{ grid-row:2; grid-column:1 / -1; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:.7rem; }
+#histBar.tl .tl-t{ font:600 .68rem var(--font-body); color:#7d8782; white-space:nowrap; padding-top:15px; font-variant-numeric:tabular-nums; }
+#histBar.tl .tl-track{ position:relative; height:44px; grid-column:2; }
+#histBar.tl #histT0{ grid-column:1; } #histBar.tl #histT1{ grid-column:3; }
+#histBar.tl .tl-spark{ position:absolute; left:0; right:0; top:0; height:18px; width:100%; overflow:visible; opacity:.9; pointer-events:none; }
+#histBar.tl .tl-spark .hs-area{ fill:rgba(43,189,104,.14); }
+#histBar.tl .tl-spark .hs-line{ fill:none; stroke:rgba(43,189,104,.7); stroke-width:1.3; vector-effect:non-scaling-stroke; }
+#histBar.tl .tl-rail{ position:absolute; left:0; right:0; top:19px; height:4px; border-radius:2px; background:rgba(255,255,255,.16); overflow:hidden; transition:height .12s, top .12s; pointer-events:none; }
+#histBar.tl .tl-fill{ position:absolute; left:0; top:0; bottom:0; width:0; background:#eef1ef; border-radius:2px; }
+#histBar.tl.eth .tl-rail{ background:none; }
+#histBar.tl.eth .tl-fill{ display:none; }
+#histBar.tl .tl-marks{ position:absolute; left:0; right:0; top:19px; height:4px; pointer-events:none; }
+#histBar.tl .tl-marks i{ position:absolute; top:0; height:4px; border-radius:2px; background:var(--c,#3a433e); opacity:.32; transition:height .12s, top .12s; }
+#histBar.tl .tl-marks i.past{ opacity:1; background:linear-gradient(90deg, color-mix(in srgb, var(--c,#cfd5d2) 70%, #fff), var(--c,#cfd5d2)); }
+#histBar.tl .tl-marks .war{ top:-6px; height:3px; border-radius:2px; background:#e5484d; box-shadow:none; opacity:.9; }
+#histBar.tl .tl-marks .tick{ top:-7px; width:5px; height:5px; border-radius:50%; background:#f2c94c; transform:translateX(-2.5px); box-shadow:0 0 0 2px rgba(13,16,14,.94); }
+#histBar.tl .tl-marks .tick.end{ background:#8a938e; }
+#histBar.tl .tl-marks .reset{ top:-5px; width:2px; height:14px; border-radius:1px; background:#eef1ef; opacity:.75; transform:translateX(-1px); }
+#histBar.tl .tl-thumb{ position:absolute; top:15px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.5); pointer-events:none; transition:transform .12s; }
+#histBar.tl .tl-track input[type=range]{ position:absolute; left:-6px; right:-6px; top:6px; width:calc(100% + 12px); height:30px; margin:0; opacity:0; cursor:pointer; }
+#histBar.tl .tl-track:hover .tl-rail, #histBar.tl .tl-track:hover .tl-marks i{ height:6px; top:-1px; }
+#histBar.tl .tl-track:hover .tl-rail{ top:18px; }
+#histBar.tl .tl-track:hover .tl-marks{ top:19px; }
+#histBar.tl .tl-track:hover .tl-thumb{ transform:scale(1.25); }
+#histBar.tl .tl-eras, #histBar.tl .tl-months{ position:absolute; left:0; right:0; top:28px; height:14px; pointer-events:none; }
+#histBar.tl .tl-eras{ display:none; }
+#histBar.tl.eth .tl-eras{ display:block; }
+#histBar.tl.eth .tl-months{ display:none; }
+#histBar.tl .tl-eras span{ position:absolute; top:0; font:700 .64rem var(--font-body); color:#6d7772; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#histBar.tl .tl-eras span.on{ color:#fff; }
+#histBar.tl .tl-months span{ position:absolute; top:0; padding-left:3px; font:600 .64rem var(--font-body); color:#6d7772; border-left:1px solid rgba(255,255,255,.12); }
+#histBar.tl .tl-hover{ position:absolute; bottom:calc(100% - 4px); transform:translateX(-50%); padding:.3rem .55rem; border-radius:8px; background:#eef1ef; color:#0b0e0d; white-space:nowrap; pointer-events:none; box-shadow:0 6px 18px rgba(0,0,0,.4); display:flex; flex-direction:column; align-items:center; line-height:1.2; }
+#histBar.tl .tl-hover[hidden]{ display:none; }
+#histBar.tl .tl-hover b{ font:800 .74rem var(--font-body); }
+#histBar.tl .tl-hover span{ font:600 .64rem var(--font-body); color:#3d4642; }
+body.hist-recording #histBar.tl > :not(.hist-rec){ opacity:.45; pointer-events:none; }
+
+@container histbar (max-width: 760px){
+  #histBar.tl .tl-figs{ display:none; }
+  #histBar.tl .tl-video span{ display:none; }
+  #histBar.tl .tl-video{ padding:0 .6rem; }
+}
+@container histbar (max-width: 600px){
+  #histBar.tl .tl-txt, #histBar.tl .tl-step{ display:none; }
+  #histBar.tl .tl-t{ display:none; }
+}
+@media (max-width: 760px){
+  body.mv2 #histBar.tl{ grid-template-columns:minmax(0,1fr) auto !important; grid-template-rows:auto auto auto !important; left:8px !important; right:8px !important; bottom:8px !important; padding:.6rem .7rem .4rem !important; column-gap:.6rem !important; }
+  #histBar.tl .tl-now{ grid-row:1; grid-column:1; }
+  #histBar.tl .tl-cover{ width:42px; height:42px; }
+  #histBar.tl .tl-ctrl{ grid-row:1; grid-column:2; gap:.3rem; }
+  #histBar.tl .tl-right{ grid-row:3; grid-column:1 / -1; justify-self:stretch; justify-content:flex-end; }
+  #histBar.tl .tl-figs{ display:flex; margin-right:auto; }
+  #histBar.tl .tl-figs div{ align-items:flex-start; }
+  #histBar.tl .tl-time{ grid-row:2; }
+  #histBar.tl .tl-menu{ bottom:calc(100% + 8px); }
+}
 </style>
 </head>
 <body class="mv2">
@@ -2941,36 +3068,48 @@ body.mv2 .nc-detail h3{ font:900 1.35rem var(--font-body); letter-spacing:-.02em
       <!-- The globe: drawn over the flat map, which keeps its place underneath. -->
       <div class="hist-tip" id="histTip" hidden></div>
       <div class="hist-stamp" id="histStamp" hidden aria-live="polite"><b></b><span></span><em></em></div>
-      <div class="hist-bar" id="histBar" hidden>
-        <div class="hist-now">
-          <div class="hist-cover" id="histCover" aria-hidden="true"></div>
-          <div class="hist-when">
-            <b id="histDate">—</b>
-            <span class="hist-world" id="histWorld">Terra Nostra</span>
-            <span class="hist-source" id="histSource"></span>
+      <div class="hist-bar tl" id="histBar" hidden>
+        <div class="tl-now">
+          <div class="hist-cover tl-cover" id="histCover" aria-hidden="true"></div>
+          <div class="tl-when">
+            <b id="histTitle">—</b>
+            <span class="tl-sub"><span id="histDate">—</span><i aria-hidden="true">·</i><span id="histWorld">Terra Nostra</span></span>
+            <span class="tl-src" id="histSource"></span>
           </div>
         </div>
-        <div class="hist-ctrl">
-          <button type="button" class="hist-step" id="histPrev" aria-label="Day before" title="Day before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/></svg></button>
-          <button type="button" class="hist-play" id="histPlay" aria-label="Play"></button>
-          <button type="button" class="hist-step" id="histNext" aria-label="Day after" title="Day after"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z" fill="currentColor"/></svg></button>
+        <div class="tl-ctrl">
+          <button type="button" class="tl-txt" id="histSpeed" title="Playback speed">1×</button>
+          <button type="button" class="tl-step" id="histPrev" aria-label="Day before" title="Day before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5.5h2.2v13H6.5zM19 6.2v11.6c0 .6-.7 1-1.2.6L10 12.6a.8.8 0 0 1 0-1.2l7.8-5.8c.5-.4 1.2 0 1.2.6z" fill="currentColor"/></svg></button>
+          <button type="button" class="tl-play" id="histPlay" aria-label="Play"><svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.3v11.4c0 .7.8 1.1 1.4.7l8.6-5.7a.8.8 0 0 0 0-1.4L9.9 5.6c-.6-.4-1.4 0-1.4.7z" fill="currentColor"/></svg><svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5.5" width="3.6" height="13" rx="1" fill="currentColor"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1" fill="currentColor"/></svg></button>
+          <button type="button" class="tl-step" id="histNext" aria-label="Day after" title="Day after"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.3 5.5h2.2v13h-2.2zM5 6.2v11.6c0 .6.7 1 1.2.6l7.8-5.8a.8.8 0 0 0 0-1.2L6.2 5.6C5.7 5.2 5 5.6 5 6.2z" fill="currentColor"/></svg></button>
+          <button type="button" class="tl-icon tl-follow on" id="histFollow" aria-pressed="true" title="Keep our land in view" aria-label="Keep our land in view"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2.5v3.2M12 18.3v3.2M2.5 12h3.2M18.3 12h3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
         </div>
-        <div class="hist-track">
-          <div class="hist-marks" id="histMarks" aria-hidden="true"></div>
-          <svg class="hist-spark" id="histSpark" aria-hidden="true" preserveAspectRatio="none"></svg>
-          <i class="hist-needle" id="histNeedle" aria-hidden="true"></i>
-          <input type="range" id="histRange" min="0" max="1000" value="0" step="1" aria-label="Day to show">
-          <div class="hist-months" id="histMonths" aria-hidden="true"></div>
-          <div class="hist-eras" id="histEras" aria-hidden="true"></div>
+        <div class="tl-right">
+          <div class="tl-figs" id="histFigs"></div>
+          <div class="tl-more">
+            <button type="button" class="tl-icon" id="histMore" aria-haspopup="true" aria-expanded="false" title="More" aria-label="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor"/></svg></button>
+            <div class="tl-menu" id="histMenu" role="menu" hidden>
+              <button type="button" role="menuitem" id="histNations"><span>Nations that day</span><small>Ranked</small></button>
+              <button type="button" role="menuitem" id="histReach" title="How far a nation's land reaches from its towns"><span>Land around towns</span><small id="histReachV">Normal</small></button>
+            </div>
+          </div>
+          <button type="button" class="tl-video" id="histVideo" title="Save the timelapse as a video" aria-label="Save as video"><i aria-hidden="true"></i><span>Video</span></button>
+          <button type="button" class="tl-x" id="histClose" aria-label="Close the timeline" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         </div>
-        <div class="hist-right"><div class="hist-figs" id="histFigs"></div>
-        <div class="hist-opts">
-          <button type="button" id="histNations" title="That day's nations, ranked, in the Global tab">Nations</button>
-          <button type="button" id="histSpeed" title="Playback speed">1×</button>
-          <button type="button" id="histReach" title="How far a nation's land reaches from its towns: close (640 blocks), normal (1,280) or wide (2,560)">Normal</button>
-          <button type="button" class="hist-video" id="histVideo" title="Save the timelapse as a video" aria-label="Save as video"><i aria-hidden="true"></i>Video</button>
-          <button type="button" class="hist-x" id="histClose" aria-label="Close the timeline">×</button>
-        </div></div>
+        <div class="tl-time">
+          <span class="tl-t" id="histT0"></span>
+          <div class="tl-track" id="histTrack">
+            <svg class="tl-spark" id="histSpark" aria-hidden="true" preserveAspectRatio="none"></svg>
+            <div class="tl-rail" aria-hidden="true"><i class="tl-fill" id="histFill"></i></div>
+            <div class="tl-marks" id="histMarks" aria-hidden="true"></div>
+            <i class="tl-thumb" id="histNeedle" aria-hidden="true"></i>
+            <input type="range" id="histRange" min="0" max="1000" value="0" step="1" aria-label="Day to show">
+            <div class="tl-eras" id="histEras" aria-hidden="true"></div>
+            <div class="tl-months" id="histMonths" aria-hidden="true"></div>
+            <div class="tl-hover" id="histHover" hidden></div>
+          </div>
+          <span class="tl-t" id="histT1"></span>
+        </div>
         <p class="hist-status" id="histStatus" hidden></p>
         <section class="hist-rec" id="histRec" hidden aria-label="Save the timelapse as a video">
           <header class="hr-head">
@@ -6554,10 +6693,8 @@ function buildSplitPolygons(ring, pA, pB){
    without brittle unbind/rebind bookkeeping on reused layers.
    ========================================================================= */
 /* ---- Region colours ----
-   One colour per region, so a glance tells them apart. A colour an admin
-   picked is kept when it is that region's own; when most regions share one
-   colour (or have none) every region gets one from this set instead, chosen
-   so that no two neighbours match. */
+   The colour an admin set always wins. Only a region with no colour set gets
+   one from this set, chosen so that it doesn't match its neighbours. */
 const REGION_TONES = ['#2fa36b', '#e3b341', '#d9604a', '#4a90e2', '#a274dc', '#22b3a6', '#ea8a3c', '#d4669c', '#8cb63c', '#6a7fe6'];
 let regionTones = new Map();
 let regionToneSig = '';
@@ -6581,7 +6718,6 @@ function regionComputeTones(){
   regionToneSig = sig;
   const fills = list.map(r => (r.fillColor || '').toLowerCase()).filter(Boolean);
   const counts = new Map(); fills.forEach(f => counts.set(f, (counts.get(f) || 0) + 1));
-  const auto = counts.size < Math.max(2, list.length / 2);
   const next = new Map();
   const bbox = (id) => { let a = [Infinity, Infinity, -Infinity, -Infinity]; (rings.get(id) || []).forEach(q => q.forEach(([x, z]) => { a = [Math.min(a[0], x), Math.min(a[1], z), Math.max(a[2], x), Math.max(a[3], z)]; })); return a; };
   const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; let t = ((px - ax) * dx + (pz - az) * dz) / L2; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, pz - az - t * dz); };
@@ -6595,11 +6731,11 @@ function regionComputeTones(){
     return false;
   };
   const area = (id) => (rings.get(id) || []).reduce((s, q) => s + Math.abs(gpuRingArea(q)), 0);
-  const order = list.slice().sort((p, q) => area(q.id) - area(p.id));
+  const order = list.slice().sort((p, q) => (q.fillColor ? 1 : 0) - (p.fillColor ? 1 : 0) || area(q.id) - area(p.id));
   const used = new Map();
   order.forEach(r => {
     const own = (r.fillColor || '').toLowerCase();
-    if (!auto && own && counts.get(own) === 1){ next.set(r.id, r.fillColor); return; }
+    if (own){ next.set(r.id, r.fillColor); return; }
     const taken = new Set(order.filter(o => o !== r && next.has(o.id) && (near(r.id, o.id) || near(o.id, r.id))).map(o => next.get(o.id)));
     const free = REGION_TONES.filter(c => !taken.has(c));
     const pool = free.length ? free : REGION_TONES;
@@ -6608,6 +6744,13 @@ function regionComputeTones(){
     used.set(pool[0], (used.get(pool[0]) || 0) + 1);
   });
   regionTones = next;
+}
+/* The same colour for panels and cards, lifted when it is too dark to read on them. */
+function regionUiTone(id){
+  const t = regionTone(id), m = /^#?([0-9a-f]{6})$/i.exec(String(t || ''));
+  if (!m) return t;
+  const n = parseInt(m[1], 16), lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  return lum < .3 ? regionMix(t, Math.min(.6, (.3 - lum) * 2.2 + .15)) : t;
 }
 function regionTone(id){
   return regionTones.get(id) || (typeof regionManager !== 'undefined' && regionManager ? regionManager._colorFor(id) : REGION_TONES[0]);
@@ -6663,7 +6806,7 @@ class RegionManager{
     const dim = !!this.activeId && !isActive && this.regions.has(this.activeId);
     const tone = regionTone(id);
     return {
-      color: isActive ? '#ffffff' : regionMix(tone, .3),
+      color: isActive ? '#ffffff' : ((this.regions.get(id) || {}).strokeColor || regionMix(tone, .3)),
       weight: isActive ? 2.6 : (isSelected ? 2.4 : 1.5),
       opacity: dim ? .45 : .95,
       fillColor: tone,
@@ -11844,17 +11987,33 @@ function histFonts(){
    deeper just inside its borders, with one thin dark line for the border
    itself. Land and lines are each painted solid and then laid over the
    terrain at one strength, so nothing doubles up where shapes meet. */
-function histStyle(rgb){
+function histLift(rgb){
+  const r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60; if (h < 0) h += 360;
+  const L = Math.max(l, 0.3 + l * 0.25), S = s > 0.12 ? Math.max(s, 0.42) : s;
+  const C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = L - C / 2;
+  const [a, c, e] = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
+  return [a, c, e].map(v => Math.round((v + m) * 255));
+}
+function histStyle(rgb, edge){
+  /* EarthMC's own colours: the fill as the land (only a touch lighter when it
+     is very dark), the outline colour as the band inside the border and the
+     towns' edges, the way EarthMC's map draws them. */
   const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
   const mix = (a, b, t) => Math.round(a + (b - a) * t);
   const P = [240, 232, 214];
-  const soft = rgb.map((v, i) => mix(v, P[i], lum < 60 ? 0.26 : 0.08));
+  const soft = lum < 75 ? histLift(rgb) : rgb.map((v, i) => mix(v, P[i], 0.05));
   const deep = lum > 200 ? rgb.map(v => Math.round(v * 0.5)) : rgb.map(v => Math.round(v * 0.62));
+  const far = edge && (Math.abs(edge[0] - rgb[0]) + Math.abs(edge[1] - rgb[1]) + Math.abs(edge[2] - rgb[2])) > 60;
+  const band = far ? edge : deep;
   return {
     fill: `rgb(${soft.join(',')})`,
-    band: `rgb(${deep.join(',')})`,
-    town: `rgba(${histBright(rgb).join(',')},.5)`,
-    townEdge: `rgb(${rgb.join(',')})`,
+    band: `rgb(${band.join(',')})`,
+    town: `rgba(${(lum < 75 ? histLift(rgb) : histBright(rgb)).join(',')},.55)`,
+    townEdge: `rgb(${(edge || rgb).join(',')})`,
     solid: `rgb(${rgb.join(',')})`,
   };
 }
@@ -11886,7 +12045,38 @@ function histFromHsl(h, s, l){
   return [r, g, b].map(v => Math.round((v + m) * 255));
 }
 const HIST_ALIKE = 70;
-function histSeparated(f){ if (f && f.keepColours) return f; try { histSeparate(f.nations, f.owner, HIST_W, HIST_H); } catch (_e) { /* keep EarthMC's colours */ } return f; }
+/* Our history: Africa and the Middle East only (Nostra blocks). */
+const HIST_ETH_REGION = [-7680, -9216, 24640, 23552];
+function histCropBox(snap, region, reach){
+  let x0, z0, x1, z1;
+  if (region){
+    [x0, z0, x1, z1] = region;
+    const inR = (t) => { const r = t[5]; if (!Array.isArray(r)) return false;
+      for (let k = 0; k + 2 < r.length; k += 3){ const z = r[k] * 16, xa = r[k + 1] * 16, xb = (r[k + 1] + r[k + 2]) * 16; if (z >= z0 && z <= z1 && xb >= x0 && xa <= x1) return true; } return false; };
+    snap.towns = (snap.towns || []).filter(inR);
+  } else {
+    x0 = z0 = Infinity; x1 = z1 = -Infinity;
+    for (const t of snap.towns || []){ const r = t[5]; if (!Array.isArray(r)) continue;
+      for (let k = 0; k + 2 < r.length; k += 3){ const z = r[k] * 16, xa = r[k + 1] * 16, xb = (r[k + 1] + r[k + 2]) * 16;
+        if (z < z0) z0 = z; if (z > z1) z1 = z; if (xa < x0) x0 = xa; if (xb > x1) x1 = xb; } }
+    if (!(x1 > x0)) return null;
+    const m = Math.max(3072, reach * 10);
+    x0 -= m; z0 -= m; x1 += m; z1 += m;
+  }
+  const ox = Math.max(0, Math.floor((x0 - HIST_X0) / HIST_CELL)), oy = Math.max(0, Math.floor((z0 - HIST_Z0) / HIST_CELL));
+  const ex = Math.min(HIST_W, Math.ceil((x1 - HIST_X0) / HIST_CELL)), ey = Math.min(HIST_H, Math.ceil((z1 - HIST_Z0) / HIST_CELL));
+  const W = ex - ox, H = ey - oy;
+  if (W <= 8 || H <= 8 || W * H > HIST_W * HIST_H * 0.85) return null;
+  return { ox, oy, W, H };
+}
+/* Index of world cell (gx, gz) in a frame's grid, or -1 outside it. */
+function histGridIdx(f, gx, gz){
+  const C = f && f.crop;
+  const x = C ? gx - C.ox : gx, y = C ? gz - C.oy : gz, W = C ? C.W : HIST_W, H = C ? C.H : HIST_H;
+  return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x;
+}
+function histSeparated(f){ if (f) f.keepColours = true; return f; }
+function histSeparatedOld(f){ if (f && f.keepColours) return f; try { histSeparate(f.nations, f.owner, HIST_W, HIST_H); } catch (_e) { /* keep EarthMC's colours */ } return f; }
 const histShift = new Map();     // nation name -> { from: its own colour, to: the colour it is drawn in }
 function histSeparate(nations, owner, W, H){
   const n = nations.length;
@@ -11941,6 +12131,7 @@ const HIST_GREY_STYLE = histStyle(HIST_GREY);
 /* ---- data ---------------------------------------------------------------- */
 /* Terra Nostra's days start here; earlier dates are the old Aurora map. */
 const HIST_NOSTRA_FROM = '2026-04-17';
+const HIST_AURORA_STRETCH = 1.95;     // Nostra blocks per Aurora block, across (129024 / 360 / 183.04)
 async function histLoadIndex(force){
   const mode = hist.mode === 'ethiopia' ? 'ethiopia' : 'world';
   if (hist.index && !force && hist.indexMode === mode && Date.now() - hist.indexAt < 10 * 60 * 1000) return hist.index;
@@ -12251,7 +12442,8 @@ function histCoastSnap(x, y, R){
   const L = hist.coast;
   if (!L) return [x, y];
   const FW = HIST_W * 2, FH = HIST_H * 2;
-  const u = x * 2 - 0.5, v = y * 2 - 0.5, r = R * 2;       // fine-cell centre space
+  const OF = hist.coastOff || [0, 0];
+  const u = (x + OF[0]) * 2 - 0.5, v = (y + OF[1]) * 2 - 0.5, r = R * 2;       // fine-cell centre space
   const at = (a, b) => (a < 0 || b < 0 || a >= FW || b >= FH) ? 0 : L[b * FW + a];
   let best = null, bd = r * r;
   const near = (ax, ay, bx, by) => {
@@ -12275,7 +12467,7 @@ function histCoastSnap(x, y, R){
     if (c.length === 4){ near(c[0], c[1], c[2], c[3]); near(c[4], c[5], c[6], c[7]); near(c[0], c[1], c[6], c[7]); near(c[2], c[3], c[4], c[5]); }
     else if (c.length === 2) near(c[0], c[1], c[2], c[3]);
   }
-  return best ? [(best[0] + 0.5) / 2, (best[1] + 0.5) / 2] : [x, y];
+  return best ? [(best[0] + 0.5) / 2 - OF[0], (best[1] + 0.5) / 2 - OF[1]] : [x, y];
 }
 /* A stretch along the sea, laid onto the coastline: walked every half cell,
    each point moved onto the coast, then lightly evened out. Both ends are
@@ -12424,19 +12616,28 @@ function histScratch(){
   return hist.scratch;
 }
 
-function histCompute(snap, land, reach, moon, fineLand){
-  const W = HIST_W, H = HIST_H, N = W * H;
+function histCompute(snap, land, reach, moon, fineLand, box){
+  /* box: a part of the world grid { ox, oy, W, H } in cells, or the whole. */
+  const BX = box && box.W > 0 && box.H > 0 ? box : null;
+  const W = BX ? BX.W : HIST_W, H = BX ? BX.H : HIST_H, N = W * H;
+  const X0 = HIST_X0 + (BX ? BX.ox * HIST_CELL : 0), Z0 = HIST_Z0 + (BX ? BX.oy * HIST_CELL : 0);
+  if (BX){
+    const L = new Uint8Array(N);
+    for (let y = 0; y < H; y++){ const a = (y + BX.oy) * HIST_W + BX.ox; L.set(land.subarray(a, a + W), y * W); }
+    land = L;
+  }
+  hist.coastOff = BX ? [BX.ox, BX.oy] : [0, 0];
   hist.coast = fineLand || hist.landFine || null;
   const S = histScratch();
   const owner = new Uint16Array(N);
   const claimed = new Uint8Array(N);
   const list = Array.isArray(snap.nations) ? snap.nations.slice(0, 65000) : [];
-  let nations = list.map(([name, fill], k) => {
+  let nations = list.map(([name, fill, line], k) => {
     const rgb = histHex(fill) || histHex(stableColorFor(name, CONFIG.NATION_PALETTE)) || HIST_GREY;
-    return { id: k + 1, name, rgb, style: histStyle(rgb),
+    return { id: k + 1, name, rgb, edge: histHex(line) || null, style: histStyle(rgb, histHex(line)),
       towns: 0, residents: 0, active: 0, chunks: 0, cells: 0, capital: null, label: null };
   });
-  const cx0 = HIST_X0 / 16, cz0 = HIST_Z0 / 16, step = HIST_CELL / 16;
+  const cx0 = X0 / 16, cz0 = Z0 / 16, step = HIST_CELL / 16;
   let towns = 0, chunks = 0, residents = 0, active = 0, nationless = 0;
   /* EarthMC's map file counts a town's inactive players as residents too.
      Days recorded since the recorder learned to ask (snap.active) also carry
@@ -12870,13 +13071,15 @@ function histCompute(snap, land, reach, moon, fineLand){
     edges.forEach((m, o) => {
       let all = 0, top = 0, who = 0;
       m.forEach((c, q) => { all += c; if (q && c > top){ top = c; who = q; } });
-      if (who && all >= 8 && top >= all * 0.75) ringBy.set(o, who);
+      const As = nations[o - 1], Bs = nations[who - 1];
+      const tiny = !!(As && Bs && (As.towns <= 3 || As.chunks * 12 < Bs.chunks));
+      if (who && tiny && all >= 8 && top >= all * 0.75) ringBy.set(o, who);
       /* A small nation mostly hemmed in by one bigger one (60% of its border
          with other nations, which is at least half its whole border) keeps
          only the land its own claims stand on; the bigger nation's towns
          around it take the rest. */
       const nat = all - (m.get(0) || 0), A = nations[o - 1], B = nations[who - 1];
-      if (who && nat >= 6 && nat >= all * 0.5 && top >= nat * 0.6 && A && B && A.chunks < B.chunks) ringBy.set(o, who);
+      if (who && tiny && nat >= 6 && nat >= all * 0.5 && top >= nat * 0.6 && A && B && A.chunks < B.chunks) ringBy.set(o, who);
     });
     /* What it keeps: only the cells its own towns claim in; the bigger
        nation's towns around it take the rest. */
@@ -13036,7 +13239,7 @@ function histCompute(snap, land, reach, moon, fineLand){
     const i = bestAt[n.id];
     if (i < 0 || !n.towns) return;
     const cx = i % W, cz = (i - cx) / W;
-    n.label = { x: HIST_X0 + (cx + 0.5) * HIST_CELL, z: HIST_Z0 + (cz + 0.5) * HIST_CELL, r: best[n.id] / 3 * HIST_CELL };
+    n.label = { x: X0 + (cx + 0.5) * HIST_CELL, z: Z0 + (cz + 0.5) * HIST_CELL, r: best[n.id] / 3 * HIST_CELL };
   });
   const order = nations.filter(n => n.label).sort((p, q) => q.chunks - p.chunks || q.cells - p.cells);
   order.forEach((n, k) => { n.rank = k + 1; });
@@ -13045,7 +13248,7 @@ function histCompute(snap, land, reach, moon, fineLand){
   const tg = new Uint16Array(owner);
   for (let i = 0; i < N; i++) if (!tg[i] && land[i]) tg[i] = HIST_WILD;
   const fine = new Map(), coarse = new Map();
-  const add = (m, o, sm) => { let l = m.get(o); if (!l) m.set(o, l = []); l.push(histRingObj(sm.fill, HIST_CELL, HIST_X0, HIST_Z0, sm.lines)); };
+  const add = (m, o, sm) => { let l = m.get(o); if (!l) m.set(o, l = []); l.push(histRingObj(sm.fill, HIST_CELL, X0, Z0, sm.lines)); };
   const addObj = (m, o, r) => { let l = m.get(o); if (!l) m.set(o, l = []); l.push(r); };
   /* 5a. Land touching no other nation is redrawn chunk by chunk: a town on
      its own gets its claims plus its margin (see lm above), so it is never
@@ -13074,11 +13277,11 @@ function histCompute(snap, land, reach, moon, fineLand){
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (let k = 0; k < P.length; k += 2){ if (P[k] < x0) x0 = P[k]; if (P[k] > x1) x1 = P[k]; if (P[k + 1] < y0) y0 = P[k + 1]; if (P[k + 1] > y1) y1 = P[k + 1]; }
     const mine = (shapesBy.get(rg.o) || []).filter(sh => {
-      const cx = (sh.cx - HIST_X0) / HIST_CELL, cz = (sh.cz - HIST_Z0) / HIST_CELL;
+      const cx = (sh.cx - X0) / HIST_CELL, cz = (sh.cz - Z0) / HIST_CELL;
       return cx >= x0 && cx <= x1 && cz >= y0 && cz <= y1 && pip(P, cx, cz);
     });
     if (!mine.length) return null;
-    const per = HIST_CELL / 16, ox0 = HIST_X0 / 16, oz0 = HIST_Z0 / 16;
+    const per = HIST_CELL / 16, ox0 = X0 / 16, oz0 = Z0 / 16;
     let M = 0, c0x = ox0 + x0 * per, c0z = oz0 + y0 * per, c1x = ox0 + x1 * per, c1z = oz0 + y1 * per;
     for (const sh of mine){ M = Math.max(M, sh.lm); c0x = Math.min(c0x, sh.x0 / 16); c0z = Math.min(c0z, sh.z0 / 16); c1x = Math.max(c1x, sh.x1 / 16); c1z = Math.max(c1z, sh.z1 / 16); }
     const pad = Math.ceil(M) + 3;
@@ -13192,6 +13395,7 @@ function histCompute(snap, land, reach, moon, fineLand){
     date: snap.date, owner, free, nations, order, capitals, shapes,
     rings: { fine, coarse },
     stats: { towns, chunks, residents, active, known, nationless, nations: nations.filter(n => n.towns).length },
+    crop: BX,
   };
 }
 
@@ -13240,7 +13444,7 @@ function histClaimEdges(f){
   if (!shapes.length || !f.rings || !f.rings.fine) return out;
   const own = new Map(), K = (cx, cz) => (cx + 65536) * 131072 + (cz + 65536);
   for (const s of f.shapes){ const r = s.runs; if (!r) continue; for (let q = 0; q + 2 < r.length; q += 3) for (let c = 0; c < r[q + 2]; c++) own.set(K(r[q + 1] + c, r[q]), s.out ? HIST_NATIONLESS : s.id); }
-  const owner = f.owner, W = HIST_W, H = HIST_H;
+  const owner = f.owner, CR = f.crop || { ox: 0, oy: 0, W: HIST_W, H: HIST_H }, W = CR.W, H = CR.H;
   const pip = (id, x, z) => {
     const rings = f.rings.fine.get(id); if (!rings) return false;
     let inside = false;
@@ -13259,7 +13463,7 @@ function histClaimEdges(f){
      asked. 0 for wild land or sea. */
   const cand = new Set();
   const landAt = (x, z) => {
-    const gx = Math.floor((x - HIST_X0) / HIST_CELL), gz = Math.floor((z - HIST_Z0) / HIST_CELL);
+    const gx = Math.floor((x - HIST_X0) / HIST_CELL) - CR.ox, gz = Math.floor((z - HIST_Z0) / HIST_CELL) - CR.oy;
     if (!owner || gx < 1 || gz < 1 || gx >= W - 1 || gz >= H - 1) return 0;
     const o = owner[gz * W + gx];
     let same = !!o && o !== HIST_NATIONLESS;
@@ -13711,6 +13915,7 @@ function histRender2D(ctx, f, view, opts){
   }
   if (terr) histPaintLand(ctx, list, k, groups, false, !(showClaims && k >= HIST_TOWNS_FROM_K), cedge);
   histPaintTowns(ctx, looks, k);
+  if (terr) histOursGlow(ctx, list, f);
   ctx.restore();
   if (o.towns !== false) histPaintDots(ctx, f, (x, z) => [(x - ox) * k, (z - oz) * k], k);
   if (o.labels !== false){
@@ -13783,6 +13988,23 @@ function histLabels2D(ctx, f, at, ppb, kc, w, h, scale, capitals){
   }
   ctx.restore();
   histLabels2D.last = boxes;
+}
+
+/* Our land outlined in gold while our history plays, whatever we were called. */
+function histOursGlow(ctx, list, f){
+  if (!hist.on || hist.mode !== 'ethiopia' || !f || !list.length) return;
+  const ours = ethOursNations(f);
+  if (!ours.length) return;
+  const sts = new Set(ours.map(N => histStyleOf(f, N.id)));
+  ctx.save();
+  ctx.lineJoin = 'round';
+  for (const [st, fp] of list){
+    if (!sts.has(st)) continue;
+    ctx.shadowColor = 'rgba(242,201,76,.8)'; ctx.shadowBlur = 10;
+    ctx.strokeStyle = 'rgba(242,201,76,.95)'; ctx.lineWidth = 2.6; ctx.stroke(fp);
+    ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,248,220,.95)'; ctx.lineWidth = 1; ctx.stroke(fp);
+  }
+  ctx.restore();
 }
 
 /* The live flat map: one canvas a little larger than the view (so a pan
@@ -14324,7 +14546,7 @@ function liveBordersAt(x, z){
   if (!f || !liveBordersShown()) return null;
   const cx = Math.floor((x - HIST_X0) / HIST_CELL), cz = Math.floor((z - HIST_Z0) / HIST_CELL);
   if (cx < 0 || cz < 0 || cx >= HIST_W || cz >= HIST_H) return null;
-  const i = cz * HIST_W + cx, o = f.owner[i];
+  const i = histGridIdx(f, cx, cz), o = i < 0 ? 0 : f.owner[i];
   if (!o || o === HIST_NATIONLESS || (f.free && f.free[i])) return null;
   return f.nations[o - 1] || null;
 }
@@ -14505,6 +14727,7 @@ function globeDrawHistory(ctx, V, part, frame, opts){
   }
   if (terr) histPaintLand(ctx, list, k, groups, globe.quick, !(showClaims && k >= HIST_TOWNS_FROM_K), cedge);
   histPaintTowns(ctx, looks, k);
+  if (terr) histOursGlow(ctx, list, f);
   ctx.restore();
   globeNightOverlay(ctx, V);
   if (o.towns !== false) histPaintDots(ctx, f, (x, z) => { const p = globeProject(V.M, globeVecOfBlock(x, z)); return p ? [p[0], p[1]] : null; }, k);
@@ -14557,9 +14780,9 @@ function histCellAt(x, z){
   if (!hist.frame) return null;
   const cx = Math.floor((x - HIST_X0) / HIST_CELL), cz = Math.floor((z - HIST_Z0) / HIST_CELL);
   if (cx < 0 || cz < 0 || cx >= HIST_W || cz >= HIST_H) return null;
-  const o = hist.frame.owner[cz * HIST_W + cx];
+  const gi = histGridIdx(hist.frame, cx, cz), o = gi < 0 ? 0 : hist.frame.owner[gi];
   if (!o) return null;
-  if (hist.frame.free[cz * HIST_W + cx]) return { nationless: true };
+  if (hist.frame.free[gi]) return { nationless: true };
   if (o === HIST_NATIONLESS) return { nationless: true };
   return hist.frame.nations[o - 1] || null;
 }
@@ -14943,6 +15166,100 @@ function histZoomTo(name){
   if (more) more.addEventListener('click', () => { histLedger.open = !histLedger.open; histLedgerRender(); });
 })();
 
+/* ---- following us --------------------------------------------------------
+   While our history plays the view keeps our land in frame, and the Horn of
+   Africa while we were away. It moves only when our land leaves the middle of
+   the view or no longer fits, so it never jitters. Dragging or zooming the
+   map hands the view back; the follow button takes it again. */
+function ethBlockOfLonLat(lon, lat){
+  const c = irlState.calib, k = (c.xE - c.xW) / (2 * Math.PI);
+  const f = Math.max(-1.48, Math.min(1.48, lat * Math.PI / 180));
+  const Y = c.proj === 'mercator' ? Math.log(Math.tan(Math.PI / 4 + f / 2)) : c.proj === 'equirect' ? f : 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * f));
+  return [c.xW + (lon + 180) / 360 * (c.xE - c.xW), c.eqZ - Y * k * c.ys];
+}
+function ethHornBox(){
+  const a = ethBlockOfLonLat(ETH_HORN.lon0, ETH_HORN.lat1), b = ethBlockOfLonLat(ETH_HORN.lon1, ETH_HORN.lat0);
+  return [a[0], a[1], b[0], b[1]];
+}
+function ethFollowBox(f){
+  const line = ethLineOn(f.date);
+  if (!line || line.away || line.town) return ethHornBox();
+  const ids = new Set(ethOursNations(f).map(N => N.id));
+  if (!ids.size) return null;
+  // The main body of our land: start from the biggest piece and take in the
+  // pieces near it, so a far-off outpost doesn't pull the view across Africa.
+  const parts = (f.shapes || []).filter(s => ids.has(s.id)).map(s => ({ s, a: (s.x1 - s.x0) * (s.z1 - s.z0) })).sort((p, q) => q.a - p.a);
+  if (!parts.length) return null;
+  let x0 = parts[0].s.x0, z0 = parts[0].s.z0, x1 = parts[0].s.x1, z1 = parts[0].s.z1;
+  const NEAR = 3500;
+  for (let grew = true; grew;){
+    grew = false;
+    for (const p of parts){
+      const s = p.s;
+      if (s.x0 >= x0 && s.x1 <= x1 && s.z0 >= z0 && s.z1 <= z1) continue;
+      if (s.x1 < x0 - NEAR || s.x0 > x1 + NEAR || s.z1 < z0 - NEAR || s.z0 > z1 + NEAR) continue;
+      x0 = Math.min(x0, s.x0); z0 = Math.min(z0, s.z0); x1 = Math.max(x1, s.x1); z1 = Math.max(z1, s.z1); grew = true;
+    }
+  }
+  // Never closer than a few thousand blocks across: a small nation still sits in its region.
+  const MIN = 9000, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const w = Math.max(MIN, (x1 - x0) * 1.3), h = Math.max(MIN * 0.62, (z1 - z0) * 1.3);
+  return [cx - w / 2, cz - h / 2, cx + w / 2, cz + h / 2];
+}
+const ethFollow = { on: true, at: 0, tween: 0, quiet: 0 };
+function ethFollowSet(on){
+  ethFollow.on = !!on;
+  const b = document.getElementById('histFollow');
+  if (b){ b.setAttribute('aria-pressed', String(ethFollow.on)); b.classList.toggle('on', ethFollow.on); }
+  if (on && hist.frame) ethFollowFrame(hist.frame, true);
+}
+function ethFollowFrame(f, now){
+  if (!ethFollow.on || hist.mode !== 'ethiopia' || !f || (hist.rec && hist.rec.busy)) return;
+  if (!now && performance.now() - ethFollow.at < 1400) return;
+  const box = ethFollowBox(f);
+  if (!box) return;
+  const cx = (box[0] + box[2]) / 2, cz = (box[1] + box[3]) / 2;
+  if (mapProjection === 'globe' && globe.on){
+    const v = globeVecOfBlock(cx, cz);
+    const lat = Math.max(-84, Math.min(84, Math.asin(v[1]) / GLOBE_D2R)), lon = Math.atan2(v[0], v[2]) / GLOBE_D2R;
+    const span = Math.max(box[2] - box[0], box[3] - box[1]) / globeBlocksPerRad();
+    const fz = 1 / Math.tan(GLOBE_FOV / 2), th = Math.min(1.2, Math.max(0.004, span * 0.6));
+    const dist = Math.max(globeMinDist(), Math.min(GLOBE_MAX_DIST, Math.cos(th) + fz * Math.sin(th) / 0.8));
+    let dl = lon - globe.lon; dl = ((dl + 540) % 360) - 180;
+    const far = Math.abs(lat - globe.lat) > 6 || Math.abs(dl) > 6 || Math.abs(Math.log(dist / globe.dist)) > 0.35;
+    if (!far && !now) return;
+    ethFollow.at = performance.now();
+    const s = { lat: globe.lat, lon: globe.lon, dist: globe.dist }, t0 = performance.now(), T = 900, id = ++ethFollow.tween;
+    ethFollow.quiet = performance.now() + T + 150;
+    const step = () => {
+      if (id !== ethFollow.tween || !ethFollow.on) return;
+      const u = Math.min(1, (performance.now() - t0) / T), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      globe.lat = s.lat + (lat - s.lat) * e; globe.lon = s.lon + dl * e; globe.dist = s.dist + (dist - s.dist) * e;
+      globe.vLat = globe.vLon = 0;
+      globeRequestDraw();
+      if (u < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    return;
+  }
+  const map = mapController && mapController.map;
+  if (!map) return;
+  const B = L.latLngBounds(CoordUtils.mcToLatLng(box[0], box[1]), CoordUtils.mcToLatLng(box[2], box[3]));
+  const want = Math.min(map.getBoundsZoom(B), -1), z = map.getZoom();
+  const view = map.getBounds(), inner = view.pad(-0.22);
+  if (!now && inner.contains(B.getCenter()) && Math.abs(want - z) < 0.99 && view.contains(B)) return;
+  ethFollow.at = performance.now();
+  ethFollow.quiet = performance.now() + 1100;
+  map.flyToBounds(B, { maxZoom: -1, duration: hist.playing ? 0.8 : 0.6, easeLinearity: 0.4 });
+}
+(function ethFollowWire(){
+  const off = () => { if (hist.on && hist.mode === 'ethiopia' && ethFollow.on && performance.now() > ethFollow.quiet) ethFollowSet(false); };
+  const mapEl = document.getElementById('map');
+  if (mapEl){ mapEl.addEventListener('wheel', off, { passive: true }); mapEl.addEventListener('pointerdown', (e) => { mapEl._fd = [e.clientX, e.clientY]; }); mapEl.addEventListener('pointermove', (e) => { if (e.buttons && mapEl._fd && Math.hypot(e.clientX - mapEl._fd[0], e.clientY - mapEl._fd[1]) > 6) off(); }); }
+  const gov = document.getElementById('globeOv');
+  if (gov){ gov.addEventListener('wheel', off, { passive: true }); gov.addEventListener('pointerdown', (e) => { gov._fd = [e.clientX, e.clientY]; }); gov.addEventListener('pointermove', (e) => { if (e.buttons && gov._fd && Math.hypot(e.clientX - gov._fd[0], e.clientY - gov._fd[1]) > 6) off(); }); }
+})();
+
 /* ---- the timeline -------------------------------------------------------- */
 async function histOpen(mode, at){
   const want = mode === 'ethiopia' ? 'ethiopia' : 'world';
@@ -14951,6 +15268,7 @@ async function histOpen(mode, at){
     hist.playing = false; clearInterval(hist.timer); hist.timer = null;
   }
   document.body.classList.toggle('hist-eth', hist.mode === 'ethiopia');
+  if (hist.mode === 'ethiopia' && !hist.on) ethFollowSet(true);
   hist.on = true;
   document.body.classList.add('hist-on');
   liveBordersPlace();
@@ -14984,6 +15302,7 @@ function histClose(){
   if (hist.rec && hist.rec.busy) return;            // finish or stop the video first
   hist.on = false;
   hist.playing = false;
+  hist.stopAt = null;
   histAuroraBackdrop(false);
   clearInterval(hist.timer); hist.timer = null;
   document.body.classList.remove('hist-on');
@@ -15033,7 +15352,7 @@ function histWorkerSource(){
   const consts = { HIST_CELL, HIST_X0, HIST_Z0, HIST_W, HIST_H, HIST_NATIONLESS, HIST_WILD, HIST_GREY,
     HIST_DX, HIST_DY, HIST_RX, HIST_RY, HIST_LX, HIST_LY, HIST_SX, HIST_SY };
   const fns = [histCompute, histScratch, histTrace, histDP, histChaikin, histChaikinClosed, histArea, histReverse,
-    histSmooth, histCoastSnap, histCoastRun, histToBlocks, histRingObj, histStyle, histBright, histHex, cleanHex, stableColorFor, histUnpack, histDateText, histAuroraMap];
+    histSmooth, histCoastSnap, histCoastRun, histToBlocks, histRingObj, histStyle, histLift, histBright, histHex, cleanHex, stableColorFor, histUnpack, histDateText, histAuroraMap, histCropBox];
   return `'use strict';
 const CONFIG = { NATION_PALETTE: ${JSON.stringify(CONFIG.NATION_PALETTE)} };
 const hist = { scratch: null, coast: null };
@@ -15045,6 +15364,7 @@ onmessage = async (e) => {
   if (m.land){ LAND = m.land; FINE = m.fine || null; return; }
   try {
     let snap = m.snap;
+    if (!snap && m.buf) snap = await histUnpack(m.buf);
     if (!snap){
       const r = await fetch(m.url);
       if (!r.ok) throw new Error(histDateText(m.date) + ' did not load (HTTP ' + r.status + ')');
@@ -15052,7 +15372,7 @@ onmessage = async (e) => {
     }
     if (m.aurora) snap = histAuroraMap(snap, m.aurora);
     snap.date = snap.date || m.date;
-    const f = histCompute(snap, LAND, m.reach, m.moon, FINE);
+    const f = histCompute(snap, LAND, m.reach, m.moon, FINE, m.crop ? histCropBox(snap, m.region || null, m.reach) : null);
     if (snap.keepColours) f.keepColours = true;
     postMessage({ id: m.id, f }, [f.owner.buffer, f.free.buffer]);
   } catch (err){ postMessage({ id: m.id, error: String(err && err.message || err) }); }
@@ -15113,29 +15433,50 @@ function histPoolDone(w, data){
 function histFrameFor(i, reachI){
   const d = hist.index[i];
   if (!d) return Promise.reject(new Error('no such day'));
-  const key = d.date + '|' + reachI;
+  const region = hist.mode === 'ethiopia' ? HIST_ETH_REGION : null;
+  const key = d.date + '|' + reachI + '|' + (region ? 'eth' : 'all');
   if (!hist.frames) hist.frames = new Map();
   let p = hist.frames.get(key);
   if (p){ hist.frames.delete(key); hist.frames.set(key, p); return p; }
   p = (async () => {
     const old = d.date < HIST_NOSTRA_FROM;
     const moon = old ? null : await moonBox().catch(() => null);
-    const reach = HIST_REACHES[reachI][0];
+    const reach = Math.round(HIST_REACHES[reachI][0] * (old ? HIST_AURORA_STRETCH : 1));
+    const newest = hist.index[hist.index.length - 1];
+    const buf = await histDayBuf(histDayUrl(d.date), !newest || d.date < newest.date).catch(() => null);
     if (await histPoolInit()){
-      try { return await histPoolRun({ url: histDayUrl(d.date), date: d.date, reach, moon, aurora: old ? histAuroraParams() : null }); }
+      try { return await histPoolRun({ url: histDayUrl(d.date), buf, date: d.date, reach, moon, aurora: old ? histAuroraParams() : null, crop: true, region }); }
       catch (err){ if (!histPool.failed) throw err; }       // a worker died: do it here instead
     }
     const [snap, land] = await Promise.all([histDay(d.date), histLand()]);
     snap.date = snap.date || d.date;
-    return histSeparated(histCompute(snap, land, reach, moon));
+    return histSeparated(histCompute(snap, land, reach, moon, null, histCropBox(snap, region, reach)));
   })();
   p.catch(() => { if (hist.frames.get(key) === p) hist.frames.delete(key); });
   hist.frames.set(key, p);
-  const cap = IS_SMALL_SCREEN ? 4 : Math.max(8, histPoolSize() * 2 + 4);
+  const cap = IS_SMALL_SCREEN ? 6 : 36;
   while (hist.frames.size > cap) hist.frames.delete(hist.frames.keys().next().value);
   return p;
 }
 
+/* A recorded day's file, from this browser's own copy when it has one. Past
+   days never change, so they are kept for good (the newest may still be redone). */
+async function histDayBuf(url, keep){
+  if (keep && typeof caches !== 'undefined'){
+    try {
+      const c = await caches.open('eth-history-days-v1');
+      const hit = await c.match(url);
+      if (hit) return await hit.arrayBuffer();
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      c.put(url, r.clone()).catch(() => {});
+      return await r.arrayBuffer();
+    } catch (_e){ /* fall through to a plain download */ }
+  }
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.arrayBuffer();
+}
 async function histPump(){
   if (hist.busy) return;
   hist.busy = true;
@@ -15154,7 +15495,9 @@ async function histPump(){
       hist.frameReach = reachI;
       hist.pos = i;
       histPaint(true);
-      if (hist.playing) for (let k = 1; k <= Math.max(2, histPoolSize() + 1); k++) if (hist.index[i + k]) histFrameFor(i + k, reachI);
+      ethFollowFrame(f);
+      histBarUpdate(true);
+      if (hist.playing) for (let k = 1; k <= (IS_SMALL_SCREEN ? 2 : 10); k++) if (hist.index[i + k]) histFrameFor(i + k, reachI);
       await new Promise(r => setTimeout(r, 0));
     }
   } catch (err){
@@ -15178,7 +15521,9 @@ function histPlay(on){
       const per = 1000 / HIST_SPEEDS[hist.speedI];
       if (now - hist.stepAt < per) return;
       hist.stepAt = now;
-      if (hist.pos >= hist.index.length - 1){ histPlay(false); return; }
+      if (hist.pos >= hist.index.length - 1){ histPlay(false); hist.stopAt = null; return; }
+      const nx = hist.index[hist.pos + 1];
+      if (hist.stopAt && nx && nx.date > hist.stopAt){ hist.stopAt = null; histPlay(false); return; }
       histGo(hist.pos + 1);
     }, 30);
   } else globeRequestDraw();          // paused: the day in full detail
@@ -15215,6 +15560,10 @@ function histBarBuild(){
     return x > 97 ? '' : `<span style="left:${x.toFixed(2)}%">${histDateText(d.date).split(' ')[1]}</span>`;
   }).join('');
   hist.trackX = days.map(d => (Date.parse(d.date) - t0) / span);
+  const short = (t) => { const s = histDateText(new Date(t).toISOString().slice(0, 10)).split(' '); return s.slice(1).join(' '); };
+  const T0 = document.getElementById('histT0'), T1 = document.getElementById('histT1');
+  if (T0) T0.textContent = short(t0);
+  if (T1) T1.textContent = short(t1);
   histMarks();
   // The video's dates.
   ['histRecFrom', 'histRecTo'].forEach((id, k) => {
@@ -15244,8 +15593,17 @@ function histBarUpdate(soft){
   }
   const sp = document.getElementById('histSpeed');
   if (sp) sp.textContent = ['1×', '2×', '4×'][hist.speedI];
-  const rc = document.getElementById('histReach');
+  const rc = document.getElementById('histReachV');
   if (rc) rc.textContent = HIST_REACHES[hist.reachI][1];
+  const fill = document.getElementById('histFill');
+  if (fill && hist.trackX) fill.style.width = (hist.trackX[i] * 100) + '%';
+  const title = document.getElementById('histTitle');
+  if (title){
+    const fr = hist.frame && hist.frame.date === d.date ? hist.frame : null;
+    title.textContent = hist.mode === 'ethiopia' ? (ethNameOn(d.date, fr) || histDateText(d.date)) : histDateText(d.date);
+  }
+  const bar = document.getElementById('histBar');
+  if (bar) bar.classList.toggle('eth', hist.mode === 'ethiopia');
   const figs = document.getElementById('histFigs');
   if (figs){
     const f = hist.frame && hist.frame.date === d.date ? hist.frame.stats : null;
@@ -15257,8 +15615,20 @@ function histBarUpdate(soft){
     const prev = days[Math.max(0, i - 7)];
     const delta = i >= 7 && typeof d.towns === 'number' && typeof prev.towns === 'number' ? d.towns - prev.towns : null;
     if (hist.mode === 'ethiopia'){
+      const line = ethLineOn(d.date);
       const ours = ethOursFrame(f) ?? ethOursOf(d);
-      figs.innerHTML = `<div><b>${ours == null ? '—' : fmt(ours)}</b><span>${ours === 0 ? 'no towns' : 'our towns'}</span></div>`;
+      const was = i >= 7 ? ethOursOf(prev) : null;
+      const dl = ours != null && was != null && !(line && (line.away || line.town)) && ethLineOn(prev.date) === line && ethOursNamesOf(prev) === ethOursNamesOf(d) ? ours - was : null;
+      if (line && line.away){
+        let n = null;
+        if (hist.frame && hist.frame.date === d.date){
+          const H = ethHornBox(), ids = new Set();
+          for (const s of hist.frame.shapes) if (s.x1 > H[0] && s.x0 < H[2] && s.z1 > H[1] && s.z0 < H[3]) ids.add(s.id);
+          n = ids.size;
+        }
+        figs.innerHTML = `<div><b>${n == null ? '…' : fmt(n)}</b><span>nations in the Horn</span></div>`;
+      } else
+      figs.innerHTML = `<div><b>${ours == null ? '—' : fmt(ours)}</b><span>${line && line.town ? 'our town' : ours === 0 ? 'no towns' : 'our towns'}${dl ? ` <em class="${dl > 0 ? 'up' : 'down'}">${dl > 0 ? '+' : '−'}${fmt(Math.abs(dl))}</em>` : ''}</span></div>`;
     } else
     figs.innerHTML = `<div><b>${fmt(towns)}</b><span>towns${delta === null ? '' : ` <em class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} in a week</em>`}</span></div>
       <div><b>${fmt(nations)}</b><span>nations</span></div>
@@ -15797,6 +16167,55 @@ const ETH_KINDS = [['found', 'Founding'], ['war', 'War'], ['gov', 'Government'],
 const ETH_COVERS = { green: ['#2f8f4e', '#0f3d22'], gold: ['#b8892b', '#5e400c'], blue: ['#2e63c9', '#132b5e'],
   red: ['#c43b3f', '#5c1316'], grey: ['#55524d', '#262421'], purple: ['#7a3d8f', '#2e1236'] };
 const ETH_OURS = /ethiop|abyssin/i;
+/* Who "we" were on a day, read off the Aurora days themselves: a town under
+   other nations first, then each name the nation went by. While we were away
+   in the Middle East the timelapse stays on the Horn of Africa. */
+const ETH_LINE = [
+  { from: '2024-01-01', to: '2024-09-17', town: 'Holeta', host: 'Nubia' },
+  { from: '2024-09-18', to: '2024-10-07', town: 'Addis Ababa', host: 'Nubia' },
+  { from: '2024-10-08', to: '2024-10-10', town: 'Addis Ababa', host: 'Tanzania' },
+  { from: '2024-10-11', to: '2024-12-23', nations: ['Ethiopian Empire'] },
+  { from: '2024-12-24', to: '2025-01-07', nations: ['Ethiopia'] },
+  { from: '2025-01-08', to: '2025-01-17', nations: ['Ethiopia', 'EAF', '2.1ProposedFed', '2.1NotInEthiopia'], show: 'Orientale, forming' },
+  { from: '2025-01-18', to: '2025-03-17', nations: ['Orientale'] },
+  { from: '2025-03-18', to: '2025-07-10', away: true },
+  { from: '2025-07-11', to: '2026-04-16', nations: ['Ethiopia', 'Abyssinia'], split: 'Abyssinia' },   // Abyssinia from 26 Nov 2025: Ethiopia was the other side
+  { from: '2026-04-17', to: '9999-12-31', nations: ['Ethiopia'] },
+];
+/* The Horn of Africa, in real longitude and latitude. */
+const ETH_HORN = { lon0: 31.5, lat0: -3, lon1: 52, lat1: 18 };
+const ethKey = (s) => histNice(String(s || '')).toLowerCase();
+function ethLineOn(date){
+  if (!date) return null;
+  return ETH_LINE.find(l => l.from <= date && date <= l.to) || null;
+}
+
+/* What the recorded days themselves show, added to the story where the
+   chronicle doesn't have it yet (same title, or an era of the same name,
+   already written down wins). Not editable: they are what the map saw. */
+const ETH_MOMENTS = [
+  ['note', 'Holeta becomes Addis Ababa', 'First seen under its new name on the map, still a town in Nubia.', '2024-09-18', null, null],
+  ['gov', 'Addis Ababa joins Tanzania', 'Out of Nubia and into Tanzania, which was itself part of Nubia.', '2024-10-08', null, null],
+  ['era', 'Ethiopia', 'The Ethiopian Empire takes the Ethiopia name after overclaiming the old Ethiopia and taking its last town.', '2024-12-24', '2025-01-07', 'green'],
+  ['gov', 'The Ethiopian Empire becomes Ethiopia', 'The old Ethiopia was overclaimed and its last town taken, and the name was ours.', '2024-12-24', null, null],
+  ['note', 'Addis Ababa is renamed Orthinia Eschate', 'Under Nubia now.', '2025-03-24', null, null],
+  ['war', 'The civil war', 'Addis Ababa breaks away as Abyssinia. The other side keeps the Ethiopia name until its last towns are gone.', '2025-11-26', '2026-01-30', null],
+  ['era', 'Abyssinia', 'After the civil war, reunited under a new name until Aurora ended.', '2025-11-26', '2026-04-16', 'purple'],
+  ['found', 'Abyssinia is founded', 'Around Addis Ababa, after losing the Ethiopia nation.', '2025-11-26', null, null],
+  ['note', 'Abyssinia passes Ethiopia in towns', '20 towns to 16.', '2025-12-07', null, null],
+  ['gov', 'Reunited under Abyssinia', 'The last of the other Ethiopia is gone from the map.', '2026-01-30', null, null],
+];
+function ethWithMoments(list){
+  const have = new Set(list.map(e => (e.kind === 'era' ? 'era:' : '') + String(e.title).toLowerCase()));
+  const civil = list.some(e => /civil war/i.test(e.title || ''));
+  const out = list.slice();
+  ETH_MOMENTS.forEach((m, i) => {
+    const key = (m[0] === 'era' ? 'era:' : '') + m[1].toLowerCase();
+    if (have.has(key) || (civil && /civil war/i.test(m[1]))) return;
+    out.push({ id: -(i + 1), kind: m[0], title: m[1], body: m[2], startedOn: m[3], endedOn: m[4], world: 'aurora', colour: m[5], auto: true });
+  });
+  return out;
+}
 
 function ethHistLoad(force){
   if (ethHist.p && !force) return ethHist.p;
@@ -15804,7 +16223,7 @@ function ethHistLoad(force){
     const r = await fetch(histBase() + '/api/chronicle', { credentials: 'include', cache: 'no-cache' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
-    ethHist.events = (Array.isArray(j.events) ? j.events : []).filter(e => e && e.title);
+    ethHist.events = ethWithMoments((Array.isArray(j.events) ? j.events : []).filter(e => e && e.title));
     ethHist.canEdit = !!j.canEdit;
     ethHist.err = '';
     ethHistRender();
@@ -15818,8 +16237,8 @@ const ethDay = (s) => s ? Date.parse(s + 'T00:00:00Z') : NaN;
 function ethEras(){ return (ethHist.events || []).filter(e => e.kind === 'era' && e.startedOn).sort((a, b) => a.startedOn.localeCompare(b.startedOn)); }
 function ethHistDated(){ return (ethHist.events || []).filter(e => e.startedOn); }
 function ethEraEnd(e, eras){
-  if (e.endedOn) return e.endedOn;
   const next = eras[eras.indexOf(e) + 1];
+  if (e.endedOn) return next && next.startedOn > e.startedOn && next.startedOn < e.endedOn ? next.startedOn : e.endedOn;
   return next ? next.startedOn : new Date().toISOString().slice(0, 10);
 }
 function ethEraOn(date){
@@ -15830,25 +16249,62 @@ function ethEraOn(date){
 }
 /* Our nation's name on a day: anything Ethiopian, or the name of the era
    we were in (Orientale, for one). */
-function ethIsOurs(name, date){
+/* present: the names of that day's nations, so the split can be told: once
+   Abyssinia exists, the Ethiopia nation is the other side's. */
+function ethIsOurs(name, date, present){
   if (!name) return false;
-  if (ETH_OURS.test(name)) return true;
+  const line = ethLineOn(date);
+  if (line){
+    if (line.away || line.town) return false;
+    const k = ethKey(name);
+    if (line.split && present && present.has(ethKey(line.split))) return k === ethKey(line.split);
+    if (line.nations.some(n => ethKey(n) === k)) return true;
+  } else if (ETH_OURS.test(name)) return true;
   const era = date ? ethEraOn(date) : null;
-  return !!(era && histNice(name).toLowerCase() === era.title.toLowerCase());
+  return !!(era && era.kind === 'era' && ethKey(name) === era.title.toLowerCase() && !(line && (line.away || line.town)));
+}
+function ethPresent(list, key){
+  return new Set((list || []).map(r => ethKey(key ? r[key] : r && r[0])));
 }
 function ethOursOf(d){
   if (!d) return null;
+  const line = ethLineOn(d.date);
+  if (line && line.town) return 1;
+  if (line && line.away) return 0;
   const list = d.region || d.top || [];
+  const present = ethPresent(list);
   let n = null;
-  list.forEach(r => { if (r && ethIsOurs(r[0], d.date)) n = (n || 0) + (Number(r[1]) || 0); });
+  list.forEach(r => { if (r && ethIsOurs(r[0], d.date, present)) n = (n || 0) + (Number(r[1]) || 0); });
   if (n == null && d.world === 'aurora' && Array.isArray(d.region)) return 0;
   return n;
 }
+function ethOursNamesOf(d){
+  const list = (d && (d.region || d.top)) || [];
+  const present = ethPresent(list);
+  return list.filter(r => r && ethIsOurs(r[0], d.date, present)).map(r => ethKey(r[0])).sort().join('|');
+}
+function ethOursNations(f){
+  if (!f || !Array.isArray(f.nations)) return [];
+  const present = ethPresent(f.nations.filter(N => N.towns), 'name');
+  return f.nations.filter(N => N.towns && ethIsOurs(N.name, f.date, present));
+}
 function ethOursFrame(f){
   if (!f || !hist.frame || !Array.isArray(hist.frame.nations)) return null;
-  let n = 0;
-  hist.frame.nations.forEach(N => { if (ethIsOurs(N.name, hist.frame.date)) n += N.towns || 0; });
-  return n;
+  const line = ethLineOn(hist.frame.date);
+  if (line && line.town) return 1;
+  if (line && line.away) return 0;
+  return ethOursNations(hist.frame).reduce((s, N) => s + (N.towns || 0), 0);
+}
+/* What we were called that day, for the bar and the corner. */
+function ethNameOn(date, f){
+  const line = ethLineOn(date);
+  if (!line) return '';
+  if (line.away) return 'Away in the Middle East';
+  if (line.town) return `${line.town}, a town in ${line.host}`;
+  const ours = f && f.date === date ? ethOursNations(f) : [];
+  if (line.show && ours.length > 1) return line.show;
+  if (ours.length) return histNice(ours.slice().sort((a, b) => (b.towns || 0) - (a.towns || 0))[0].name);
+  return histNice(line.nations[0]);
 }
 
 function ethCover(e, cls){
@@ -15903,7 +16359,8 @@ function ethHistRender(){
       `<span class="d">${d}</span><i class="k ${escapeHtml(e.kind)}"></i><div><b>${escapeHtml(e.title)}</b>` +
       (e.body ? `<p>${escapeHtml(e.body)}</p>` : '') +
       (span ? `<div class="span">${pct ? `<i style="--w:${pct.toFixed(0)}%"></i>` : ''}${escapeHtml(span)}</div>` : '') +
-      `</div>${edit ? `<button type="button" class="ed" data-edit="${e.id}">Edit</button>` : '<span></span>'}</div>`;
+      (e.kind === 'war' && e.startedOn && e.endedOn ? `<button type="button" class="eh-part" data-part="${e.id}" aria-label="Play ${escapeHtml(e.title)}">▶ Play</button>` : '') +
+      `</div>${edit && !e.auto ? `<button type="button" class="ed" data-edit="${e.id}">Edit</button>` : '<span></span>'}</div>`;
   };
   if (undated.length) h += `<div class="eh-year">Date unknown</div>` + undated.map(row).join('');
   byYear.forEach((list, y) => { h += `<div class="eh-year">${y}</div>` + list.map(row).join(''); });
@@ -15912,7 +16369,11 @@ function ethHistRender(){
   }
   host.innerHTML = h;
   host.querySelectorAll('[data-ev]').forEach(el => {
-    const go = (ev) => { if (ev.target.closest('[data-edit]')) return; ethHistJump(Number(el.dataset.ev)); };
+    const go = (ev) => {
+      if (ev.target.closest('[data-edit]')) return;
+      const id = Number(el.dataset.ev), part = ev.target.closest('[data-part]');
+      if (part || el.classList.contains('eh-era')) ethHistPlayPart(id); else ethHistJump(id);
+    };
     el.addEventListener('click', go);
     el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); go(ev); } });
   });
@@ -15973,6 +16434,19 @@ function ethFormWire(host){
 }
 
 /* Clicking an era or event plays the map from that day. */
+/* One part of our history, start to end, then it stops. */
+function ethHistPlayPart(id){
+  const e = (ethHist.events || []).find(x => x.id === id);
+  if (!e || !e.startedOn) return;
+  const end = e.kind === 'era' ? ethEraEnd(e, ethEras()) : e.endedOn;
+  ethHist.sel = id;
+  ethHistRender();
+  hist.stopAt = end || null;
+  ethHistOpen(e.startedOn, true).then(() => {
+    const mc = mapController;
+    if (e.at && mc && mc.map) mc.map.setView(CoordUtils.mcToLatLng(e.at.x, e.at.z), Math.max(mc.map.getZoom(), -3));
+  });
+}
 function ethHistJump(id){
   const e = (ethHist.events || []).find(x => x.id === id);
   if (!e) return;
@@ -16035,8 +16509,9 @@ function histMarks(){
     const a = X(e.startedOn), b = X(ethEraEnd(e, eras));
     if (b <= a) return '';
     const played = Math.max(0, Math.min(b, curX) - a);
-    return `<i style="left:${(a * 100).toFixed(2)}%;width:calc(${((b - a) * 100).toFixed(2)}% - 3px)"></i>` +
-      (played > 0 ? `<i class="past" style="left:${(a * 100).toFixed(2)}%;width:calc(${(played * 100).toFixed(2)}% - 3px)"></i>` : '');
+    const col = (ETH_COVERS[e.colour] || ETH_COVERS.green)[0];
+    return `<i style="left:${(a * 100).toFixed(2)}%;width:calc(${((b - a) * 100).toFixed(2)}% - 3px);--c:${col}"></i>` +
+      (played > 0 ? `<i class="past" style="left:${(a * 100).toFixed(2)}%;width:calc(${(played * 100).toFixed(2)}% - 3px);--c:${col}"></i>` : '');
   }).join('');
   if (!eras.length) h = `<i style="left:0;width:100%"></i><i class="past" style="left:0;width:${(curX * 100).toFixed(2)}%"></i>`;
   ethHistDated().forEach(e => {
@@ -16051,9 +16526,10 @@ function histMarks(){
   if (reset > A.t0 && reset < A.t1) h += `<b class="reset" style="position:absolute;left:${(X(HIST_NOSTRA_FROM) * 100).toFixed(2)}%"></b>`;
   marks.innerHTML = h;
   const curEra = cur ? ethEraOn(cur) : null;
+  const trackW = (names.getBoundingClientRect().width || 600);
   names.innerHTML = eras.map(e => {
     const a = X(e.startedOn), b = X(ethEraEnd(e, eras));
-    if (b - a < 0.02) return '';
+    if ((b - a) * trackW < e.title.length * 6.2 + 10) return '';
     return `<span${e === curEra ? ' class="on"' : ''} style="left:${(a * 100).toFixed(2)}%;width:calc(${((b - a) * 100).toFixed(2)}% - 4px)">${escapeHtml(e.title)}</span>`;
   }).join('');
 }
@@ -16247,6 +16723,29 @@ function ethShowLand(){
 (function histWire(){
   const range = document.getElementById('histRange');
   if (!range) return;
+  // The date under the pointer, like a video's preview.
+  const hov = document.getElementById('histHover');
+  const tip = (e) => {
+    if (!hov || !hist.axis || !hist.index || !hist.index.length) return;
+    const r = range.getBoundingClientRect(), u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const d = hist.index[histIndexAtX(u)];
+    if (!d) return;
+    const era = hist.mode === 'ethiopia' ? (ethNameOn(d.date) || '') : '';
+    hov.innerHTML = `<b>${histDateText(d.date)}</b>${era ? `<span>${escapeHtml(era)}</span>` : ''}`;
+    hov.style.left = (u * 100) + '%';
+    hov.hidden = false;
+  };
+  range.addEventListener('pointermove', tip);
+  range.addEventListener('pointerleave', () => { if (hov) hov.hidden = true; });
+  const more = document.getElementById('histMore'), menu = document.getElementById('histMenu');
+  if (more && menu){
+    const shut = () => { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); };
+    more.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; more.setAttribute('aria-expanded', String(!menu.hidden)); });
+    document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== more && !more.contains(e.target)) shut(); });
+    document.getElementById('histNations').addEventListener('click', shut);
+  }
+  const fol = document.getElementById('histFollow');
+  if (fol) fol.addEventListener('click', () => ethFollowSet(!ethFollow.on));
   range.addEventListener('input', () => { const v = Number(range.value) / 1000; histPlay(false); histGo(histIndexAtX(v)); });
   document.getElementById('histPlay').addEventListener('click', () => histPlay(!hist.playing));
   document.getElementById('histSpeed').addEventListener('click', () => { hist.speedI = (hist.speedI + 1) % HIST_SPEEDS.length; histBarUpdate(); });
@@ -21872,7 +22371,7 @@ function renderRegionCapitals(){
 /* ---- The region card: the popup, the globe card and the Regions tab ---- */
 function regionCardHtml(region){
   const fmt = CoordUtils.fmt;
-  const tone = regionTone(region.id);
+  const tone = regionUiTone(region.id);
   const st = region.stats || {};
   const all = [...regionManager.regions.values()];
   const totalRes = (regionManager.totals && regionManager.totals.residents) || all.reduce((a, r) => a + ((r.stats && r.stats.population) || 0), 0);
@@ -21960,7 +22459,7 @@ function renderEthRegions(){
       `<button type="button" data-metric="${k}" aria-pressed="${regionMetric === k}">${l}</button>`).join('') + `</div>`;
   html += `<div class="rg-total"><b>${fmt(total)}</b><span>${total === 1 ? word[0] : word[1]} in ${regions.length} region${regions.length === 1 ? '' : 's'}</span></div>`;
   html += `<div class="rg-bar${act ? ' has-on' : ''}">` + sorted.filter(r => val(r.stats || {}) > 0).map(r =>
-      `<i data-id="${escapeHtml(r.id)}" class="${r.id === act ? 'is-on' : ''}" style="--tc:${escapeHtml(regionTone(r.id))};flex:${val(r.stats || {})}" title="${escapeHtml(r.name)} · ${fmt(val(r.stats || {}))}"></i>`).join('') +
+      `<i data-id="${escapeHtml(r.id)}" class="${r.id === act ? 'is-on' : ''}" style="--tc:${escapeHtml(regionUiTone(r.id))};flex:${val(r.stats || {})}" title="${escapeHtml(r.name)} · ${fmt(val(r.stats || {}))}"></i>`).join('') +
     (outV > 0 ? `<i class="out" style="flex:${outV}" title="Outside every region · ${fmt(outV)}"></i>` : '') + `</div>`;
   const best = sorted.length ? Math.max(1, val(sorted[0].stats || {})) : 1;
   html += sorted.map((r, i) => {
@@ -21969,7 +22468,7 @@ function renderEthRegions(){
     if (r.capitalTown) sub.push(`<em>★</em> ${escapeHtml(histNice(r.capitalTown))}`);
     if (r.governor) sub.push(escapeHtml(r.governor));
     if (!sub.length) sub.push(`${plural(st.townCount || 0, 'town')}`);
-    return `<button type="button" class="rg-row${r.id === act ? ' is-on' : ''}" data-id="${escapeHtml(r.id)}" style="--tc:${escapeHtml(regionTone(r.id))}">
+    return `<button type="button" class="rg-row${r.id === act ? ' is-on' : ''}" data-id="${escapeHtml(r.id)}" style="--tc:${escapeHtml(regionUiTone(r.id))}">
       <span class="sw">${i + 1}</span>
       <span style="min-width:0"><b>${escapeHtml(r.name || 'Region')}</b><span class="sub">${sub.join(' · ')}</span></span>
       <span class="v">${fmt(v)}<small>${pct(v) || !v ? pct(v) + '%' : '<1%'}</small></span>

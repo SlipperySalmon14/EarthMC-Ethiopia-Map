@@ -1604,6 +1604,8 @@ body:not(.planner) .planner-only{ display:none !important; }
   padding:.3rem .32rem .3rem .7rem; border-radius:999px; background:rgba(16,14,11,.92); border:1px solid var(--line);
   box-shadow:var(--shadow-panel); font-size:.8rem; color:var(--parchment); max-width:calc(100% - 8rem); backdrop-filter:blur(6px); }
 .focus-chip[hidden]{ display:none; }
+body.hist-on .focus-chip{ left:auto; right:5.2rem; transform:none; }
+@media (max-width:700px){ body.hist-on .focus-chip{ right:auto; left:.75rem; top:9rem; max-width:calc(100vw - 6.5rem); } }
 .focus-chip b{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; min-width:0; }
 .fc-sw{ width:.72rem; height:.72rem; border-radius:3px; flex:none; box-shadow:0 0 0 1px rgba(255,255,255,.3); }
 .fc-btn{ appearance:none; flex:none; border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:999px; padding:.3rem .62rem;
@@ -3065,7 +3067,7 @@ body.hist-on.hist-eth .view-ethiopia[data-chip]{ display:none !important; }
 .eg-empty{ margin:.2rem 0; font:500 .78rem var(--font-body); color:#8a938e; }
 .eg-key{ display:flex; gap:1rem; flex-wrap:wrap; padding-top:.45rem; border-top:1px solid rgba(255,255,255,.07); font:600 .68rem var(--font-body); color:#a7b0ab; }
 .eg-key i{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:.35rem; vertical-align:-1px; }
-.eg-key .k1{ background:#ffd65a; box-shadow:0 0 6px rgba(255,196,40,.8); } .eg-key .k2{ background:#ff4650; } .eg-key .k3{ box-shadow:inset 0 0 0 2px #f2c94c; }
+.eg-key .k1{ background:linear-gradient(135deg,#c9a7f0,#b9dcff); box-shadow:inset 0 0 0 1.5px #f4ecff; } .eg-key .k2{ background:#ff4650; } .eg-key .k3{ box-shadow:inset 0 0 0 2px #f2c94c; }
 </style>
 </head>
 <body class="mv2">
@@ -3347,7 +3349,7 @@ body.hist-on.hist-eth .view-ethiopia[data-chip]{ display:none !important; }
         <div class="eg-chart"><span>Our chunks</span><svg id="egChart" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg></div>
         <div class="eg-h">Towns as they came</div>
         <div class="eg-feed" id="egFeed"></div>
-        <div class="eg-key"><span><i class="k1"></i>Just claimed</span><span><i class="k2"></i>Just lost</span><span><i class="k3"></i>Ours</span></div>
+        <div class="eg-key"><span><i class="k1"></i>New land</span><span><i class="k2"></i>Just lost</span><span><i class="k3"></i>Ours</span></div>
       </section>
       <section class="panel view-ethiopia" id="panel-eth-overview" data-chip="overview">
         <div class="panel-head">
@@ -11372,6 +11374,7 @@ function globeShowCard(hit){
   } else if (hit.kind === 'label'){
     body = hit.html ? `<div class="gc-pop">${hit.html}</div>` : `<div class="gc-head"><div><b>${escapeHtml(hit.label)}</b></div></div>`;
   } else if (hit.kind === 'histNation'){
+    if (hit.n && !hit.n.nationless && String(nationFocus.name || '').toLowerCase() !== String(hit.n.name || '').toLowerCase()) setNationFocus(hit.n.name);
     body = histNationHtml(hit.n);
   } else if (hit.kind === 'histTown'){
     body = histTownHtml(hit.s);
@@ -13787,8 +13790,10 @@ function histCloseRings(f, x0b, z0b, x1b, z1b){
   const W = cx1 - cx0, H = cz1 - cz0;
   if (W <= 0 || H <= 0 || W * H > 3e6) return null;
   const key = [cx0, cz0, cx1, cz1].join('|');
+  const inside = (m) => m && (m.key === key || (m.b && cx0 >= m.b[0] && cz0 >= m.b[1] && cx1 <= m.b[2] && cz1 <= m.b[3]));
+  if (inside(f.closePre)) return f.closePre.rings;            // done in a worker with the day
   const memo = histCloseMemo.get(f);
-  if (memo && memo.key === key) return memo.rings;
+  if (inside(memo)) return memo.rings;
   const grid = new Uint16Array(W * H);
   const bx0 = cx0 * C, bz0 = cz0 * C, bx1 = cx1 * C, bz1 = cz1 * C;
   // 1. The smooth land, by chunk centre (even-odd, so holes stay holes).
@@ -13928,7 +13933,7 @@ function histCloseRings(f, x0b, z0b, x1b, z1b){
     let l = rings.get(rg0.o); if (!l) rings.set(rg0.o, l = []);
     l.push(histRingObj(sm.fill, C, bx0, bz0, sm.lines));
   }
-  histCloseMemo.set(f, { key, rings });
+  histCloseMemo.set(f, { key, rings, b: [cx0, cz0, cx1, cz1] });
   return rings;
 }
 
@@ -14936,7 +14941,8 @@ function histFlatClick(e){
     return;
   }
   const n = histCellAt(e.latlng.lng, -e.latlng.lat);
-  if (!n) return;
+  if (!n || n.nationless){ if (nationFocus.name && !nationFocus.alone) setNationFocus(null); return; }
+  if (String(nationFocus.name || '').toLowerCase() !== String(n.name || '').toLowerCase()) setNationFocus(n.name);
   L.popup({ maxWidth: 280, className: 'hist-popup' }).setLatLng(e.latlng).setContent(histNationHtml(n)).openOn(mapController.map);
 }
 
@@ -15284,7 +15290,7 @@ function histZoomTo(name){
    the timelapse for a few seconds each, flat map and globe alike.
    ========================================================================= */
 const ethGrow = { prev: null, fresh: [], lost: [], rings: [], tags: new Map(), feed: [], raf: 0, canvas: null, seen: new Set() };
-const EG_POP = 420, EG_GLOW = 5200, EG_LOST = 3200, EG_RING = 1900, EG_TAG = 5200;
+const EG_POP = 260, EG_GLOW = 1700, EG_LOST = 1300, EG_RING = 1500, EG_TAG = 3000;
 function ethGrowKey(cx, cz){ return (cx + 32768) * 65536 + (cz + 32768); }
 function ethGrowTowns(f){
   // Our towns that day: name -> { set of chunk keys, centre }.
@@ -15324,10 +15330,13 @@ function ethGrowStep(f, i){
   const names = new Set((f.shapes || []).map(s => s.name));
   const p = ethGrow.prev;
   const next = p && p.i === i - 1;
+  if (p && p.date !== f.date && mapController && mapController.map) mapController.map.closePopup();
   ethGrow.prev = { i, towns, names, date: f.date };
+  if (!ethGrow.ourNames) ethGrow.ourNames = new Set();
+  ethOursNations(f).forEach(N => ethGrow.ourNames.add(String(N.name || '').toLowerCase()));
   if (!next){ ethGrowPanel(); return; }        // a jump: nothing to animate
   const now = performance.now();
-  let budget = 6000;
+  const add = new Map(), gone = [];
   towns.forEach((t, name) => {
     const old = p.towns.get(name);
     if (!old){
@@ -15336,27 +15345,81 @@ function ethGrowStep(f, i){
       ethGrow.tags.set(name, { at: now, x: t.cx * 16 + 8, z: t.cz * 16 + 8 });
       ethGrowLog({ kind, name, date: f.date, mayor: t.s.mayor || '', i });
     }
-    // New ground spreads out from the town's middle.
-    for (const k of t.set){
-      if (old && old.set.has(k)) continue;
-      if (budget-- <= 0) break;
-      const cx = Math.floor(k / 65536) - 32768, cz = (k % 65536) - 32768;
-      const delay = old ? Math.min(600, Math.hypot(cx - t.cx, cz - t.cz) * 20) : Math.min(600, Math.hypot(cx - t.cx, cz - t.cz) * 30);
-      ethGrow.fresh.push({ x: cx * 16, z: cz * 16, at: now + delay });
-    }
-    if (old) for (const k of old.set){
-      if (t.set.has(k)) continue;
-      const cx = Math.floor(k / 65536) - 32768, cz = (k % 65536) - 32768;
-      ethGrow.lost.push({ x: cx * 16, z: cz * 16, at: now });
-    }
+    // New and lost ground, gathered per nation into one patch for the day.
+    for (const k of t.set) if (!(old && old.set.has(k))){ let a = add.get(t.s.id); if (!a) add.set(t.s.id, a = []); a.push(k); }
+    if (old) for (const k of old.set) if (!t.set.has(k)) gone.push(k);
   });
   p.towns.forEach((t, name) => {
     if (towns.has(name)) return;
     ethGrowLog({ kind: names.has(name) ? 'left' : 'fell', name, date: f.date, mayor: t.s.mayor || '', i });
   });
-  if (ethGrow.fresh.length > 9000) ethGrow.fresh.splice(0, ethGrow.fresh.length - 9000);
+  add.forEach((keys, id) => ethGrow.fresh.push(ethGrowPatch(keys, ethGrowTint(f, id), now)));
+  if (gone.length) ethGrow.lost.push(ethGrowPatch(gone, null, now));
+  if (ethGrow.fresh.length > 40) ethGrow.fresh.splice(0, ethGrow.fresh.length - 40);
+  if (ethGrow.lost.length > 40) ethGrow.lost.splice(0, ethGrow.lost.length - 40);
+  ethFocusFollow(f);
   ethGrowPanel();
   ethGrowKick();
+}
+/* A set of chunks as one patch: rows of runs to fill, and the edges round
+   the whole thing (chunk corners) for its outline. */
+function ethGrowPatch(keys, tint, at){
+  const rows = new Map(), has = new Set(keys);
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const k of keys){
+    const cx = Math.floor(k / 65536) - 32768, cz = (k % 65536) - 32768;
+    let r = rows.get(cz); if (!r) rows.set(cz, r = []); r.push(cx);
+    if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cz < z0) z0 = cz; if (cz > z1) z1 = cz;
+  }
+  const runs = [];
+  rows.forEach((xs, cz) => {
+    xs.sort((a, b) => a - b);
+    let a = xs[0], b = a;
+    for (let i = 1; i <= xs.length; i++){
+      if (i < xs.length && xs[i] === b + 1){ b = xs[i]; continue; }
+      runs.push(a, cz, b - a + 1);
+      if (i < xs.length){ a = b = xs[i]; }
+    }
+  });
+  const edges = [];
+  const K = ethGrowKey;
+  for (const k of keys){
+    const cx = Math.floor(k / 65536) - 32768, cz = (k % 65536) - 32768;
+    if (!has.has(K(cx, cz - 1))) edges.push(cx, cz, cx + 1, cz);
+    if (!has.has(K(cx, cz + 1))) edges.push(cx, cz + 1, cx + 1, cz + 1);
+    if (!has.has(K(cx - 1, cz))) edges.push(cx, cz, cx, cz + 1);
+    if (!has.has(K(cx + 1, cz))) edges.push(cx + 1, cz, cx + 1, cz + 1);
+  }
+  return { runs: new Int32Array(runs), edges: new Int32Array(edges), n: keys.length,
+    box: [x0 * 16, z0 * 16, (x1 + 1) * 16, (z1 + 1) * 16], tint, at };
+}
+/* A lighter offshoot of the nation's own colour (purple -> light purple). */
+function ethGrowTint(f, id){
+  const N = f && f.nations ? f.nations.find(n => n && n.id === id) : null;
+  const m = N && N.style && /(\d+)\D+(\d+)\D+(\d+)/.exec(N.style.fill || '');
+  const rgb = m ? [+m[1], +m[2], +m[3]] : [242, 201, 76];
+  const r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60; if (h < 0) h += 360;
+  const hsl = (S, L) => {
+    const C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((h / 60) % 2 - 1)), q = L - C / 2;
+    const [a, c, e] = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
+    return [a, c, e].map(v => Math.round((v + q) * 255)).join(',');
+  };
+  const S = d < 0.08 ? 0.12 : Math.max(sat, 0.55);
+  return { fill: hsl(S, Math.min(0.8, Math.max(0.68, l + 0.3))), edge: hsl(Math.min(1, S + 0.1), 0.9) };
+}
+/* While one of our names is highlighted, the highlight follows us when we
+   change name (Ethiopian Empire -> Ethiopia -> Orientale ...). */
+function ethFocusFollow(f){
+  if (!nationFocus.name || nationFocus.alliance || !f || !f.nations) return;
+  const want = nationFocus.name.toLowerCase();
+  if (f.nations.some(n => n && n.towns && String(n.name || '').toLowerCase() === want)) return;
+  if (!ethGrow.ourNames || !ethGrow.ourNames.has(want)) return;
+  const ours = ethOursNations(f).sort((a, b) => (b.towns || 0) - (a.towns || 0))[0];
+  if (ours) setNationFocus(ours.name, { keepAlone: true });
 }
 function ethGrowLog(e){
   const key = e.kind + '|' + e.name + '|' + e.i;
@@ -15406,34 +15469,19 @@ function ethGrowPaint(ctx, at, w, h){
   const now = performance.now();
   const sq = (x, z) => { const a = at(x, z); if (!a) return null; const b = at(x + 16, z + 16); if (!b) return null; return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(1.6, Math.abs(b[0] - a[0])), Math.max(1.6, Math.abs(b[1] - a[1]))]; };
   const out = (r) => !r || r[0] > w + 20 || r[1] > h + 20 || r[0] + r[2] < -20 || r[1] + r[3] < -20;
-  // Chunks let go: red, outlined, fading.
+  // Land let go, then new land: one patch each, a tint with a bright edge.
   ethGrow.lost = ethGrow.lost.filter(e => now - e.at < EG_LOST);
-  for (const e of ethGrow.lost){
-    const r = sq(e.x, e.z); if (out(r)) continue;
-    const a = 1 - (now - e.at) / EG_LOST;
-    ctx.fillStyle = `rgba(255,70,80,${(a * .75).toFixed(3)})`; ctx.fillRect(r[0], r[1], r[2], r[3]);
-    if (r[2] > 4){ ctx.strokeStyle = `rgba(255,190,190,${a.toFixed(3)})`; ctx.lineWidth = 1; ctx.strokeRect(r[0] + .5, r[1] + .5, r[2] - 1, r[3] - 1); }
+  for (const P of ethGrow.lost){
+    const u = (now - P.at) / EG_LOST;
+    ethGrowPatchPaint(ctx, at, w, h, P, '255,82,92', '255,196,196', u < .12 ? u / .12 : 1 - Math.pow((u - .12) / .88, 1.4), 0);
   }
-  // New ground: pops in, then a gold glow that fades.
   ethGrow.fresh = ethGrow.fresh.filter(e => now - e.at < EG_GLOW);
-  ctx.save();
-  for (const e of ethGrow.fresh){
-    const age = now - e.at; if (age < 0) continue;
-    const r = sq(e.x, e.z); if (out(r)) continue;
-    if (age < EG_POP){
-      const u = age / EG_POP, c1 = 1.9, k = 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
-      const gw = r[2] * k, gh = r[3] * k;
-      ctx.fillStyle = '#fff3c4';
-      ctx.fillRect(r[0] + (r[2] - gw) / 2, r[1] + (r[3] - gh) / 2, gw, gh);
-      continue;
-    }
-    const a = 1 - Math.pow((age - EG_POP) / (EG_GLOW - EG_POP), 1.6);
-    const g = Math.max(2, r[2] * .45);
-    ctx.fillStyle = `rgba(255,196,40,${(a * .35).toFixed(3)})`; ctx.fillRect(r[0] - g, r[1] - g, r[2] + g * 2, r[3] + g * 2);
-    ctx.fillStyle = `rgba(255,214,90,${(a * .92).toFixed(3)})`; ctx.fillRect(r[0], r[1], r[2], r[3]);
-    if (r[2] > 4){ ctx.strokeStyle = `rgba(255,250,225,${a.toFixed(3)})`; ctx.lineWidth = 1.2; ctx.strokeRect(r[0] + .6, r[1] + .6, r[2] - 1.2, r[3] - 1.2); }
+  for (const P of ethGrow.fresh){
+    const age = now - P.at; if (age < 0) continue;
+    const u = age / EG_GLOW, pop = age < EG_POP ? 1 - age / EG_POP : 0;
+    const env = age < 120 ? age / 120 : age < 520 ? 1 : 1 - Math.pow((age - 520) / (EG_GLOW - 520), 1.3);
+    ethGrowPatchPaint(ctx, at, w, h, P, P.tint ? P.tint.fill : '242,201,76', P.tint ? P.tint.edge : '255,240,190', env, pop);
   }
-  ctx.restore();
   // New towns: two rings that open out, then a gold name tag for a while.
   ethGrow.rings = ethGrow.rings.filter(e => now - e.at < EG_RING);
   for (const e of ethGrow.rings){
@@ -15459,6 +15507,47 @@ function ethGrowPaint(ctx, at, w, h){
     ctx.fillStyle = '#1a1408'; ctx.fillText(t, p[0], y);
     ctx.globalAlpha = 1;
   });
+}
+function ethGrowPatchPaint(ctx, at, w, h, P, fill, edge, env, pop){
+  if (env <= 0.01) return;
+  const B = P.box, a = at(B[0], B[1]), b = at(B[2], B[3]);
+  if (a && b && (Math.max(a[0], b[0]) < -30 || Math.min(a[0], b[0]) > w + 30 || Math.max(a[1], b[1]) < -30 || Math.min(a[1], b[1]) > h + 30)) return;
+  const R = P.runs, E = P.edges;
+  // the patch, filled as one shape (no seams between chunks)
+  const fillPath = new Path2D();
+  let px = 0;
+  for (let i = 0; i < R.length; i += 3){
+    const p = at(R[i] * 16, R[i + 1] * 16), q = at((R[i] + R[i + 2]) * 16, (R[i + 1] + 1) * 16);
+    if (!p || !q) continue;
+    const x = Math.min(p[0], q[0]), y = Math.min(p[1], q[1]), ww = Math.abs(q[0] - p[0]), hh = Math.abs(q[1] - p[1]);
+    fillPath.rect(x, y, Math.max(ww, 1), Math.max(hh, 1));
+    if (!px) px = hh;
+  }
+  ctx.fillStyle = `rgba(${fill},${(env * (0.5 + 0.3 * pop)).toFixed(3)})`;
+  ctx.fill(fillPath);
+  // a faint chunk grid inside, only when chunks are big enough to see
+  if (px >= 7){
+    const grid = new Path2D();
+    for (let i = 0; i < R.length; i += 3){
+      for (let c = 1; c < R[i + 2]; c++){
+        const p = at((R[i] + c) * 16, R[i + 1] * 16), q = at((R[i] + c) * 16, (R[i + 1] + 1) * 16);
+        if (p && q){ grid.moveTo(p[0], p[1]); grid.lineTo(q[0], q[1]); }
+      }
+      const p = at(R[i] * 16, R[i + 1] * 16), q = at((R[i] + R[i + 2]) * 16, R[i + 1] * 16);
+      if (p && q){ grid.moveTo(p[0], p[1]); grid.lineTo(q[0], q[1]); }
+    }
+    ctx.strokeStyle = `rgba(${edge},${(env * 0.28).toFixed(3)})`; ctx.lineWidth = 1; ctx.stroke(grid);
+  }
+  // the edge round the whole patch: a soft halo, then a crisp line
+  const line = new Path2D();
+  for (let i = 0; i < E.length; i += 4){
+    const p = at(E[i] * 16, E[i + 1] * 16), q = at(E[i + 2] * 16, E[i + 3] * 16);
+    if (p && q){ line.moveTo(p[0], p[1]); line.lineTo(q[0], q[1]); }
+  }
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = `rgba(${fill},${(env * 0.45).toFixed(3)})`; ctx.lineWidth = 5 + 4 * pop; ctx.stroke(line);
+  ctx.strokeStyle = `rgba(${edge},${(env * 0.95).toFixed(3)})`; ctx.lineWidth = 1.8; ctx.stroke(line);
+  ctx.lineCap = 'butt';
 }
 function ethGrowRound(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
@@ -15727,16 +15816,17 @@ function histWorkerSource(){
   const consts = { HIST_CELL, HIST_X0, HIST_Z0, HIST_W, HIST_H, HIST_NATIONLESS, HIST_WILD, HIST_GREY,
     HIST_DX, HIST_DY, HIST_RX, HIST_RY, HIST_LX, HIST_LY, HIST_SX, HIST_SY };
   const fns = [histCompute, histScratch, histTrace, histDP, histChaikin, histChaikinClosed, histArea, histReverse,
-    histSmooth, histCoastSnap, histCoastRun, histToBlocks, histRingObj, histStyle, histLift, histBright, histHex, cleanHex, stableColorFor, histUnpack, histDateText, histAuroraMap, histCropBox];
+    histSmooth, histCoastSnap, histCoastRun, histToBlocks, histRingObj, histStyle, histLift, histBright, histHex, cleanHex, stableColorFor, histUnpack, histDateText, histAuroraMap, histCropBox, histIsWater, histCloseRings];
   return `'use strict';
 const CONFIG = { NATION_PALETTE: ${JSON.stringify(CONFIG.NATION_PALETTE)} };
-const hist = { scratch: null, coast: null };
+const hist = { scratch: null, coast: null, land64: null, landFine: null };
+const histCloseMemo = new WeakMap();
 ${Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`).join('\n')}
 ${fns.map(f => f.toString()).join('\n\n')}
 let LAND = null, FINE = null;
 onmessage = async (e) => {
   const m = e.data;
-  if (m.land){ LAND = m.land; FINE = m.fine || null; return; }
+  if (m.land){ LAND = m.land; FINE = m.fine || null; hist.land64 = LAND; hist.landFine = FINE; return; }
   try {
     let snap = m.snap;
     if (!snap && m.buf) snap = await histUnpack(m.buf);
@@ -15749,6 +15839,7 @@ onmessage = async (e) => {
     snap.date = snap.date || m.date;
     const f = histCompute(snap, LAND, m.reach, m.moon, FINE, m.crop ? histCropBox(snap, m.region || null, m.reach) : null);
     if (snap.keepColours) f.keepColours = true;
+    if (m.close && f.shapes){ try { if (histCloseRings(f, m.close[0], m.close[1], m.close[2], m.close[3])) f.closePre = histCloseMemo.get(f); } catch (_e) { /* the page does it */ } }
     postMessage({ id: m.id, f }, [f.owner.buffer, f.free.buffer]);
   } catch (err){ postMessage({ id: m.id, error: String(err && err.message || err) }); }
 };`;
@@ -15804,6 +15895,27 @@ function histPoolDone(w, data){
   if (data.error) job.reject(new Error(data.error)); else job.resolve(histSeparated(data.f));
 }
 
+/* The flat view (or, following us, the view the camera is heading for), padded, when it is close
+   enough in for chunk-true borders: a worker works those out with the day. */
+function histCloseBoxNow(){
+  const map = mapController && mapController.map;
+  if (!map || mapProjection === 'globe') return null;
+  const size = map.getSize(), grow = (c, w, h, p) => [c[0] - w * (0.5 + p), c[1] - h * (0.5 + p), c[0] + w * (0.5 + p), c[1] + h * (0.5 + p)];
+  // Following us: where the camera is heading (it fits our land), not where it is.
+  if (hist.mode === 'ethiopia' && ethFollow.on && hist.frame){
+    const box = ethFollowBox(hist.frame);
+    if (box){
+      const B = L.latLngBounds(CoordUtils.mcToLatLng(box[0], box[1]), CoordUtils.mcToLatLng(box[2], box[3]));
+      const k = Math.pow(2, Math.min(map.getBoundsZoom(B), -1));
+      if (k < HIST_CLOSE_FROM_K) return null;
+      return grow([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], size.x / k, size.y / k, 0.3);
+    }
+  }
+  const k = Math.pow(2, map.getZoom());
+  if (k < HIST_CLOSE_FROM_K) return null;
+  const c = map.getCenter();
+  return grow([c.lng, -c.lat], size.x / k, size.y / k, 0.4);
+}
 /* A day's territory, from the cache, a worker, or (failing those) here. */
 function histFrameFor(i, reachI){
   const d = hist.index[i];
@@ -15820,7 +15932,7 @@ function histFrameFor(i, reachI){
     const newest = hist.index[hist.index.length - 1];
     const buf = await histDayBuf(histDayUrl(d.date), !newest || d.date < newest.date).catch(() => null);
     if (await histPoolInit()){
-      try { return await histPoolRun({ url: histDayUrl(d.date), buf, date: d.date, reach, moon, aurora: old ? histAuroraParams() : null, crop: true, region }); }
+      try { return await histPoolRun({ url: histDayUrl(d.date), buf, date: d.date, reach, moon, aurora: old ? histAuroraParams() : null, crop: true, region, close: histCloseBoxNow() }); }
       catch (err){ if (!histPool.failed) throw err; }       // a worker died: do it here instead
     }
     const [snap, land] = await Promise.all([histDay(d.date), histLand()]);
@@ -28751,7 +28863,8 @@ function renderFocusChip(){
   if (!el) return;
   const name = nationFocus.name;
   if (!name){ el.hidden = true; el.replaceChildren(); return; }
-  const col = (nationFocus.alliance ? allianceColour(nationFocus.alliance) : nationColors(name) || {}).fill || '#fff';
+  const hn = hist.on && hist.frame && !nationFocus.alliance && (hist.frame.nations || []).find(n => n && String(n.name || '').toLowerCase() === name.toLowerCase());
+  const col = hn && hn.style ? hn.style.solid : (nationFocus.alliance ? allianceColour(nationFocus.alliance) : nationColors(name) || {}).fill || '#fff';
   el.innerHTML = `<span class="fc-sw" style="background:${escapeHtml(col)}"></span>
     <b>${escapeHtml(histNice(name))}</b>
     <button type="button" class="fc-btn${nationFocus.alone ? ' on' : ''}" data-fc="alone" aria-pressed="${nationFocus.alone}"

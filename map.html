@@ -3021,6 +3021,51 @@ body.hist-recording #histBar.tl > :not(.hist-rec){ opacity:.45; pointer-events:n
   #histBar.tl .tl-time{ grid-row:2; }
   #histBar.tl .tl-menu{ bottom:calc(100% + 8px); }
 }
+
+.hist-town b{ font:800 1.05rem var(--font-body) !important; letter-spacing:-.01em; }
+.hist-town .ht-cap{ margin-left:.45rem; padding:.08rem .4rem; border-radius:4px; background:#f2c94c; color:#1a1408; font:800 .58rem var(--font-body); font-style:normal; letter-spacing:.06em; text-transform:uppercase; }
+.hist-town .ht-nat{ display:flex; align-items:center; gap:.4rem; margin:.2rem 0 .1rem; font:600 .8rem var(--font-body); color:#cfd5d2; }
+.hist-town .ht-nat i{ width:.7rem; height:.7rem; border-radius:3px; box-shadow:0 0 0 1px rgba(255,255,255,.25); }
+.hist-town .ht-ours{ padding:.05rem .35rem; border-radius:999px; background:rgba(242,201,76,.16); color:#f2c94c; font:800 .6rem var(--font-body); text-transform:uppercase; letter-spacing:.05em; }
+.hist-town .ht-mayor{ display:flex; align-items:center; gap:.55rem; margin:.5rem 0 .1rem; padding:.4rem .5rem; border-radius:8px; background:rgba(255,255,255,.05); }
+.hist-town .ht-mayor img{ width:26px; height:26px; border-radius:4px; image-rendering:pixelated; }
+.hist-town .ht-mayor span{ display:block; font:600 .6rem var(--font-body); color:#8a938e; text-transform:uppercase; letter-spacing:.06em; }
+.hist-town .ht-mayor strong{ display:block; font:700 .84rem var(--font-body); color:#fff; }
+
+/* ---- how we grew ---------------------------------------------------------- */
+.eth-grow{ position:absolute; left:0; top:0; z-index:452; pointer-events:none; }
+#ethGrowPanel{ display:none !important; }
+body.hist-on.hist-eth #ethGrowPanel{ display:flex !important; }
+body.hist-on.hist-eth .view-ethiopia[data-chip]{ display:none !important; }
+.eg-panel{ flex-direction:column; gap:.65rem; }
+.eg-head b{ display:block; font:800 1.02rem var(--font-body); color:#fff; letter-spacing:-.01em; }
+.eg-head span{ font:500 .76rem var(--font-body); color:#a7b0ab; }
+.eg-tiles{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
+.eg-tiles div{ padding:.55rem .6rem; border-radius:10px; background:rgba(255,255,255,.05); }
+.eg-tiles b{ display:block; font:800 1.2rem var(--font-body); color:#fff; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+.eg-tiles span{ font:600 .64rem var(--font-body); color:#a7b0ab; }
+.eg-tiles em{ font-style:normal; font-size:.95rem; } .eg-tiles em.up{ color:#2bbd68; } .eg-tiles em.down{ color:#ff8a8d; }
+.eg-chart{ position:relative; height:84px; border-radius:10px; background:rgba(255,255,255,.035); }
+.eg-chart span{ position:absolute; left:.6rem; top:.45rem; font:600 .64rem var(--font-body); color:#a7b0ab; }
+.eg-chart svg{ position:absolute; left:0; right:0; bottom:0; width:100%; height:62px; overflow:visible; }
+.eg-h{ font:800 .84rem var(--font-body); color:#fff; margin-top:.1rem; }
+.eg-feed{ display:flex; flex-direction:column; max-height:min(46vh, 420px); overflow:auto; margin:0 -.4rem; padding:0 .4rem; scrollbar-width:thin; }
+.eg-ev{ display:flex; align-items:center; gap:.6rem; width:100%; padding:.45rem; border:0; border-radius:9px; background:none; color:#eef1ef; text-align:left; cursor:pointer; font-family:var(--font-body); }
+.eg-ev:hover{ background:rgba(255,255,255,.06); }
+.eg-ev.new{ animation:egIn .5s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes egIn{ from{ opacity:0; transform:translateY(-8px); background:rgba(242,201,76,.18); } to{ opacity:1; transform:none; } }
+.eg-ev img, .eg-ev > i{ width:28px; height:28px; border-radius:5px; image-rendering:pixelated; background:#1c211f; flex:none; }
+.eg-ev div{ min-width:0; flex:1; }
+.eg-ev b{ display:block; font:700 .84rem var(--font-body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.eg-ev div span{ display:block; font:500 .7rem var(--font-body); color:#a7b0ab; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.eg-tag{ flex:none; padding:.14rem .48rem; border-radius:999px; font:800 .62rem var(--font-body); }
+.eg-tag.founded{ background:rgba(242,201,76,.18); color:#f2c94c; }
+.eg-tag.joined{ background:rgba(43,189,104,.18); color:#2bbd68; }
+.eg-tag.left, .eg-tag.fell{ background:rgba(255,107,111,.16); color:#ff8a8d; }
+.eg-empty{ margin:.2rem 0; font:500 .78rem var(--font-body); color:#8a938e; }
+.eg-key{ display:flex; gap:1rem; flex-wrap:wrap; padding-top:.45rem; border-top:1px solid rgba(255,255,255,.07); font:600 .68rem var(--font-body); color:#a7b0ab; }
+.eg-key i{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:.35rem; vertical-align:-1px; }
+.eg-key .k1{ background:#ffd65a; box-shadow:0 0 6px rgba(255,196,40,.8); } .eg-key .k2{ background:#ff4650; } .eg-key .k3{ box-shadow:inset 0 0 0 2px #f2c94c; }
 </style>
 </head>
 <body class="mv2">
@@ -3292,6 +3337,18 @@ body.hist-recording #histBar.tl > :not(.hist-rec){ opacity:.45; pointer-events:n
         <p class="hint">Display only — nothing here changes the data or affects other visitors.</p>
       </section>
 
+      <section class="panel view-ethiopia eg-panel" id="ethGrowPanel" aria-label="How we grew">
+        <div class="eg-head"><b>As it happened</b><span>Our towns and land that day</span></div>
+        <div class="eg-tiles">
+          <div><b id="egTowns">—</b><span>Towns</span></div>
+          <div><b id="egChunks">—</b><span>Chunks</span></div>
+          <div><b id="egWeek">—</b><span>This week</span></div>
+        </div>
+        <div class="eg-chart"><span>Our chunks</span><svg id="egChart" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <div class="eg-h">Towns as they came</div>
+        <div class="eg-feed" id="egFeed"></div>
+        <div class="eg-key"><span><i class="k1"></i>Just claimed</span><span><i class="k2"></i>Just lost</span><span><i class="k3"></i>Ours</span></div>
+      </section>
       <section class="panel view-ethiopia" id="panel-eth-overview" data-chip="overview">
         <div class="panel-head">
           <span class="eyebrow">Overview</span>
@@ -7347,7 +7404,7 @@ function globeToBlock(lon, lat){
   return [c.xW + (lon + 180) / 360 * (c.xE - c.xW), c.eqZ - lat * GLOBE_D2R * k * c.ys];
 }
 /* The coarsest and finest picture folders of the world on the ball. */
-function globeMaxFolder(){ return globeOnMoon() ? (moonGeo.max || MOON_MAX_NATIVE_ZOOM) : 5; }
+function globeMaxFolder(){ return globeOnMoon() ? (moonGeo.max || MOON_MAX_NATIVE_ZOOM) : globeAuroraTiles() ? AURORA_TILES_TOP : 5; }
 function globeLonLat(x, z){
   const c = globeCalib();
   const lon = (x - c.xW) / (c.xE - c.xW) * 360 - 180;
@@ -10848,6 +10905,7 @@ function globeDrawOverlay(M, rPx, V){
   if (activeView === 'planning') toolsGlobeDraw(ctx, V, hits);
   if (hist.on) globeDrawHistory(ctx, V, 'labels');
   else if (liveBordersShown()) globeDrawHistory(ctx, V, 'labels', liveBorders.frame, LIVE_BORDER_DRAW);
+  if (hist.on && hist.mode === 'ethiopia' && ethGrowBusy()) ethGrowPaint(ctx, (x, z) => globeProject(V.M, globeVecOfBlock(x, z)), globe.w, globe.h);
   globeDrawAdmin1Labels(ctx, V);
 
   /* Town markers: a dot each in its nation's colour, sized by population;
@@ -10969,6 +11027,8 @@ function globeAreaAt(x, y){
   if (globe.jump) return null;
   if (hist.on && hist.frame){
     const g = globePick(x, y);
+    const t = g ? histTownAt(g.x, g.z) : null;
+    if (t) return { kind: 'histTown', label: histNice(t.name), s: t, ground: g };
     const n = g ? histCellAt(g.x, g.z) : null;
     return n ? { kind: 'histNation', label: histTipText(n), n, ground: g } : null;
   }
@@ -11014,8 +11074,11 @@ function globeAreaAt(x, y){
 const globeTiles = { cache: new Map(), inFlight: 0, frame: 0, idx: new Map() };
 const GLOBE_TILE_BUDGET = IS_SMALL_SCREEN ? 18 : 36;
 function globeTileSpan(f){ return 512 * Math.pow(2, globeMaxFolder() - f); }
+function globeAuroraTiles(){ return !!(AURORA_TILES_URL && histAuroraBack.globeOn); }
+function globeTileKey(f, tx, tz){ return (globeAuroraTiles() ? 'a' : '') + f + '/' + tx + '_' + tz; }
 function globeTileSrc(f, tx, tz){
   if (globeOnMoon()) return `${MOON_TILE_BASE}/${f}/${tx}_${tz}.png`;
+  if (globeAuroraTiles()) return `${AURORA_TILES_URL.replace(/\/+$/, '')}/${f}/${tx}_${tz}.${AURORA_TILES_EXT}`;
   return globe.viaWorker
     ? `${CONFIG.CORS_PROXY.replace(/\/+$/, '')}/tiles/minecraft_overworld/${f}/${tx}_${tz}.png`
     : `${TERRAIN_BASE_URL}/${f}/${tx}_${tz}.png`;
@@ -11148,7 +11211,7 @@ function globeTileMesh(gl, e){
 }
 
 function globeTileLoad(nd){
-  const key = nd.f + '/' + nd.tx + '_' + nd.tz;
+  const key = globeTileKey(nd.f, nd.tx, nd.tz);
   const e = { f: nd.f, tx: nd.tx, tz: nd.tz, ready: false, failed: false, used: globeTiles.frame };
   globeTiles.cache.set(key, e);
   globeTiles.inFlight++;
@@ -11188,7 +11251,7 @@ function globeTileFree(e){
 
 function globeDrawTiles(gl, V){
   if (globe.texState !== 'ready') return;
-  if (histAuroraBack.globeOn) return;
+  if (histAuroraBack.globeOn && !AURORA_TILES_URL) return;
   const frame = ++globeTiles.frame;
   const leaves = globeSelectTiles(V);
   const cache = globeTiles.cache;
@@ -11196,7 +11259,7 @@ function globeDrawTiles(gl, V){
   // Ask for what is missing, nearest the middle first.
   for (const nd of leaves){
     if (globeTiles.inFlight >= GLOBE_TILE_PARALLEL) break;
-    if (!cache.has(nd.f + '/' + nd.tx + '_' + nd.tz)) globeTileLoad(nd);
+    if (!cache.has(globeTileKey(nd.f, nd.tx, nd.tz))) globeTileLoad(nd);
   }
 
   // Each wanted picture, or the nearest coarser one already here.
@@ -11204,7 +11267,7 @@ function globeDrawTiles(gl, V){
   leaves.forEach(nd => {
     let f = nd.f, tx = nd.tx, tz = nd.tz;
     while (f >= 1){
-      const key = f + '/' + tx + '_' + tz;
+      const key = globeTileKey(f, tx, tz);
       const e = cache.get(key);
       if (e){ e.used = frame; if (e.ready){ draw.set(key, e); break; } }
       f--; tx = Math.floor(tx / 2); tz = Math.floor(tz / 2);
@@ -11310,6 +11373,8 @@ function globeShowCard(hit){
     body = hit.html ? `<div class="gc-pop">${hit.html}</div>` : `<div class="gc-head"><div><b>${escapeHtml(hit.label)}</b></div></div>`;
   } else if (hit.kind === 'histNation'){
     body = histNationHtml(hit.n);
+  } else if (hit.kind === 'histTown'){
+    body = histTownHtml(hit.s);
   } else if (hit.kind === 'terr'){
     selectTerritory(hit.n);
     body = hit.a ? `<div class="gc-pop">${allianceCardHtml(hit.a)}</div>` : `<div class="gc-pop">${ncPopupHtml(hit.n.name)}</div>`;
@@ -11993,7 +12058,9 @@ function histLift(rgb){
   let h = 0, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
   if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   h *= 60; if (h < 0) h += 360;
-  const L = Math.max(l, 0.3 + l * 0.25), S = s > 0.12 ? Math.max(s, 0.42) : s;
+  const inky = d < 0.16 && l < 0.2;  /* meant as black: keep it black-ish */
+  const L = inky ? Math.max(l, 0.15) : Math.max(l, 0.3 + l * 0.25);
+  const S = inky ? Math.min(s, 0.28) : s > 0.12 ? Math.max(s, 0.42) : s;
   const C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = L - C / 2;
   const [a, c, e] = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
   return [a, c, e].map(v => Math.round((v + m) * 255));
@@ -12179,12 +12246,14 @@ function histAuroraMap(snap, A){
   const Z = (b) => Math.round((c.eqZ - Y((b - A.bz) / A.az) * k * c.ys) / 16);
   snap.towns = snap.towns.map((t) => {
     const r = t[5], out = [];
+    let orig = 0;
+    if (Array.isArray(r)) for (let i = 0; i + 2 < r.length; i += 3) orig += r[i + 2];
     if (Array.isArray(r)) for (let i = 0; i + 2 < r.length; i += 3){
       const z0 = Z(r[i] * 16), z1 = Math.max(z0 + 1, Z((r[i] + 1) * 16));
       const x0 = X(r[i + 1] * 16), x1 = Math.max(x0 + 1, X((r[i + 1] + r[i + 2]) * 16));
       for (let z = z0; z < z1; z++) out.push(z, x0, x1 - x0);
     }
-    const n = t.slice(); n[5] = out; return n;
+    const n = t.slice(); n[5] = out; n[7] = orig; return n;
   });
   snap.mapped = true;
   return snap;
@@ -12753,14 +12822,15 @@ function histCompute(snap, land, reach, moon, fineLand, box){
         }
       }
     }
-    towns++; chunks += n; residents += res || 0; active += act;
+    const nReal = typeof t[7] === 'number' ? t[7] : n;
+    towns++; chunks += nReal; residents += res || 0; active += act;
     /* On its own, a town's land is its claims plus a margin that grows with
        the town (about 3 chunks for a small one, up to 10 for a big one, scaled
        by the Land around towns setting); a town nobody plays in gets less. */
     const lm = Math.min(10, (1.5 + 0.4 * Math.sqrt(n)) * Math.max(0.7, Math.min(1.4, reach / 1280)) * (p.af < 0.35 ? 0.6 : 1));
-    if (n) shapes.push({ id, name, rk: !nat && /^NPC\d+$/.test(t[4] || '') && (res || 0) <= 1 ? 1 : 0, runs, cap: !!cap, res: res || 0, cx: sx / n * 16, cz: sz / n * 16, x0: bx0 * 16, z0: bz0 * 16, x1: bx1 * 16, z1: bz1 * 16, lm: Math.max(1.2, lm) });
+    if (n) shapes.push({ id, name, rk: !nat && /^NPC\d+$/.test(t[4] || '') && (res || 0) <= 1 ? 1 : 0, runs, cap: !!cap, res: res || 0, act, ch: nReal, mayor: String(t[4] || ''), cx: sx / n * 16, cz: sz / n * 16, x0: bx0 * 16, z0: bz0 * 16, x1: bx1 * 16, z1: bz1 * 16, lm: Math.max(1.2, lm) });
     if (nat){
-      nat.towns++; nat.residents += res || 0; nat.active += act; nat.chunks += n;
+      nat.towns++; nat.residents += res || 0; nat.active += act; nat.chunks += nReal;
       if (cap && n){ nat.capital = { name, x: sx / n * 16, z: sz / n * 16 }; capitals.push(nat); }
     } else nationless++;
   }
@@ -14802,7 +14872,8 @@ function histTipText(n){
 }
 function histFlatHover(e){
   if (!hist.on || mapProjection === 'globe') return;
-  histTip(histTipText(histCellAt(e.latlng.lng, -e.latlng.lat)), e.containerPoint.x, e.containerPoint.y);
+  const t = histTownAt(e.latlng.lng, -e.latlng.lat);
+  histTip(t ? histNice(t.name) + (t.mayor ? ' · ' + t.mayor : '') : histTipText(histCellAt(e.latlng.lng, -e.latlng.lat)), e.containerPoint.x, e.containerPoint.y);
 }
 /* Residents on a day: the active ones where the day has them, everyone in a
    town (inactive included) on days recorded before that. */
@@ -14823,8 +14894,47 @@ function histNationHtml(n){
     <p>${n.capital ? 'Capital ' + escapeHtml(histNice(n.capital.name)) + ' · ' : ''}#${n.rank} by land that day</p>
   </div>`;
 }
+function histTownAt(x, z){
+  const f = hist.frame;
+  if (!f || !f.shapes || !histShowsTerritory(f) && !showClaims) return null;
+  const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
+  let best = null;
+  for (const s of f.shapes){
+    if (x < s.x0 || x >= s.x1 || z < s.z0 || z >= s.z1 || !s.runs) continue;
+    const r = s.runs;
+    for (let i = 0; i + 2 < r.length; i += 3){
+      if (r[i] === cz && cx >= r[i + 1] && cx < r[i + 1] + r[i + 2]){ best = s; break; }
+    }
+    if (best) break;
+  }
+  return best;
+}
+function histTownHtml(s){
+  const f = hist.frame, fmt = CoordUtils.fmt;
+  const nat = s.id === HIST_NATIONLESS ? null : f.nations[s.id - 1] || null;
+  const known = f.stats && f.stats.known;
+  const ppl = known ? s.act : s.res;
+  const ours = nat && ethIsOurs(nat.name, f.date, ethPresent(f.nations.filter(N => N.towns), 'name'));
+  return `<div class="hist-pop hist-town">
+    <span class="hist-pop-when">${escapeHtml(histDateText(f.date))}${f.date < HIST_NOSTRA_FROM ? ' · Terra Aurora' : ''}</span>
+    <b>${escapeHtml(histNice(s.name))}${s.cap ? '<em class="ht-cap">Capital</em>' : ''}</b>
+    <p class="ht-nat">${nat ? `<i style="background:${nat.style.solid}"></i>${escapeHtml(histNice(nat.name))}${ours ? ' <span class="ht-ours">us</span>' : ''}` : 'No nation'}</p>
+    ${s.mayor ? `<div class="ht-mayor">${typeof playerHead === 'function' ? playerHead(s.mayor, 26) : ''}<div><span>Mayor</span><strong>${escapeHtml(s.mayor)}</strong></div></div>` : ''}
+    <div class="hist-pop-figs">
+      <div><strong>${fmt(ppl || 0)}</strong><span>${known ? 'residents' : HIST_WITH_INACTIVE}</span></div>
+      <div><strong>${fmt(s.ch || 0)}</strong><span>chunks</span></div>
+      <div><strong>${nat ? fmt(nat.towns) : '—'}</strong><span>towns in nation</span></div>
+    </div>
+    ${known && s.res > s.act ? `<p>Plus ${fmt(s.res - s.act)} inactive</p>` : ''}
+  </div>`;
+}
 function histFlatClick(e){
   if (!hist.on || mapProjection === 'globe') return;
+  const t = histTownAt(e.latlng.lng, -e.latlng.lat);
+  if (t){
+    L.popup({ maxWidth: 300, className: 'hist-popup' }).setLatLng(e.latlng).setContent(histTownHtml(t)).openOn(mapController.map);
+    return;
+  }
   const n = histCellAt(e.latlng.lng, -e.latlng.lat);
   if (!n) return;
   L.popup({ maxWidth: 280, className: 'hist-popup' }).setLatLng(e.latlng).setContent(histNationHtml(n)).openOn(mapController.map);
@@ -15166,6 +15276,269 @@ function histZoomTo(name){
   if (more) more.addEventListener('click', () => { histLedger.open = !histLedger.open; histLedgerRender(); });
 })();
 
+
+/* =========================================================================
+   HOW WE GREW
+   Between one day and the next of our history: the chunks each of our towns
+   claimed and let go, the towns that were founded, joined or left. Drawn over
+   the timelapse for a few seconds each, flat map and globe alike.
+   ========================================================================= */
+const ethGrow = { prev: null, fresh: [], lost: [], rings: [], tags: new Map(), feed: [], raf: 0, canvas: null, seen: new Set() };
+const EG_POP = 420, EG_GLOW = 5200, EG_LOST = 3200, EG_RING = 1900, EG_TAG = 5200;
+function ethGrowKey(cx, cz){ return (cx + 32768) * 65536 + (cz + 32768); }
+function ethGrowTowns(f){
+  // Our towns that day: name -> { set of chunk keys, centre }.
+  const out = new Map();
+  if (!f || !f.shapes) return out;
+  const line = ethLineOn(f.date);
+  let test;
+  if (line && line.away) return out;
+  if (line && line.town){
+    const want = [line.town, 'Holeta', 'Addis Ababa'].map(s => ethKey(s));
+    test = (s) => want.includes(ethKey(s.name));
+  } else {
+    const ids = new Set(ethOursNations(f).map(N => N.id));
+    test = (s) => ids.has(s.id);
+  }
+  for (const s of f.shapes){
+    if (!test(s) || !s.runs) continue;
+    const set = new Set();
+    let sx = 0, sz = 0, n = 0;
+    const r = s.runs;
+    for (let i = 0; i + 2 < r.length; i += 3){
+      for (let x = r[i + 1]; x < r[i + 1] + r[i + 2]; x++){ set.add(ethGrowKey(x, r[i])); sx += x; sz += r[i]; n++; }
+    }
+    out.set(s.name, { set, cx: n ? sx / n : 0, cz: n ? sz / n : 0, s });
+  }
+  return out;
+}
+function ethGrowReset(){
+  ethGrow.prev = null; ethGrow.fresh = []; ethGrow.lost = []; ethGrow.rings = []; ethGrow.tags.clear();
+  ethGrow.feed = []; ethGrow.seen.clear();
+  ethGrowPanel();
+}
+/* A new day of ours is on screen. */
+function ethGrowStep(f, i){
+  if (hist.mode !== 'ethiopia' || !f) return;
+  const towns = ethGrowTowns(f);
+  const names = new Set((f.shapes || []).map(s => s.name));
+  const p = ethGrow.prev;
+  const next = p && p.i === i - 1;
+  ethGrow.prev = { i, towns, names, date: f.date };
+  if (!next){ ethGrowPanel(); return; }        // a jump: nothing to animate
+  const now = performance.now();
+  let budget = 6000;
+  towns.forEach((t, name) => {
+    const old = p.towns.get(name);
+    if (!old){
+      const kind = p.names.has(name) ? 'joined' : 'founded';
+      ethGrow.rings.push({ x: t.cx * 16 + 8, z: t.cz * 16 + 8, at: now });
+      ethGrow.tags.set(name, { at: now, x: t.cx * 16 + 8, z: t.cz * 16 + 8 });
+      ethGrowLog({ kind, name, date: f.date, mayor: t.s.mayor || '', i });
+    }
+    // New ground spreads out from the town's middle.
+    for (const k of t.set){
+      if (old && old.set.has(k)) continue;
+      if (budget-- <= 0) break;
+      const cx = Math.floor(k / 65536) - 32768, cz = (k % 65536) - 32768;
+      const delay = old ? Math.min(600, Math.hypot(cx - t.cx, cz - t.cz) * 20) : Math.min(600, Math.hypot(cx - t.cx, cz - t.cz) * 30);
+      ethGrow.fresh.push({ x: cx * 16, z: cz * 16, at: now + delay });
+    }
+    if (old) for (const k of old.set){
+      if (t.set.has(k)) continue;
+      const cx = Math.floor(k / 65536) - 32768, cz = (k % 65536) - 32768;
+      ethGrow.lost.push({ x: cx * 16, z: cz * 16, at: now });
+    }
+  });
+  p.towns.forEach((t, name) => {
+    if (towns.has(name)) return;
+    ethGrowLog({ kind: names.has(name) ? 'left' : 'fell', name, date: f.date, mayor: t.s.mayor || '', i });
+  });
+  if (ethGrow.fresh.length > 9000) ethGrow.fresh.splice(0, ethGrow.fresh.length - 9000);
+  ethGrowPanel();
+  ethGrowKick();
+}
+function ethGrowLog(e){
+  const key = e.kind + '|' + e.name + '|' + e.i;
+  if (ethGrow.seen.has(key)) return;
+  ethGrow.seen.add(key);
+  ethGrow.feed.push(e);
+  if (ethGrow.feed.length > 80) ethGrow.feed.shift();
+}
+function ethGrowBusy(){ return ethGrow.fresh.length || ethGrow.lost.length || ethGrow.rings.length || ethGrow.tags.size; }
+function ethGrowKick(){
+  if (ethGrow.raf) return;
+  const tick = () => {
+    ethGrow.raf = 0;
+    if (!hist.on || hist.mode !== 'ethiopia'){ ethGrowClear(); return; }
+    if (mapProjection === 'globe' && globe.on) globeRequestDraw();
+    else ethGrowDrawFlat();
+    if (ethGrowBusy()) ethGrow.raf = requestAnimationFrame(tick);
+    else ethGrowDrawFlat();
+  };
+  ethGrow.raf = requestAnimationFrame(tick);
+}
+function ethGrowClear(){
+  const c = ethGrow.canvas;
+  if (c){ const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); }
+}
+function ethGrowDrawFlat(){
+  const map = mapController && mapController.map;
+  if (!map) return;
+  let c = ethGrow.canvas;
+  if (!c){
+    c = ethGrow.canvas = document.createElement('canvas');
+    c.className = 'eth-grow';
+    map.getContainer().appendChild(c);
+    map.on('move zoom resize', () => { if (hist.on && hist.mode === 'ethiopia' && ethGrowBusy()) ethGrowDrawFlat(); });
+  }
+  const size = map.getSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (c.width !== Math.round(size.x * dpr) || c.height !== Math.round(size.y * dpr)){ c.width = Math.round(size.x * dpr); c.height = Math.round(size.y * dpr); c.style.width = size.x + 'px'; c.style.height = size.y + 'px'; }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size.x, size.y);
+  if (!hist.on || hist.mode !== 'ethiopia') return;
+  const at = (x, z) => { const p = map.latLngToContainerPoint(CoordUtils.mcToLatLng(x, z)); return [p.x, p.y]; };
+  ethGrowPaint(ctx, at, size.x, size.y);
+}
+/* Shared by the flat map and the globe: `at` turns blocks into screen pixels. */
+function ethGrowPaint(ctx, at, w, h){
+  const now = performance.now();
+  const sq = (x, z) => { const a = at(x, z); if (!a) return null; const b = at(x + 16, z + 16); if (!b) return null; return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(1.6, Math.abs(b[0] - a[0])), Math.max(1.6, Math.abs(b[1] - a[1]))]; };
+  const out = (r) => !r || r[0] > w + 20 || r[1] > h + 20 || r[0] + r[2] < -20 || r[1] + r[3] < -20;
+  // Chunks let go: red, outlined, fading.
+  ethGrow.lost = ethGrow.lost.filter(e => now - e.at < EG_LOST);
+  for (const e of ethGrow.lost){
+    const r = sq(e.x, e.z); if (out(r)) continue;
+    const a = 1 - (now - e.at) / EG_LOST;
+    ctx.fillStyle = `rgba(255,70,80,${(a * .75).toFixed(3)})`; ctx.fillRect(r[0], r[1], r[2], r[3]);
+    if (r[2] > 4){ ctx.strokeStyle = `rgba(255,190,190,${a.toFixed(3)})`; ctx.lineWidth = 1; ctx.strokeRect(r[0] + .5, r[1] + .5, r[2] - 1, r[3] - 1); }
+  }
+  // New ground: pops in, then a gold glow that fades.
+  ethGrow.fresh = ethGrow.fresh.filter(e => now - e.at < EG_GLOW);
+  ctx.save();
+  for (const e of ethGrow.fresh){
+    const age = now - e.at; if (age < 0) continue;
+    const r = sq(e.x, e.z); if (out(r)) continue;
+    if (age < EG_POP){
+      const u = age / EG_POP, c1 = 1.9, k = 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+      const gw = r[2] * k, gh = r[3] * k;
+      ctx.fillStyle = '#fff3c4';
+      ctx.fillRect(r[0] + (r[2] - gw) / 2, r[1] + (r[3] - gh) / 2, gw, gh);
+      continue;
+    }
+    const a = 1 - Math.pow((age - EG_POP) / (EG_GLOW - EG_POP), 1.6);
+    const g = Math.max(2, r[2] * .45);
+    ctx.fillStyle = `rgba(255,196,40,${(a * .35).toFixed(3)})`; ctx.fillRect(r[0] - g, r[1] - g, r[2] + g * 2, r[3] + g * 2);
+    ctx.fillStyle = `rgba(255,214,90,${(a * .92).toFixed(3)})`; ctx.fillRect(r[0], r[1], r[2], r[3]);
+    if (r[2] > 4){ ctx.strokeStyle = `rgba(255,250,225,${a.toFixed(3)})`; ctx.lineWidth = 1.2; ctx.strokeRect(r[0] + .6, r[1] + .6, r[2] - 1.2, r[3] - 1.2); }
+  }
+  ctx.restore();
+  // New towns: two rings that open out, then a gold name tag for a while.
+  ethGrow.rings = ethGrow.rings.filter(e => now - e.at < EG_RING);
+  for (const e of ethGrow.rings){
+    const p = at(e.x, e.z); if (!p) continue;
+    const u = (now - e.at) / EG_RING;
+    ctx.beginPath(); ctx.arc(p[0], p[1], 10 + u * 70, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(242,201,76,${(1 - u) * .95})`; ctx.lineWidth = 3 * (1 - u) + 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 5 + u * 34, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255,255,255,${(1 - u) * .8})`; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  const font = (getComputedStyle(document.body).getPropertyValue('--font-body') || '').trim() || 'sans-serif';
+  ctx.font = `800 13px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ethGrow.tags.forEach((e, name) => {
+    const age = now - e.at;
+    if (age > EG_TAG){ ethGrow.tags.delete(name); return; }
+    const p = at(e.x, e.z); if (!p) return;
+    const a = age < 200 ? age / 200 : age > EG_TAG - 600 ? (EG_TAG - age) / 600 : 1;
+    const t = histNice(name), tw = ctx.measureText(t).width, y = p[1] - 22;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ethGrowRound(ctx, p[0] - tw / 2 - 9, y - 11 + 2, tw + 18, 24, 7); ctx.fill();
+    ctx.fillStyle = '#f2c94c'; ethGrowRound(ctx, p[0] - tw / 2 - 9, y - 12, tw + 18, 24, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(p[0] - 5, y + 11); ctx.lineTo(p[0] + 5, y + 11); ctx.lineTo(p[0], y + 17); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1a1408'; ctx.fillText(t, p[0], y);
+    ctx.globalAlpha = 1;
+  });
+}
+function ethGrowRound(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+/* ---- the panel: the count, the chart, and the towns as they came ------------- */
+function ethChunksOf(d){
+  if (!d) return null;
+  const line = ethLineOn(d.date);
+  if (line && line.away) return 0;
+  const list = d.region || d.top || [];
+  const present = ethPresent(list);
+  let n = null;
+  list.forEach(r => { if (r && ethIsOurs(r[0], d.date, present) && typeof r[2] === 'number') n = (n || 0) + r[2]; });
+  return n;
+}
+function ethGrowPanel(){
+  const box = document.getElementById('ethGrowPanel');
+  if (!box) return;
+  if (!hist.on || hist.mode !== 'ethiopia' || !hist.index || hist.want < 0) return;
+  const days = hist.index, i = hist.want, d = days[i], fmt = CoordUtils.fmt;
+  const ours = ethOursFrame(hist.frame && hist.frame.date === d.date ? hist.frame : null) ?? ethOursOf(d);
+  const ch = ethChunksOf(d);
+  const wk = days.findIndex(x => Date.parse(x.date) >= Date.parse(d.date) - 7 * 864e5);
+  const was = wk >= 0 && wk < i ? ethChunksOf(days[wk]) : null;
+  const dl = ch != null && was != null ? ch - was : null;
+  document.getElementById('egTowns').textContent = ours == null ? '—' : fmt(ours);
+  document.getElementById('egChunks').textContent = ch == null ? '—' : fmt(ch);
+  document.getElementById('egWeek').innerHTML = dl == null ? '—' : `<em class="${dl >= 0 ? 'up' : 'down'}">${dl >= 0 ? '+' : '−'}${fmt(Math.abs(dl))}</em>`;
+  // The chart: our chunks over every day, drawn once per list of days.
+  const svg = document.getElementById('egChart');
+  if (svg && svg.dataset.n !== String(days.length)){
+    svg.dataset.n = String(days.length);
+    const vals = days.map(ethChunksOf), max = Math.max(1, ...vals.filter(v => v != null));
+    const A = hist.axis, X = (s) => A ? (Date.parse(s) - A.t0) / A.span * 100 : 0;
+    const pts = []; days.forEach((x, k) => { if (vals[k] != null) pts.push([X(x.date), 100 - vals[k] / max * 92]); });
+    svg.innerHTML = pts.length < 2 ? '' : `<path d="M${pts[0][0].toFixed(2)},100 ${pts.map(p => `L${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')} L${pts[pts.length - 1][0].toFixed(2)},100Z" fill="rgba(43,189,104,.18)"/>` +
+      `<path d="${pts.map((p, k) => `${k ? 'L' : 'M'}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')}" fill="none" stroke="#2bbd68" stroke-width="1.6" vector-effect="non-scaling-stroke"/>` +
+      `<line id="egNow" x1="0" x2="0" y1="0" y2="100" stroke="#fff" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity=".85"/>`;
+  }
+  const nowLine = document.getElementById('egNow');
+  if (nowLine && hist.axis){ const x = (Date.parse(d.date) - hist.axis.t0) / hist.axis.span * 100; nowLine.setAttribute('x1', x); nowLine.setAttribute('x2', x); }
+  const feed = document.getElementById('egFeed');
+  if (feed){
+    const list = ethGrow.feed.filter(e => e.i <= i).slice(-40).reverse();
+    const key = list.map(e => e.kind + e.name + e.i).join('|');
+    if (feed.dataset.key !== key){
+      const fresh = feed.dataset.key ? new Set(feed.dataset.key.split('|')) : new Set();
+      feed.dataset.key = key;
+      const label = { founded: 'Founded', joined: 'Joined', left: 'Left', fell: 'Fell' };
+      feed.innerHTML = list.length ? list.map(e => `<button type="button" class="eg-ev${fresh.has(e.kind + e.name + e.i) ? '' : ' new'}" data-town="${escapeHtml(e.name)}" data-i="${e.i}">` +
+        `${e.mayor ? `<img src="https://minotar.net/helm/${encodeURIComponent(e.mayor)}/32.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<i></i>'}` +
+        `<div><b>${escapeHtml(histNice(e.name))}</b><span>${escapeHtml(histDateText(e.date))}${e.mayor ? ' · ' + escapeHtml(e.mayor) : ''}</span></div>` +
+        `<span class="eg-tag ${e.kind}">${label[e.kind]}</span></button>`).join('')
+        : `<p class="eg-empty">Press play: towns show up here as they are founded or join.</p>`;
+    }
+  }
+}
+(function ethGrowWire(){
+  const feed = document.getElementById('egFeed');
+  if (feed) feed.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-town]'); if (!b) return;
+    const f = hist.frame; if (!f) return;
+    const s = f.shapes.find(x => x.name === b.dataset.town);
+    if (!s){ histPlay(false); histGo(Number(b.dataset.i)); return; }
+    histPlay(false);
+    ethFollowSet(false);
+    const x = (s.x0 + s.x1) / 2, z = (s.z0 + s.z1) / 2;
+    if (mapProjection === 'globe' && globe.on){
+      const v = globeVecOfBlock(x, z);
+      globe.lat = Math.asin(v[1]) / GLOBE_D2R; globe.lon = Math.atan2(v[0], v[2]) / GLOBE_D2R; globe.dist = Math.max(globeMinDist(), Math.min(globe.dist, 1.25));
+      globe.card = null; globeShowCard({ kind: 'histTown', s, label: histNice(s.name) });
+      globeRequestDraw();
+    } else if (mapController && mapController.map){
+      const ll = CoordUtils.mcToLatLng(x, z);
+      mapController.map.setView(ll, Math.max(mapController.map.getZoom(), -2));
+      L.popup({ maxWidth: 300, className: 'hist-popup' }).setLatLng(ll).setContent(histTownHtml(s)).openOn(mapController.map);
+    }
+    if (typeof setMapOverlay === 'function' && IS_SMALL_SCREEN) setMapOverlay(true);
+  });
+})();
+
 /* ---- following us --------------------------------------------------------
    While our history plays the view keeps our land in frame, and the Horn of
    Africa while we were away. It moves only when our land leaves the middle of
@@ -15269,6 +15642,7 @@ async function histOpen(mode, at){
   }
   document.body.classList.toggle('hist-eth', hist.mode === 'ethiopia');
   if (hist.mode === 'ethiopia' && !hist.on) ethFollowSet(true);
+  ethGrowReset();
   hist.on = true;
   document.body.classList.add('hist-on');
   liveBordersPlace();
@@ -15304,6 +15678,7 @@ function histClose(){
   hist.playing = false;
   hist.stopAt = null;
   histAuroraBackdrop(false);
+  ethGrowReset(); ethGrowClear();
   clearInterval(hist.timer); hist.timer = null;
   document.body.classList.remove('hist-on');
   document.body.classList.remove('hist-eth');
@@ -15495,6 +15870,7 @@ async function histPump(){
       hist.frameReach = reachI;
       hist.pos = i;
       histPaint(true);
+      ethGrowStep(f, i);
       ethFollowFrame(f);
       histBarUpdate(true);
       if (hist.playing) for (let k = 1; k <= (IS_SMALL_SCREEN ? 2 : 10); k++) if (hist.index[i + k]) histFrameFor(i + k, reachI);
@@ -15595,6 +15971,7 @@ function histBarUpdate(soft){
   if (sp) sp.textContent = ['1×', '2×', '4×'][hist.speedI];
   const rc = document.getElementById('histReachV');
   if (rc) rc.textContent = HIST_REACHES[hist.reachI][1];
+  if (hist.mode === 'ethiopia') ethGrowPanel();
   const fill = document.getElementById('histFill');
   if (fill && hist.trackX) fill.style.width = (hist.trackX[i] * 100) + '%';
   const title = document.getElementById('histTitle');
@@ -16550,6 +16927,11 @@ const AURORA_BACK = {
   globe: 'assets/aurora/aurora-globe.jpg?v=1',
   credit: 'Aurora map picture: <a href="https://github.com/3meraldK/earthmc-dynmap" target="_blank" rel="noopener">earthmc-dynmap</a>',
 };
+/* Where the rendered Aurora tiles live (folders 0-4, files x_z.webp, the
+   same layout as EarthMC's tiles). Empty: the pictures above are used. */
+const AURORA_TILES_URL = '';
+const AURORA_TILES_EXT = 'webp';
+const AURORA_TILES_TOP = 4;
 const histAuroraBack = { want: false, flat: null, flatOn: false, globeTex: null, globeLoading: false, normalTex: null, globeOn: false };
 function histAuroraBackdrop(on){
   const st = histAuroraBack;
@@ -16562,9 +16944,18 @@ function histAuroraBackdrop(on){
         CoordUtils.mcToLatLng(f.box[0], f.box[1]), CoordUtils.mcToLatLng(f.box[2], f.box[3])),
         { pane: 'auroraBack', interactive: false, attribution: i ? undefined : AURORA_BACK.credit }));
     }
+    if (on && AURORA_TILES_URL && !st.tiles && typeof buildTerrainLayer === 'function'){
+      st.tiles = buildTerrainLayer();
+      st.tiles.options.pane = 'auroraBack';
+      st.tiles.options.zIndex = 5;
+      st.tiles.options.bounds = undefined;
+      st.tiles.setUrl(`${AURORA_TILES_URL.replace(/\/+$/, '')}/{z}/{x}_{y}.${AURORA_TILES_EXT}`);
+      st.tiles.setNativeZoom(AURORA_TILES_TOP);
+    }
     if (st.flat && on !== st.flatOn){
       const op = mc.terrainLayer && mc.terrainLayer.options ? mc.terrainLayer.options.opacity : 1;
       st.flat.forEach(l => { if (on){ l.setOpacity(op == null ? 1 : op); l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); });
+      if (st.tiles){ if (on){ st.tiles.setOpacity(op == null ? 1 : op); st.tiles.addTo(map); } else if (map.hasLayer(st.tiles)) map.removeLayer(st.tiles); }
       st.flatOn = on;
     }
   }

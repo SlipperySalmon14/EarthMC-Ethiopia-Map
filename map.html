@@ -12906,6 +12906,19 @@ function histCompute(snap, land, reach, moon, fineLand, box){
     m.forEach((c, o) => { const s = c * 2 + (o !== HIST_NATIONLESS ? 1 : 0); if (s > top){ top = s; best = o; } });
     owner[i] = best;
   });
+  /* Nation borders off: the towns are all that is drawn, so the day ends here
+     (a few ms instead of most of a second). Names sit on the capital. */
+  if (snap.lite){
+    const sum = new Map();
+    for (const s of shapes){ if (s.id === HIST_NATIONLESS) continue; let a = sum.get(s.id); if (!a) sum.set(s.id, a = [0, 0, 0]); const w = Math.max(1, s.ch); a[0] += s.cx * w; a[1] += s.cz * w; a[2] += w; }
+    nations.forEach(n => { const a = sum.get(n.id); if (!a || !n.towns) return; const c = n.capital; n.label = { x: c ? c.x : a[0] / a[2], z: c ? c.z : a[1] / a[2], r: Math.max(48, 7 * Math.sqrt(Math.max(1, n.chunks))) }; });
+    const order = nations.filter(n => n.label).sort((p, q) => q.chunks - p.chunks);
+    order.forEach((n, k) => { n.rank = k + 1; });
+    return { date: snap.date, owner: new Uint16Array(1), free: new Uint8Array(1), nations, order, capitals, shapes,
+      rings: { fine: new Map(), coarse: new Map() },
+      stats: { towns, chunks, residents, active, known, nationless, nations: nations.filter(n => n.towns).length },
+      crop: { ox: 0, oy: 0, W: 1, H: 1 }, lite: true };
+  }
 
   // 2. Nation land is a "closing" of its claims: every land cell first goes
   //    to its nearest claim in a straight line if within that town's reach
@@ -13598,6 +13611,7 @@ function histLayer(ctx, alpha, draw, shadow){
    [x0, z0, x1, z1, ...] in blocks; worked out once per frame. */
 function histClaimEdges(f, box){
   if (f.cedges) return f.cedges;
+  if (f.lite) return [];
   if (hist.playing && f !== liveBorders.frame && !(hist.rec && hist.rec.busy)) return [];   // a playing timelapse moves on before it would show
   /* With a box (a flat view or a video), only the towns there: the whole
      region is many times more work than one view. Kept per frame; a later
@@ -13895,7 +13909,7 @@ function histStyleOf(f, id){ return id === HIST_NATIONLESS ? HIST_GREY_STYLE : (
 /* view: k (screen px per block), ox/oz (the block at the top-left), w/h in px. */
 /* Whether a day's territory is drawn: always for the live borders, and in the
    timelapse unless its Nation borders switch is off. */
-function histShowsTerritory(f){ return f === liveBorders.frame || hist.territory !== false; }
+function histShowsTerritory(f){ return f === liveBorders.frame || (hist.territory !== false && !(f && f.lite)); }
 /* Chunk-true borders for one view (see HIST_CLOSE_FROM_K). The smooth
    land drawn further out is laid onto the chunks in view (each chunk goes
    to whichever nation's land holds its centre); every claimed chunk then
@@ -13905,6 +13919,7 @@ function histShowsTerritory(f){ return f === liveBorders.frame || hist.territory
    Cached per frame and view. */
 const histCloseMemo = new WeakMap();
 function histCloseRings(f, x0b, z0b, x1b, z1b){
+  if (f.lite) return null;          // a towns-only day has no land to lay onto chunks
   const C = 16, PAD = 8;
   let cx0 = Math.floor(x0b / C / 32) * 32 - PAD, cz0 = Math.floor(z0b / C / 32) * 32 - PAD;
   let cx1 = Math.ceil(x1b / C / 32) * 32 + PAD, cz1 = Math.ceil(z1b / C / 32) * 32 + PAD;
@@ -15971,30 +15986,60 @@ function histWorkerSource(){
   return `'use strict';
 const CONFIG = { NATION_PALETTE: ${JSON.stringify(CONFIG.NATION_PALETTE)} };
 const hist = { scratch: null, coast: null, land64: null, landFine: null };
+const liveBorders = { frame: null };
 const histCloseMemo = new WeakMap();
 ${Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`).join('\n')}
 ${fns.map(f => f.toString()).join('\n\n')}
 let LAND = null, FINE = null;
+const A = { histCompute, histCropBox, histClaimEdges, histCloseRings, histUnpack, histAuroraMap, histDateText, histCloseMemo };
 onmessage = async (e) => {
   const m = e.data;
   if (m.land){ LAND = m.land; FINE = m.fine || null; hist.land64 = LAND; hist.landFine = FINE; return; }
   try {
     let snap = m.snap;
-    if (!snap && m.buf) snap = await histUnpack(m.buf);
+    if (!snap && m.buf) snap = await A.histUnpack(m.buf);
     if (!snap){
       const r = await fetch(m.url);
-      if (!r.ok) throw new Error(histDateText(m.date) + ' did not load (HTTP ' + r.status + ')');
-      snap = await histUnpack(await r.arrayBuffer());
+      if (!r.ok) throw new Error(A.histDateText(m.date) + ' did not load (HTTP ' + r.status + ')');
+      snap = await A.histUnpack(await r.arrayBuffer());
     }
-    if (m.aurora) snap = histAuroraMap(snap, m.aurora);
+    if (m.aurora) snap = A.histAuroraMap(snap, m.aurora);
     snap.date = snap.date || m.date;
-    const f = histCompute(snap, LAND, m.reach, m.moon, FINE, m.crop ? histCropBox(snap, m.region || null, m.reach) : null);
+    let f;
+    if (m.lite){
+      // towns only: no grid needed (a token one), every town still read
+      snap.lite = true;
+      if (m.crop) A.histCropBox(snap, m.region || null, m.reach);
+      f = A.histCompute(snap, LAND, m.reach, m.moon, FINE, { ox: 0, oy: 0, W: 9, H: 9 });
+    } else if (m.view){
+      // borders for the part in view only; every town and the day's figures still read
+      const all = A.histCompute(Object.assign({}, snap, { lite: true }), LAND, m.reach, m.moon, FINE, { ox: 0, oy: 0, W: 9, H: 9 });
+      f = A.histCompute(snap, LAND, m.reach, m.moon, FINE, A.histCropBox(snap, m.view, m.reach));
+      f.stats = all.stats; f.shapes = all.shapes; f.part = m.view;
+    } else f = A.histCompute(snap, LAND, m.reach, m.moon, FINE, m.crop ? A.histCropBox(snap, m.region || null, m.reach) : null);
     if (snap.keepColours) f.keepColours = true;
-    if (m.edges && f.shapes){ try { histClaimEdges(f, m.edges); } catch (_e) { /* the page does it */ } }
-    if (m.close && f.shapes){ try { if (histCloseRings(f, m.close[0], m.close[1], m.close[2], m.close[3])) f.closePre = histCloseMemo.get(f); } catch (_e) { /* the page does it */ } }
+    if (!f.lite && m.edges && f.shapes){ try { A.histClaimEdges(f, m.edges); } catch (_e) { /* the page does it */ } }
+    if (!f.lite && m.close && f.shapes){ try { if (A.histCloseRings(f, m.close[0], m.close[1], m.close[2], m.close[3])) f.closePre = A.histCloseMemo.get(f); } catch (_e) { /* the page does it */ } }
     postMessage({ id: m.id, f }, [f.owner.buffer, f.free.buffer]);
   } catch (err){ postMessage({ id: m.id, error: String(err && err.message || err) }); }
 };`;
+}
+/* The whole map, playing (or filmed) closer in: borders only for the part in
+   view and a margin round it, snapped to a coarse grid so small pans reuse
+   days already done. Null when most of the world is in view anyway. */
+function histViewCrop(reach){
+  let b = null;
+  if (hist.rec && hist.rec.busy) b = hist.rec.viewBox || null;
+  else if (hist.playing && mapProjection !== 'globe' && mapController && mapController.map){
+    const B = mapController.map.getBounds();
+    b = [B.getWest(), -B.getNorth(), B.getEast(), -B.getSouth()];
+  }
+  if (!b) return null;
+  const pad = Math.max(4096, reach * 3, 0.5 * Math.max(b[2] - b[0], b[3] - b[1])), G = 8192;
+  const x0 = Math.floor((b[0] - pad) / G) * G, z0 = Math.floor((b[1] - pad) / G) * G;
+  const x1 = Math.ceil((b[2] + pad) / G) * G, z1 = Math.ceil((b[3] + pad) / G) * G;
+  if ((x1 - x0) * (z1 - z0) > HIST_W * HIST_H * HIST_CELL * HIST_CELL * 0.5) return null;
+  return [x0, z0, x1, z1];
 }
 function histPoolInit(){
   if (histPool.ready) return histPool.ready;
@@ -16028,6 +16073,7 @@ function histPoolBroken(){
   histPool.waiting.clear();
 }
 function histPoolRun(msg){
+  if (!histPool.waiting.size) histPool.lastDone = performance.now();
   return new Promise((resolve, reject) => {
     const id = ++histPool.seq;
     histPool.waiting.set(id, { resolve, reject });
@@ -16039,6 +16085,9 @@ function histPoolKick(){
   while (histPool.idle.length && histPool.queue.length) histPool.idle.pop().postMessage(histPool.queue.shift());
 }
 function histPoolDone(w, data){
+  const now = performance.now();
+  if (histPool.lastDone){ const dt = now - histPool.lastDone; histPool.ema = histPool.ema ? histPool.ema * 0.8 + dt * 0.2 : dt; }
+  histPool.lastDone = histPool.waiting.size > 1 ? now : 0;
   histPool.idle.push(w);
   histPoolKick();
   const job = histPool.waiting.get(data.id);
@@ -16073,7 +16122,14 @@ function histFrameFor(i, reachI){
   const d = hist.index[i];
   if (!d) return Promise.reject(new Error('no such day'));
   const region = hist.mode === 'ethiopia' ? HIST_ETH_REGION : null;
-  const key = d.date + '|' + reachI + '|' + (region ? 'eth' : 'all');
+  const lite = hist.territory === false;
+  const view = !lite && !region && histPool.workers.length ? histViewCrop(HIST_REACHES[reachI][0]) : null;
+  const key = d.date + '|' + reachI + '|' + (region ? 'eth' : 'all') + (lite ? '|L' : view ? '|V' + view.join(',') : '');
+  // A day already worked out in full serves a towns-only (or part) ask too.
+  if (lite || view){
+    const full = d.date + '|' + reachI + '|' + (region ? 'eth' : 'all');
+    if (hist.frames && hist.frames.has(full) && hist.frames.get(full).done) return hist.frames.get(full);
+  }
   if (!hist.frames) hist.frames = new Map();
   let p = hist.frames.get(key);
   if (p){ hist.frames.delete(key); hist.frames.set(key, p); return p; }
@@ -16084,13 +16140,15 @@ function histFrameFor(i, reachI){
     const newest = hist.index[hist.index.length - 1];
     const buf = await histDayBuf(histDayUrl(d.date), !newest || d.date < newest.date).catch(() => null);
     if (await histPoolInit()){
-      try { return await histPoolRun({ url: histDayUrl(d.date), buf, date: d.date, reach, moon, aurora: old ? histAuroraParams() : null, crop: true, region, close: histCloseBoxNow(), edges: hist.rec && hist.rec.busy ? hist.rec.edgesBox || null : null }); }
+      try { return await histPoolRun({ url: histDayUrl(d.date), buf, date: d.date, reach, moon, aurora: old ? histAuroraParams() : null, crop: true, region, lite, view, close: lite ? null : histCloseBoxNow(), edges: lite ? null : hist.rec && hist.rec.busy ? hist.rec.edgesBox || null : null }); }
       catch (err){ if (!histPool.failed) throw err; }       // a worker died: do it here instead
     }
     const [snap, land] = await Promise.all([histDay(d.date), histLand()]);
     snap.date = snap.date || d.date;
-    return histSeparated(histCompute(snap, land, reach, moon, null, histCropBox(snap, region, reach)));
+    const s2 = lite ? Object.assign({}, snap, { lite: true }) : snap;
+    return histSeparated(histCompute(s2, land, reach, moon, null, histCropBox(s2, region, reach)));
   })();
+  p.then(() => { p.done = true; }, () => {});
   p.catch(() => { if (hist.frames.get(key) === p) hist.frames.delete(key); });
   hist.frames.set(key, p);
   const cap = IS_SMALL_SCREEN ? 6 : 36;
@@ -16118,6 +16176,7 @@ async function histDayBuf(url, keep){
 }
 async function histPump(){
   if (hist.busy) return;
+  if (!hist.playing && !(hist.rec && hist.rec.busy) && hist.frame && hist.frame.part && hist.frameReach === hist.reachI) hist.frameReach = -1;
   hist.busy = true;
   try {
     while (hist.on && hist.want >= 0 && (hist.want !== hist.pos || !hist.frame || hist.frameReach !== hist.reachI)){
@@ -16158,7 +16217,8 @@ function histPlay(on){
       if (!hist.on || !hist.playing) return;
       if (hist.busy || hist.want !== hist.pos) return;
       const now = performance.now();
-      const per = 1000 / HIST_SPEEDS[hist.speedI];
+      // never faster than days are being made, so the steps stay even
+      const per = Math.max(1000 / HIST_SPEEDS[hist.speedI], hist.territory === false ? 0 : Math.min(3000, histPool.ema || 0));
       if (now - hist.stepAt < per) return;
       hist.stepAt = now;
       if (hist.pos >= hist.index.length - 1){ histPlay(false); hist.stopAt = null; return; }
@@ -16166,7 +16226,10 @@ function histPlay(on){
       if (hist.stopAt && nx && nx.date > hist.stopAt){ hist.stopAt = null; histPlay(false); return; }
       histGo(hist.pos + 1);
     }, 30);
-  } else globeRequestDraw();          // paused: the day in full detail
+  } else {
+    globeRequestDraw();          // paused: the day in full detail
+    if (hist.frame && hist.frame.part){ hist.frameReach = -1; histPump(); }
+  }
   histBarUpdate();
 }
 
@@ -16724,6 +16787,7 @@ async function histRecord(){
       if (!ground) ground = groundA;
     }
 
+    rec.viewBox = view && hist.mode !== 'ethiopia' ? [view.ox, view.oz, view.ox + W / view.k, view.oz + H / view.k] : null;
     if (view && view.k >= HIST_UNION_FROM_K){
       rec.edgesBox = [view.ox, view.oz, view.ox + W / view.k, view.oz + H / view.k];   // days already worked out do theirs here
     }
@@ -16744,9 +16808,11 @@ async function histRecord(){
         ctx.drawImage(globe.ovCanvas, 0, 0);
       } else {
         ctx.drawImage(groundA && f.date < HIST_NOSTRA_FROM ? groundA : ground, 0, 0);
-        histRender2D(ctx, f, view, { scale, labels: false });
+        if (f.lite && !(nationFocus && nationFocus.name)) ctx.drawImage(histRecTowns(towns, f, view, scale), 0, 0);
+        else histRender2D(ctx, f, view, { scale, labels: false });
       }
     };
+    const towns = { c: null, sig: null };
     // Names sit above the crossfade, so they change cleanly instead of ghosting.
     const drawNames = (f) => {
       if (crop.globeMode){ hist.frame = f; globeDrawHistory(octx, globe.view, 'labels'); }
@@ -16821,6 +16887,7 @@ async function histRecord(){
       }
       prev = f;
       const t = prevCanvas; prevCanvas = curCanvas; curCanvas = t;
+      await histYield();                // the page stays usable while it films
     }
     // A moment on the last day.
     for (let r = 0, drawn = false; r < HIST_REC_FPS * 1.5; r++){
@@ -16887,6 +16954,61 @@ async function histRecord(){
 }
 
 
+
+/* Give the page a moment (input, painting) between heavy steps. */
+function histYield(){
+  if (typeof scheduler !== 'undefined' && scheduler.yield) return scheduler.yield();
+  return new Promise(r => setTimeout(r, 0));
+}
+/* A video's towns with borders off: one picture kept from day to day; only
+   the towns that changed (founded, grown, shrunk, fallen, new nation or
+   colour) are wiped and drawn again, with whatever else shares their spot. */
+function histRecTownSig(f, s){
+  const n = s.id === HIST_NATIONLESS ? null : f.nations[s.id - 1];
+  const r = s.runs || [];
+  let h = r.length;
+  for (let i = 0; i < r.length; i++) h = (h * 31 + r[i]) | 0;
+  return [n ? n.name : '', n ? n.rgb.join(',') : '', s.cap ? 1 : 0, s.res, s.act, s.rk, h].join('|');
+}
+function histRecTowns(st, f, view, scale){
+  const { k, ox, oz, w, h } = view;
+  const PAD = 12;
+  const box = (s) => [Math.floor((s.x0 - ox) * k) - PAD, Math.floor((s.z0 - oz) * k) - PAD, Math.ceil((s.x1 - ox) * k) + PAD, Math.ceil((s.z1 - oz) * k) + PAD];
+  const sig = new Map(), boxes = new Map();
+  for (const s of f.shapes){ sig.set(s.name, histRecTownSig(f, s)); boxes.set(s.name, box(s)); }
+  const full = () => {
+    if (!st.c){ st.c = document.createElement('canvas'); st.c.width = w; st.c.height = h; }
+    const ctx = st.c.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+    histRender2D(ctx, f, view, { scale, labels: false });
+  };
+  let dirty = [];
+  if (st.c && st.sig){
+    st.sig.forEach((v, name) => { if (sig.get(name) !== v) dirty.push(st.boxes.get(name)); });
+    sig.forEach((v, name) => { if (st.sig.get(name) !== v) dirty.push(boxes.get(name)); });
+  }
+  if (!st.c || !st.sig) full();
+  else if (dirty.length){
+    dirty = dirty.map(b => [Math.max(0, b[0]), Math.max(0, b[1]), Math.min(w, b[2]), Math.min(h, b[3])]).filter(b => b[2] > b[0] && b[3] > b[1]);
+    const area = dirty.reduce((a, b) => a + (b[2] - b[0]) * (b[3] - b[1]), 0);
+    if (area > w * h * 0.35 || dirty.length > 400) full();
+    else if (dirty.length){
+      const ctx = st.c.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.save();
+      ctx.beginPath();
+      for (const b of dirty) ctx.rect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+      ctx.clip();
+      for (const b of dirty) ctx.clearRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+      // only the towns that reach into a wiped spot (dots spill a little past a town)
+      const hit = (s) => { const q = boxes.get(s.name); return dirty.some(b => !(q[2] < b[0] || q[0] > b[2] || q[3] < b[1] || q[1] > b[3])); };
+      histRender2D(ctx, Object.assign({}, f, { shapes: f.shapes.filter(hit) }), view, { scale, labels: false });
+      ctx.restore();
+    }
+  }
+  st.sig = sig; st.boxes = boxes;
+  return st.c;
+}
 
 /* ---- which timelapse (round 3) ------------------------------------------- */
 function histModeShow(){
@@ -17756,7 +17878,7 @@ class MapController{
            are drawn alone in their own colours, the way the live map is. */
         get: () => hist.on ? hist.territory !== false : showLiveBorders,
         set: (v) => {
-          if (hist.on){ hist.territory = !!v; histPaint(); if (nationFocus.name) focusRedraw(); return; }
+          if (hist.on){ hist.territory = !!v; if (hist.frame && (!!hist.frame.lite === !!v)){ hist.frameReach = -1; histPump(); } histPaint(); if (nationFocus.name) focusRedraw(); return; }
           showLiveBorders = v; liveBordersUpdate();
         },
         meta: () => (hist.on ? (hist.territory !== false ? 'that day' : '') : !showLiveBorders ? '' : liveBorders.busy && !liveBorders.frame ? 'working…'

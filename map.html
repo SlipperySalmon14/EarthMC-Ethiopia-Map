@@ -13167,6 +13167,31 @@ function histCompute(snap, land, reach, moon, fineLand, box){
   }
 
 
+  // 3c0. Every nation's land reaches a cell past its own claims wherever
+  //      the ground next to them is free land, so its smoothed border runs
+  //      outside its claims everywhere (a claim never pokes out of the shape
+  //      as a blocky step). Ground two nations' claims both touch stays free.
+  {
+    const put = [];
+    for (let i = 0; i < N; i++){
+      if (owner[i] || !land[i]) continue;
+      const x = i % W;
+      let o = 0, many = false;
+      for (let d = 0; d < 8 && !many; d++){
+        const dx = d === 0 || d === 4 || d === 6 ? -1 : d === 1 || d === 5 || d === 7 ? 1 : 0;
+        const dy = d === 2 || d === 4 || d === 5 ? -1 : d === 3 || d === 6 || d === 7 ? 1 : 0;
+        if (x + dx < 0 || x + dx >= W) continue;
+        const j = i + dx + dy * W;
+        if (j < 0 || j >= N || !claimed[j] || free[j]) continue;
+        const q = owner[j];
+        if (!q || q === HIST_NATIONLESS) continue;
+        if (o && o !== q) many = true; else o = q;
+      }
+      if (o && !many) put.push(i, o);
+    }
+    for (let k = 0; k < put.length; k += 2) owner[put[k]] = put[k + 1];
+  }
+
   // 3c. An island held by one nation alone is coloured to its coast when
   //     the nation already has a fair share of it (about a third), so small
   //     islands read as theirs instead of a round patch on part of them.
@@ -13589,19 +13614,36 @@ function histPaintLand(ctx, list, k, towns, quick, edgesOnly, cedge){
   const band = quick ? 0 : histLineWidths(k).band;
   histLayer(ctx, HIST_FILL_ALPHA, (c) => {
     for (const [st, fp] of list){ c.fillStyle = st.fill; c.fill(fp, 'evenodd'); }
+    const bandOf = (size) => Math.min(band, Math.max(1.5, size / 10));
+    const strokeBand = (st, lp, size) => {
+      const b = bandOf(size);
+      c.strokeStyle = st.band;
+      c.globalAlpha = 0.35; c.lineWidth = b * 2; c.stroke(lp);
+      c.globalAlpha = 0.55; c.lineWidth = b * 0.7; c.stroke(lp);
+      c.globalAlpha = 1;
+    };
     if (band) for (const [st, fp, lp, size] of list){
-      if (!lp || size < 60) continue;
+      if (!lp) continue;
       c.save();
       c.clip(fp, 'evenodd');
-      c.strokeStyle = st.band;
-      c.globalAlpha = 0.35; c.lineWidth = band * 2; c.stroke(lp);
-      c.globalAlpha = 0.55; c.lineWidth = band * 0.7; c.stroke(lp);
+      strokeBand(st, lp, size);
       c.restore();
     }
     // No land colour over anybody's claims; then each town in its own
     // nation's colour, all of it (a town with no nation is nobody's land).
     if (towns && towns.all){ c.globalCompositeOperation = 'destination-out'; c.fill(towns.all, 'nonzero'); c.globalCompositeOperation = 'source-over'; }
     if (towns) towns.forEach((p, st) => { if (st !== HIST_GREY_STYLE){ c.fillStyle = st.fill; c.fill(p, 'nonzero'); } });
+    // the band again where it runs over the nation's own claims (wiped
+    // with every claim above), so it does not stop short at each town
+    if (band && towns) for (const [st, fp, lp, size] of list){
+      const own = lp && towns.get(st);
+      if (!own) continue;
+      c.save();
+      c.clip(fp, 'evenodd');
+      c.clip(own, 'nonzero');
+      strokeBand(st, lp, size);
+      c.restore();
+    }
   });
   histLayer(ctx, HIST_LINE_ALPHA, (c) => {
     c.strokeStyle = HIST_LINE_RGB; c.lineWidth = edge; c.lineJoin = 'round';
@@ -28674,7 +28716,8 @@ function focusTint(){
    of the target and laid over it. `path` is the nation's land in the
    target's current coordinates; `clip`, if given, limits the veil (the ball,
    on the globe). */
-function focusCompose(ctx, path, clip){
+function focusCompose(ctx, path, clip, towns){
+  const fillAll = (c) => { c.fill(path, 'evenodd'); if (towns) c.fill(towns, 'nonzero'); };
   const W = ctx.canvas.width, H = ctx.canvas.height;
   let L2 = nationFocus.scratch;
   if (!L2) L2 = nationFocus.scratch = document.createElement('canvas');
@@ -28695,7 +28738,7 @@ function focusCompose(ctx, path, clip){
   c.fillRect(-T.e / dpr - 8, -T.f / dpr - 8, W / dpr + 16, H / dpr + 16);
   c.restore();
   c.globalCompositeOperation = 'destination-out';
-  c.fill(path);
+  fillAll(c);
   c.globalCompositeOperation = 'source-over';
   // The glow: the land drawn with a soft shadow, then the land taken out
   // again so only the light spilling past its edge is left.
@@ -28703,14 +28746,16 @@ function focusCompose(ctx, path, clip){
   c.shadowColor = tint.glow; c.shadowBlur = 18 * dpr * pulse;
   c.fillStyle = tint.glow;
   c.globalAlpha = Math.min(1, 0.75 * pulse);
-  c.fill(path); c.fill(path);
+  fillAll(c); fillAll(c);
   c.restore();
-  // A crisp edge, half of it showing outside the land.
+  // A crisp edge round the whole shape: every ring stroked, then everything
+  // inside the shape wiped, so only the outer half of the outside edge is left
+  // (no line round each claim inside the land).
   c.lineJoin = 'round'; c.lineWidth = 3.2; c.strokeStyle = tint.line; c.globalAlpha = .95;
-  c.stroke(path);
+  c.stroke(path); if (towns) c.stroke(towns);
   c.globalAlpha = 1;
   c.globalCompositeOperation = 'destination-out';
-  c.fill(path);
+  fillAll(c);
   c.globalCompositeOperation = 'source-over';
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -28721,21 +28766,22 @@ function focusCompose(ctx, path, clip){
 
 /* The nation's land as one path, given a way to add a ring of [x, z] blocks
    and a flat ring (x, z, x, z…) to it. */
-function focusBuild(addRing, addFlat, k){
+function focusBuild(addRing, addFlat, k, addTownFlat, addTownRing){
   const f = focusFrame();
   let any = false;
+  addTownFlat = addTownFlat || addFlat; addTownRing = addTownRing || addRing;
   if (f){
     const id = (() => { const want = nationFocus.name.toLowerCase();
       const i = f.nations.findIndex(n => n && String(n.name || '').toLowerCase() === want); return i >= 0 ? i + 1 : -1; })();
     if (id > 0){
       const rings = histShowsTerritory(f) ? f.rings[k >= HIST_FINE_FROM_K ? 'fine' : 'coarse'].get(id) || [] : [];
       rings.forEach(r => { if (addFlat(r)) any = true; });
-      if (hist.on) for (const s of f.shapes){ if (s.id === id) histTownRings(s).forEach(r => { if (addFlat(r)) any = true; }); }
+      if (hist.on) for (const s of f.shapes){ if (s.id === id) histTownRings(s).forEach(r => { if (addTownFlat(r)) any = true; }); }
     }
   }
   focusTowns().forEach(t => {
     const rings = tracedOutlinesFor(t);
-    if (rings) rings.forEach(r => { if (addRing(r)) any = true; });
+    if (rings) rings.forEach(r => { if (addTownRing(r)) any = true; });
   });
   return any;
 }
@@ -28745,40 +28791,42 @@ function focusPaintFlat(ctx, view){
   if (!nationFocus.name || mapWorld === 'moon') return;
   const { k, ox, oz, w, h } = view;
   const m = 40 / k, x0 = ox - m, z0 = oz - m, x1 = ox + w / k + m, z1 = oz + h / k + m;
-  const path = new Path2D();
-  const addRing = (ring) => {
+  const path = new Path2D(), townPath = new Path2D();
+  const ringTo = (P) => (ring) => {
     if (!ring || ring.length < 3) return false;
-    path.moveTo((ring[0][0] - ox) * k, (ring[0][1] - oz) * k);
-    for (let i = 1; i < ring.length; i++) path.lineTo((ring[i][0] - ox) * k, (ring[i][1] - oz) * k);
-    path.closePath();
+    P.moveTo((ring[0][0] - ox) * k, (ring[0][1] - oz) * k);
+    for (let i = 1; i < ring.length; i++) P.lineTo((ring[i][0] - ox) * k, (ring[i][1] - oz) * k);
+    P.closePath();
     return true;
   };
-  const addFlat = (r) => {
+  const flatTo = (P) => (r) => {
     if (r.x1 < x0 || r.x0 > x1 || r.z1 < z0 || r.z0 > z1) return true;   // off screen, but still the nation's
     const p = r.p;
-    path.moveTo((p[0] - ox) * k, (p[1] - oz) * k);
-    for (let i = 2; i < p.length; i += 2) path.lineTo((p[i] - ox) * k, (p[i + 1] - oz) * k);
-    path.closePath();
+    P.moveTo((p[0] - ox) * k, (p[1] - oz) * k);
+    for (let i = 2; i < p.length; i += 2) P.lineTo((p[i] - ox) * k, (p[i + 1] - oz) * k);
+    P.closePath();
     return true;
   };
-  if (!focusBuild(addRing, addFlat, k)) return;
-  focusCompose(ctx, path, null);
+  if (!focusBuild(ringTo(path), flatTo(path), k, flatTo(townPath), ringTo(townPath))) return;
+  focusCompose(ctx, path, null, townPath);
 }
 
 /* Globe: the same, projected, with the veil kept to the ball. */
 function globeDrawFocus(ctx, V, rPx){
   const k = 1 / V.bpp;
-  const path = new Path2D();
-  const add = (e) => {
+  const path = new Path2D(), townPath = new Path2D();
+  const addTo = (P) => (e) => {
     if (!e || e.n < 3 || !globeSeen(V, e.c, e.rad)) return true;
     if (globeProjectRing(V, e) >= e.n) return true;
-    globePathFill(path, V, e.n);
+    globePathFill(P, V, e.n);
     return true;
   };
-  if (!focusBuild((ring) => add(globeRing(ring, 512, null, true)), (r) => add(histGlobeRing(r)), k)) return;
+  const add = addTo(path), addT = addTo(townPath);
+  if (!focusBuild((ring) => add(globeRing(ring, 512, null, true)), (r) => add(histGlobeRing(r)), k,
+    (r) => addT(histGlobeRing(r)), (ring) => addT(globeRing(ring, 512, null, true)))) return;
   const disk = new Path2D();
   disk.arc(V.cx, V.cy, rPx, 0, Math.PI * 2);
-  focusCompose(ctx, path, disk);
+  focusCompose(ctx, path, disk, townPath);
 }
 
 let CanvasOverlay = null;

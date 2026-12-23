@@ -934,6 +934,7 @@ body.gui-hidden .gui-restore{ display: block; }
 .rg-box.rg-off{ display:flex; align-items:center; gap:.6rem; border-color:rgba(255,255,255,.06); font-size:.72rem; color:var(--muted); }
 .rg-head{ display:flex; align-items:center; justify-content:space-between; font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; color:var(--brass-hi,#ffe066); }
 .rg-toggle{ font:600 .72rem var(--font-body); color:#1a1607; background:var(--brass-hi,#ffe066); border:0; border-radius:999px; padding:.3rem .75rem; cursor:pointer; text-transform:none; letter-spacing:0; }
+.rg-marks{ margin-top:.55rem; }
 .rg-toggle.on{ background:rgba(255,255,255,.08); color:var(--text,#eef1ef); }
 .rg-big{ display:flex; align-items:baseline; gap:.45rem; margin:.45rem 0 .35rem; }
 .rg-big b{ font:700 1.5rem/1 var(--font-hud, var(--font-body)); color:#4ade80; font-variant-numeric:tabular-nums; }
@@ -2441,8 +2442,10 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
 .tt-key i{ display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:.4rem; vertical-align:-1px; }
 .tt-key{ flex-wrap:wrap; }
 .tt-key .k-safe{ background:rgba(74,222,128,.45); box-shadow:inset 0 0 0 2px #4ade80; }
-.tt-key .k-fit{ background:rgba(74,222,128,.14); box-shadow:inset 0 0 0 2px #4ade80; }
-.tt-key .k-no{ background:rgba(8,10,12,.75); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); }
+.tt-key .k-tight{ background:rgba(239,68,68,.3); box-shadow:inset 0 0 0 1px #f87171; }
+.tt-seg button{ white-space:nowrap; }
+.tt-spots i{ width:12px; height:12px; box-shadow:inset 0 0 0 2px #fff; background:#16a34a; }
+.tt-spots small{ display:block; color:var(--muted-dim); font-size:.74rem; }
 .tt-note{ margin:0; font-size:.84rem; color:var(--parchment); }
 .tt-note.tt-bad{ color:var(--terracotta-hi); }
 .tt-src{ margin:0; font-size:.76rem; color:var(--muted-dim); line-height:1.4; }
@@ -2460,9 +2463,9 @@ body.mv2 .nl-row .nl-num span{ font-weight:500; }
 .tt-list i{ font-style:normal; width:20px; height:20px; border-radius:50%; background:#4ade80; color:#06130b; font-weight:800; font-size:.72rem; display:grid; place-items:center; flex:none; }
 .tt-list span{ flex:1; }
 .tt-list em{ font-style:normal; color:var(--muted-dim); font-size:.76rem; }
+.tt-list i.k-end{ background:var(--terracotta-hi); box-shadow:inset 0 0 0 2px #fff; }
 .chain-pin{ background:none; border:0; }
 .chain-pin span{ display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#4ade80; color:#06130b; border:2px solid #fff; font:800 11px var(--font-body); box-shadow:0 2px 6px rgba(0,0,0,.5); box-sizing:border-box; }
-.spots-overlay{ image-rendering:pixelated; image-rendering:crisp-edges; }
 .spot-pop{ font-size:.84rem; line-height:1.45; }
 .spot-pop .mono{ display:inline-block; margin-top:.3rem; color:var(--muted); font-size:.78rem; user-select:all; }
 .pl-macc{ font:inherit; font-size:.72rem; background:var(--panel-2, #1b1d21); color:inherit; border:1px solid var(--line); border-radius:6px; padding:.15rem .3rem; margin-right:.25rem; }
@@ -4182,6 +4185,16 @@ const MOON_TILE_BASE = 'https://map.earthmc.net/tiles/earthmc_moon';
    404; too low and they merely upscale, which is only blurry. Erring low. */
 const MOON_MAX_NATIVE_ZOOM = 3;
 let showNationRange = false;
+/* The markers inside it: nationless towns that can join (green) and other
+   nations' towns in reach (grey rings). The frontier stays either way. */
+let showRangeTowns = (() => { try { return localStorage.getItem('mapRangeTowns') !== '0'; } catch (_e){ return true; } })();
+function setRangeTowns(v){
+  showRangeTowns = !!v;
+  try { localStorage.setItem('mapRangeTowns', v ? '1' : '0'); } catch (_e){}
+  renderNationRange();
+  renderNationCard();
+  if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
+}
 let showNationNames = true;  // nation names on the globe and in the timelapse
 
 let showChunkGrid = false;   // 16x16 chunk boundaries, aligned to the real grid
@@ -4642,15 +4655,22 @@ function rangeCovers(xz, anchors){
    saved plans shown on the map. */
 function rangePlannedTowns(){
   const out = new Map();
-  expansionState.plans.forEach(p => { if (p.town && p.town.planned) out.set(p.town.name, p.town); });
+  expDrafts().forEach(p => { if (p.town && p.town.planned) out.set(p.town.name, p.town); });
   expansionState.saved.forEach(g => {
     if (!expansionState.showing.has(g.id)) return;
     g.towns.forEach(t => {
-      if (!t.planned || out.has(t.name) || expansionState.plans.has(t.name)) return;
+      if (!t.planned || out.has(t.name) || expDrafts().has(t.name)) return;
       out.set(t.name, expPlannedTown(Object.assign({ name: t.name }, t.planned)));
     });
   });
+  rangeChainTowns().forEach(t => out.set(t.name, t));
   return [...out.values()];
+}
+/* The new towns of the chain being planned, while the Chain tool is open. */
+function rangeChainTowns(){
+  if (typeof toolsOn !== 'function' || !toolsOn('chain')) return [];
+  const ch = townTools.chain, res = ch.result;
+  return ((res && res.towns) || []).map(t => ({ name: t.name, nationName: ch.nation, homeX: t.x, homeZ: t.z, chain: true }));
 }
 
 /* The nation's range with its plans counted: planned new towns, and towns
@@ -4663,9 +4683,9 @@ function rangePlan(nation){
   const cands = [];
   rangePlannedTowns().forEach(t => {
     if ((t.nationName || '').toLowerCase() !== wanted || typeof t.homeX !== 'number') return;
-    cands.push({ name: t.name, xz: [t.homeX, t.homeZ], isCapital: false, planned: true });
+    cands.push({ name: t.name, xz: [t.homeX, t.homeZ], isCapital: false, planned: true, chain: !!t.chain });
   });
-  if (expansionState.mode === 'nation' && (expansionState.nation || '').toLowerCase() === wanted && expansionState.joining.size){
+  if (planBordersOn() && (expansionState.nation || '').toLowerCase() === wanted && expansionState.joining.size){
     ncAllTowns().forEach(t => {
       if (!expansionState.joining.has(t.name) || t.isMoon || typeof t.homeX !== 'number') return;
       cands.push({ name: t.name, xz: [t.homeX, t.homeZ], isCapital: false, joining: true });
@@ -4719,7 +4739,7 @@ function rangeReachableTowns(nation, anchorsIn){
 /* What a plan changes, as a signature, so the range is only redrawn when a
    planned town moves, appears or goes, not on every brush stroke. */
 function rangePlanSig(){
-  let sig = expansionState.mode + '|' + (expansionState.nation || '') + '|' + [...expansionState.joining].join(',') + '|';
+  let sig = (activeView === 'planning' ? 'p' : '') + expansionState.mode + '|' + rangeNation() + '|' + (expansionState.nation || '') + '|' + [...expansionState.joining].join(',') + '|';
   rangePlannedTowns().forEach(t => { sig += t.name + ':' + t.nationName + ':' + t.homeX + ',' + t.homeZ + ';'; });
   return sig;
 }
@@ -4733,6 +4753,7 @@ function rangePlannedLabel(a, nation, outside){
    the one picked among nation claims, then Ethiopia for a citizen, or a
    visitor's own nation. */
 function rangeNation(){
+  if (typeof toolsOn === 'function' && toolsOn('chain') && townTools.chain.nation) return townTools.chain.nation;
   if (nationFocus.alliance && allianceMode) return nationFocus.alliance.name;
   if (nationFocus.name) return nationFocus.name;
   const picked = nationView.activeNation;
@@ -4782,7 +4803,7 @@ const expansionState = {
   merged: new Map(),     // whole nations merged in: name -> Set of its towns already added
   moveWhole: false,      // a click moves the town's whole nation, not just the town
   mergeText: '', mergeNote: '',
-  asName: '', asColor: '', asText: '', asNote: '',   // what the merged nation would be called and coloured
+  asName: '', asColor: '', asText: '', asNote: '', alone: false,   // what the merged nation would be called and coloured
 
   /* SAVED GROUPS. A mass expansion is argued about as one thing — "the Afar
      push" — not as six unrelated town plans, so plans are saved together
@@ -4934,7 +4955,8 @@ async function expForecastNearby(plan){
 let expTakenMemo = null, expTakenSig = '';
 function expTakenFrom(name){
   chunkOwnerIndex();
-  const sig = [...expansionState.plans.values()].filter(p => p.locked)
+  const drafts = expDrafts();
+  const sig = [...drafts.values()].filter(p => p.locked)
       .map(p => p.town.name + ':' + p.added.size + ':' + p.removed.size).join('|') +
     '#' + [...expansionState.showing].join(',') + '#' + expansionState.saved.length + '#' + chunkOwnerSig;
   if (!expTakenMemo || sig !== expTakenSig){
@@ -4946,9 +4968,9 @@ function expTakenFrom(name){
       if (!expTakenMemo.has(owner.name)) expTakenMemo.set(owner.name, new Set());
       expTakenMemo.get(owner.name).add(k);
     });
-    expansionState.plans.forEach(p => { if (p.locked) take(p.town.name, p.added); });
+    drafts.forEach(p => { if (p.locked) take(p.town.name, p.added); });
     expansionState.saved.forEach(g => {
-      if (expansionState.showing.has(g.id)) g.towns.forEach(t => { if (!expansionState.plans.has(t.name)) take(t.name, t.added); });
+      if (expansionState.showing.has(g.id)) g.towns.forEach(t => { if (!drafts.has(t.name)) take(t.name, t.added); });
     });
     expTakenSig = sig;
   }
@@ -4979,7 +5001,28 @@ function expVictims(plan){
       allowedAt: at === null ? null : Math.min(need, Math.max(0, at)) };
   }).sort((a, b) => b.taken - a.taken);
 }
-function expActive(){ return !!(expansionState.editing || expansionState.mode === 'nation'); }
+function expActive(){ return !!(expansionState.editing || (expansionState.mode === 'nation' && activeView === 'planning')); }
+const EXP_NO_DRAFTS = new Map();
+/* The plans being worked on, while the Planning tab is open. */
+function expDrafts(){ return expansionState.plans.size && activeView === 'planning' ? expansionState.plans : EXP_NO_DRAFTS; }
+/* Painting a town, or placing a new one, is put down on the way out of the
+   tab and picked up again on the way back. */
+function expTabChanged(was, now){
+  const P = expansionState;
+  if ((was === 'planning') === (now === 'planning')) return;
+  if (now !== 'planning'){
+    if (typeof expEndPaint === 'function') expEndPaint();
+    P.paused = { editing: P.editing, placingNew: P.placingNew };
+    P.editing = null; P.placingNew = null; P.dragFrom = null; P.box = null;
+    townTools.chain.picking = false;
+  } else if (P.paused){
+    if (!P.editing && P.mode === 'town' && P.plans.has(P.paused.editing)) P.editing = P.paused.editing;
+    if (!P.placingNew) P.placingNew = P.paused.placingNew;
+    P.paused = null;
+  }
+  expSetDragging();
+  renderExpansionOverlay();
+}
 
 /* The nation bonus, read from the town's OWN numbers rather than recomputed.
    EarthMC publishes only the ends of this curve — 10 for being in a nation,
@@ -5525,6 +5568,19 @@ function expTownFigures(plan){
    exists rather than a calculator.
    --------------------------------------------------------------------------- */
 
+/* EarthMC's map file counts everyone in a town, its API only the active ones.
+   So: active from the API (or this morning's record until it has answered),
+   everyone from the map file (or the record), inactive is the rest. */
+const MAP_PEOPLE = new Map();
+function expTownPeople(t){
+  const api = !t.fromMap && typeof t.population === 'number' ? t.population : null;
+  const rec = liveTrend.act ? liveTrend.act.get(t.name) : undefined;
+  const active = api !== null ? api : typeof rec === 'number' ? rec : null;
+  const all = MAP_PEOPLE.has(t.name) ? MAP_PEOPLE.get(t.name) : liveTrend.all ? liveTrend.all.get(t.name) : undefined;
+  if (active === null) return { active: t.population || 0, inactive: 0, split: false };
+  return { active, inactive: typeof all === 'number' ? Math.max(0, all - active) : 0, split: typeof all === 'number' };
+}
+
 function expNationFigures(){
   const target = expansionState.nation;
   if (!target) return null;
@@ -5537,23 +5593,23 @@ function expNationFigures(){
     expansionState.joining.has(t.name));
 
   const sum = (list, k) => list.reduce((s, t) => s + (t[k] || 0), 0);
-  /* Residents means active ones, as everywhere else on the map, once the
-     recorded days have said who they are. The full count is a side figure. */
-  const act = liveTrend.act;
-  const activeKnown = !!(act && act.size && after.length &&
-    after.filter(t => typeof act.get(t.name) === 'number').length >= after.length * .9);
-  const people = (t) => {
-    const a = activeKnown ? act.get(t.name) : null;
-    return typeof a === 'number' ? a : (t.population || 0);
-  };
+  /* Active and inactive are counted town by town and never overlap: the two
+     always add up to everyone. A town too new for either source to have split
+     has only active people in it. */
+  const activeKnown = !!after.length && after.filter(t => expTownPeople(t).split).length >= after.length * .9;
+  const people = (t) => { const p = expTownPeople(t); return activeKnown ? p.active : p.active + p.inactive; };
   const count = (list) => list.reduce((s, t) => s + people(t), 0);
+  const idle = (list) => list.reduce((s, t) => s + expTownPeople(t).inactive, 0);
   const residentsBefore = count(before), residentsAfter = count(after);
 
-  /* Where it stands among every nation by residents. */
+  /* Where it stands among every nation by residents. Like with like: active
+     ones only once nearly every town has been split, otherwise everyone. */
+  const allSplit = all.filter(t => expTownPeople(t).split).length >= all.length * .9;
+  const rankPeople = (t) => { const p = expTownPeople(t); return allSplit ? p.active : p.active + p.inactive; };
   const sizes = new Map(), sizesAfter = new Map();
   const inAfter = new Set(after.map(t => t.name));
   all.forEach(t => {
-    const p = people(t), own = t.nationName;
+    const p = rankPeople(t), own = t.nationName;
     if (own) sizes.set(own, (sizes.get(own) || 0) + p);
     const then = inAfter.has(t.name) ? target : own === target ? null : own;
     if (then) sizesAfter.set(then, (sizesAfter.get(then) || 0) + p);
@@ -5577,7 +5633,7 @@ function expNationFigures(){
     chunksBefore: sum(before, 'townBlocks'), chunksAfter: sum(after, 'townBlocks'),
     goldBefore: sum(before, 'balance'), goldAfter: sum(after, 'balance'),
     bonusBefore, bonusAfter, headroomGain, activeKnown,
-    allBefore: sum(before, 'population'), allAfter: sum(after, 'population'),
+    idleBefore: idle(before), idleAfter: idle(after),
     banksKnown: after.filter(t => typeof t.balance === 'number').length,
     rankBefore: rankIn(sizes), rankAfter: rankIn(sizesAfter), nations: sizes.size,
     joining: [...expansionState.joining], leaving: [...expansionState.leaving],
@@ -5601,6 +5657,15 @@ function expUnionColors(){
 }
 function expUnionChanged(){ return !!(expansionState.nation && (expansionState.asName || expansionState.asColor)); }
 function expUnionReset(){ Object.assign(expansionState, { asName: '', asColor: '', asText: '', asNote: '' }); }
+/* Hides every town that would not be in the nation being planned. */
+function expSetAlone(on){
+  expansionState.alone = !!on;
+  refreshMapLayers(); liveBordersPlace(); renderExpansionPanel();
+}
+function expInUnion(t){
+  const P = expansionState;
+  return P.joining.has(t.name) || ((t.nationName || '') === P.nation && !P.leaving.has(t.name));
+}
 let expNameTimer = 0;
 function expSetUnionName(text){
   clearTimeout(expNameTimer);
@@ -5721,6 +5786,8 @@ function expMergeWire(host){
   }
   if (col) col.addEventListener('change', () => expSetUnionColor(col.value));
   if (back) back.addEventListener('click', () => { clearTimeout(expNameTimer); expUnionReset(); expMovesChanged(); });
+  const al = host.querySelector('#expAlone');
+  if (al) al.addEventListener('click', () => expSetAlone(!P.alone));
   const go = host.querySelector('#expMergeGo');
   if (go) go.addEventListener('click', () => expMergeNation(el.value));
   host.querySelectorAll('[data-expunmerge]').forEach(b => b.addEventListener('click', () => expUnmergeNation(b.dataset.expunmerge)));
@@ -6245,6 +6312,10 @@ function setExpandedMode(){ refreshMapLayers(); refreshInteractivity(); expSetDr
 /* Resolved by NAME, not by holding the town object: the sync loop replaces
    every town object every 90 seconds, so a captured reference would go stale
    and plan against numbers that have since moved. */
+window.aloneNationFromPopup = function(name){
+  mapController.map.closePopup();
+  setNationFocus(name, { alone: true });
+};
 window.planFromPopup = function(name){
   const town = (state.towns || []).concat(worldCache.towns || [])
     .find(t => t.name === name);
@@ -6718,7 +6789,7 @@ function expPlannedChunksFor(name){
     a.forEach(k => added.add(k));
     r.forEach(k => removed.add(k));
   };
-  const plan = expansionState.plans.get(name);
+  const plan = expDrafts().get(name);
   // The one being painted is drawn by the overlay instead, in green and red —
   // fusing it early would hide which chunks you just put down.
   if (plan && plan.locked) take(plan.added, plan.removed);
@@ -10475,7 +10546,7 @@ function globeDrawRange(ctx, V, hits, areas, zoomK){
     hits.push({ x: p[0], y: p[1], r: r + 3, kind: 'label', label: a.name + ' — ' + (a.isCapital ? 'capital, 5,000' : '1,500') + ' block reach' });
   });
   const plan = planShape ? planShape.plan : rangePlan(nation);
-  plan.added.concat(plan.outside).forEach(a => {
+  plan.added.concat(plan.outside).filter(a => !a.chain).forEach(a => {
     const p = globeProject(M, globeVecOfBlock(a.xz[0], a.xz[1]));
     if (!p) return;
     const out = plan.outside.includes(a);
@@ -10487,6 +10558,7 @@ function globeDrawRange(ctx, V, hits, areas, zoomK){
     ctx.restore();
     hits.push({ x: p[0], y: p[1], r: r + 3, kind: 'label', label: rangePlannedLabel(a, nation, out) });
   });
+  if (!showRangeTowns) return;
   const reach = rangeReachableTowns(nation);
   const dot = ({ town, via, planned }, free) => {
     const p = globeProject(M, globeVecOfBlock(town.homeX, town.homeZ));
@@ -10711,8 +10783,8 @@ function globeGpuKey(towns){
     chunks += (t.claimChunks ? t.claimChunks.length : 0);
     if (i % 97 === 0){ const c = townColors(t); cols += c.fill + c.outline; }
   }
-  const plan = expansionState.mode === 'nation'
-    ? (expansionState.nation || '') + ':' + [...expansionState.joining].join(',') + ':' + [...expansionState.leaving].join(',') + ':' + expansionState.asColor : '';
+  const plan = (activeView === 'planning' ? 'P' : '') + (planBordersOn()
+    ? (expansionState.nation || '') + ':' + [...expansionState.joining].join(',') + ':' + [...expansionState.leaving].join(',') + ':' + expansionState.asColor : '');
   return towns.length + '|' + chunks + '|' + mapWorld + '|' + globeCalibVer + '|' + cols + '|' + (expansionState.mode || '') + '|' + allianceMode + alliances.ver
     + '|' + plan + '|' + (colorByActivity ? 'act' : '') + (showRuined ? 'R' : 'r') + (showNationless ? 'N' : 'n');
 }
@@ -11026,7 +11098,7 @@ function globeTerrBuild(gl, f){
   // Claim edges that face another nation: the border runs along them.
   const cedgeLin = [];
   {
-    const E = !light ? histClaimEdges(f) : f.cedges || (f.cedgesBox && f.cedgesBox.out) || [];
+    const E = !light ? histClaimEdges(f, null, only) : only !== null ? [] : f.cedges || (f.cedgesBox && f.cedgesBox.out) || [];
     for (let i = 0; i < E.length; i += 4){
       const x0 = E[i], z0 = E[i + 1], x1 = E[i + 2], z1 = E[i + 3];
       const m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / STEP));
@@ -11221,12 +11293,19 @@ function globeDrawOverlay(M, rPx, V){
      first, and a name that would sit on top of one already drawn is
      skipped rather than stacked. */
   if (live && showNationNames && (showClaims || showTowns) && rPx > 520){
-    const boxes = [];
+    // A nation named on its land isn't named again over its towns, and one
+    // merged into another goes by the new name.
+    const onLand = liveBordersShown();
+    const named = onLand && histLabels2D.names || new Set();
+    const plan = planBordersMoves() && !allianceMode;
+    const gone = (name) => named.has(name) || (plan && (expansionState.merged.has(name) || (name === expansionState.nation && !!expansionState.asName)));
+    const boxes = onLand ? (histLabels2D.boxes || []).slice() : [];
     globe.nameBoxes = boxes;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     let drawnN = 0;
     for (const [name, e] of globeNationGroups(towns)){
       if (drawnN >= 80 || e.n < 3) break;
+      if (gone(name)) continue;
       const t = e.cap || e.any;
       const at = e.spot || [t.homeX, t.homeZ];
       const p = globeProject(M, globeVecOfBlock(at[0], at[1]));
@@ -11673,7 +11752,7 @@ function globeShowCard(hit){
   const townAl = town && allianceMode ? allianceOfTown(town) : null;
   const acts = (nationOf ? `<button type="button" class="gc-act${nationFocus.name === nationOf ? ' on' : ''}" data-gc="focus" aria-pressed="${nationFocus.name === nationOf}">${nationFocus.name === nationOf ? 'Highlighted' : 'Highlight ' + escapeHtml(histNice(nationOf))}</button>` : '') +
     (townAl ? `<button type="button" class="gc-act${nationFocus.alliance === townAl ? ' on' : ''}" data-gc="al" aria-pressed="${nationFocus.alliance === townAl}">${nationFocus.alliance === townAl ? 'Highlighted' : 'Highlight ' + escapeHtml(townAl.name)}</button>` : '') +
-    (hit.kind === 'terr' ? `<button type="button" class="gc-act${nationFocus.alone ? ' on' : ''}" data-gc="alone">${nationFocus.alone ? 'Show everyone' : 'Show alone'}</button>` : '') +
+    (hit.kind === 'terr' || nationOf ? `<button type="button" class="gc-act${nationFocus.alone ? ' on' : ''}" data-gc="alone">${nationFocus.alone ? 'Show everyone' : 'Show alone'}</button>` : '') +
     (canPlan ? '<button type="button" class="gc-act" data-gc="plan">Plan expansion</button>' : '');
   card.innerHTML = `<button type="button" class="gc-x" aria-label="Close">×</button>${body}
     ${acts ? `<div class="gc-acts">${acts}</div>` : ''}
@@ -11686,7 +11765,7 @@ function globeShowCard(hit){
   const ab = card.querySelector('[data-gc="al"]');
   if (ab) ab.onclick = () => { setNationFocus(townAl.name, { alliance: townAl }); globeShowCard(hit); };
   const lb = card.querySelector('[data-gc="alone"]');
-  if (lb) lb.onclick = () => { setNationFocus(nationFocus.name, { alone: !nationFocus.alone }); globeShowCard(hit); };
+  if (lb) lb.onclick = () => { setNationFocus(nationFocus.alone || hit.kind === 'terr' ? nationFocus.name : nationOf, { alone: !nationFocus.alone }); globeShowCard(hit); };
   const pb = card.querySelector('[data-gc="plan"]');
   if (pb) pb.onclick = () => { globeShowCard(null); window.planFromPopup(town.name); };
   card.querySelector('.gc-go').onclick = () => {
@@ -13822,8 +13901,11 @@ function histLayer(ctx, alpha, draw, shadow){
 /* Chunk edges of claims that face another nation (its claims, or its land
    as drawn): the border runs along the claims there. Merged into long runs.
    [x0, z0, x1, z1, ...] in blocks; worked out once per frame. */
-function histClaimEdges(f, box){
-  if (f.cedges) return f.cedges;
+function histClaimEdges(f, box, only){
+  // One nation shown alone keeps its own copy, so the full set stays as it was.
+  const alone = typeof only === 'number';
+  const C = !alone ? f : f.cedgesAlone && f.cedgesAlone.id === only ? f.cedgesAlone : (f.cedgesAlone = { id: only });
+  if (C.cedges) return C.cedges;
   if (f.lite) return [];
   if (hist.playing && f !== liveBorders.frame && !(hist.rec && hist.rec.busy)) return [];   // a playing timelapse moves on before it would show
   /* With a box (a flat view or a video), only the towns there: the whole
@@ -13831,14 +13913,14 @@ function histClaimEdges(f, box){
      view that fits inside the last box reuses it. */
   const inBox = (s, b, m) => !b || !(s.x1 < b[0] - m || s.x0 > b[2] + m || s.z1 < b[1] - m || s.z0 > b[3] + m);
   if (box){
-    const c = f.cedgesBox;
+    const c = C.cedgesBox;
     if (c && box[0] >= c.b[0] && box[1] >= c.b[1] && box[2] <= c.b[2] && box[3] <= c.b[3]) return c.out;
     const w = box[2] - box[0], h = box[3] - box[1];
     box = [box[0] - w * 0.25, box[1] - h * 0.25, box[2] + w * 0.25, box[3] + h * 0.25];
   }
   const out = [];
-  if (box) f.cedgesBox = { b: box, out }; else f.cedges = out;
-  const shapes = (f.shapes || []).filter(s => !s.out && inBox(s, box, 16));
+  if (box) C.cedgesBox = { b: box, out }; else C.cedges = out;
+  const shapes = (f.shapes || []).filter(s => !s.out && (!alone || s.id === only) && inBox(s, box, 16));
   if (!shapes.length || !f.rings || !f.rings.fine) return out;
   const own = new Map(), K = (cx, cz) => (cx + 65536) * 131072 + (cz + 65536);
   for (const s of f.shapes){ const r = s.runs; if (!r || !inBox(s, box, 32)) continue; for (let q = 0; q + 2 < r.length; q += 3) for (let c = 0; c < r[q + 2]; c++) own.set(K(r[q + 1] + c, r[q]), s.out ? HIST_NATIONLESS : s.id); }
@@ -13889,7 +13971,7 @@ function histClaimEdges(f, box){
         const o = own.get(K(nx, nz));
         if (o === me) continue;
         if (o !== undefined){
-          if (o < me) continue;                                     // two claims: drawn once
+          if (o < me && !alone) continue;                                     // two claims: drawn once
         } else {
           const l = landAt(nx * 16 + 8, nz * 16 + 8);
           if (me === HIST_NATIONLESS ? !l : l === me) continue;    // its own land (or, nationless, the wild)
@@ -14333,7 +14415,7 @@ function histRender2D(ctx, f, view, opts){
   ctx.save();
   let cedge = null;
   if (terr && groups && !closeRings && k >= HIST_UNION_FROM_K){
-    const E = histClaimEdges(f, [vx0, vz0, vx1, vz1]);
+    const E = histClaimEdges(f, [vx0, vz0, vx1, vz1], only);
     for (let i = 0; i < E.length; i += 4){
       const x0 = E[i], z0 = E[i + 1], x1 = E[i + 2], z1 = E[i + 3];
       if (x1 < vx0 || x0 > vx1 || z1 < vz0 || z0 > vz1) continue;
@@ -14364,7 +14446,9 @@ function histLabels2D(ctx, f, at, ppb, kc, w, h, scale, capitals){
   // Names first, so the biggest nations always get theirs.
   ctx.textAlign = 'center';
   const onlyName = nationFocus.alone && nationFocus.name ? nationFocus.name.toLowerCase() : null;
-  const keep = (n) => !onlyName || String(n.name || '').toLowerCase() === onlyName;
+  const planId = planBordersOnlyId(f), planN = planId > 0 ? f.nations[planId - 1].name : null;
+  const keep = (n) => planId !== null ? n.name === planN : !onlyName || String(n.name || '').toLowerCase() === onlyName;
+  const names = histLabels2D.names = new Set();
   for (const n of (showNationNames ? f.order.slice(0, 200) : [])){
     if (!keep(n)) continue;
     const [x, y] = at(n.label.x, n.label.z);
@@ -14383,7 +14467,7 @@ function histLabels2D(ctx, f, at, ppb, kc, w, h, scale, capitals){
     if (tw > room){ fs *= room / tw; if (fs < 9 * scale) continue; tw = measure(fs); }
     const b = [x - tw / 2 - 4, y - fs * 0.66, x + tw / 2 + 4, y + fs * 0.66];
     if (clash(b)) continue;
-    boxes.push(b);
+    boxes.push(b); names.add(n.name);
     ctx.lineWidth = Math.max(3, fs * 0.3); ctx.strokeStyle = 'rgba(8,10,9,.55)'; ctx.strokeText(text, x, y);
     ctx.fillStyle = '#ffffff'; ctx.fillText(text, x, y);
   }
@@ -14563,7 +14647,18 @@ function histEnsurePane(map){
 const LIVE_BORDER_DRAW = { towns: false, capitals: false };
 const liveBorders = { frame: null, layer: null, busy: false, again: false, sig: '', source: '' };
 let showLiveBorders = false;
-function liveBordersShown(){ return (showLiveBorders || planBordersOn()) && !hist.on && mapWorld !== 'moon' && !!liveBorders.frame; }
+function liveBordersShown(){ return (showLiveBorders || planBordersMoves()) && !hist.on && mapWorld !== 'moon' && !!liveBorders.frame; }
+/* With Nation borders off, or Show alone pressed, the one piece of land to
+   draw while a nation is being changed (-1 when it has none yet); null when
+   everyone is drawn. */
+function planBordersOnlyId(f){
+  if (hist.on || !f || !f.nations || f !== liveBorders.frame || !planBordersOn()) return null;
+  if (!expansionState.alone && (showLiveBorders || !planBordersMoves())) return null;
+  const a = allianceMode && alliances.list ? allianceGroupFor(expansionState.nation, allianceMode) : null;
+  const want = String(allianceMode ? (a ? a.name : '') : expUnionName()).toLowerCase();
+  const i = f.nations.findIndex(n => n && String(n.name || '').toLowerCase() === want);
+  return i >= 0 ? i + 1 : -1;
+}
 /* ---- what-if borders ------------------------------------------------------
    While towns are being moved between nations in Planning > Nation, the
    nation borders are worked out again as if the moves had happened, the
@@ -14585,7 +14680,7 @@ function planLandEdits(){
   const P = expansionState;
   if (!P.plans.size && !P.saved.length) return null;
   const names = new Set();
-  P.plans.forEach((p, n) => { if (p.locked) names.add(n); });
+  expDrafts().forEach((p, n) => { if (p.locked) names.add(n); });
   P.saved.forEach(g => { if (P.showing.has(g.id)) g.towns.forEach(t => names.add(t.name)); });
   if (!names.size) return null;
   try { expTakenFrom(''); if (expTakenMemo) expTakenMemo.forEach((_v, n) => names.add(n)); } catch (_e) {}
@@ -14907,6 +15002,7 @@ async function liveBordersTrend(snap){
         }
       }
       liveTrend.act = act; liveTrend.was = was; liveTrend.at = Date.now();
+      liveTrend.all = new Map((last && last.towns || []).map(t => [t[0], t[3]]));
     }
     const { act } = liveTrend;
     let was = liveTrend.was;
@@ -14926,7 +15022,7 @@ async function liveBordersTrend(snap){
   } catch (_e) { /* drawn without it */ }
 }
 async function liveBordersUpdate(){
-  if ((!showLiveBorders && !planBordersOn()) || mapWorld === 'moon') return liveBordersPlace();
+  if ((!showLiveBorders && !planBordersMoves()) || mapWorld === 'moon') return liveBordersPlace();
   const amode = allianceMode && alliances.list ? allianceMode : '';
   if (allianceMode && !amode){ liveBordersPlace(); return; }
   if (liveBorders.busy){ liveBorders.again = true; return; }
@@ -15000,6 +15096,8 @@ function liveBordersAt(x, z){
   if (cx < 0 || cz < 0 || cx >= HIST_W || cz >= HIST_H) return null;
   const i = histGridIdx(f, cx, cz), o = i < 0 ? 0 : f.owner[i];
   if (!o || o === HIST_NATIONLESS || (f.free && f.free[i])) return null;
+  const plan = planBordersOnlyId(f);
+  if (plan !== null && o !== plan) return null;
   return f.nations[o - 1] || null;
 }
 /* Pick out what a click landed on: the alliance with an alliance switch on,
@@ -15021,7 +15119,7 @@ function selectTerritory(n){
 }
 function mapBusyWithTool(){
   return !!(irlState.pinning || expansionState.placingNew || expansionState.editing ||
-    (expansionState.mode === 'nation' && expansionState.nation) || highwayState.drawTarget ||
+    planBordersOn() || highwayState.drawTarget ||
     (typeof drawModeArmed === 'function' && drawModeArmed()) ||
     (activeView === 'planning' && (expansionState.mode === 'spots' || townTools.chain.picking)));
 }
@@ -15169,7 +15267,7 @@ function globeDrawHistory(ctx, V, part, frame, opts){
   ctx.save();
   let cedge = null;
   if (terr && groups && !closeRings && k >= HIST_UNION_FROM_K){
-    const E = histClaimEdges(f);
+    const E = histClaimEdges(f, null, only);
     for (let i = 0; i < E.length; i += 4){
       const a = globeProject(V.M, globeVecOfBlock(E[i], E[i + 1]));
       if (!a) continue;
@@ -18189,7 +18287,10 @@ class MapController{
       { group: 'server', label: 'Nation range', globe: true, needs: () => !hist.on,
         meta: () => (hist.on ? 'live only' : ''),
         get: () => showNationRange,
-        set: (v) => { showNationRange = v; renderNationRange(); renderNationCard(); globeRequestDraw(); if (expansionState.editing) renderExpansionPanel(); },
+        set: (v) => { showNationRange = v; renderNationRange(); renderNationCard(); globeRequestDraw(); toolsChainRender(); if (expansionState.editing) renderExpansionPanel(); },
+        when: () => mapWorld !== 'moon' },
+      { group: 'server', label: 'Towns that can join', globe: true, needs: () => !hist.on && showNationRange,
+        get: () => showRangeTowns, set: (v) => setRangeTowns(v),
         when: () => mapWorld !== 'moon' },
       { group: 'server', label: 'Chunk borders', globe: true,
         get: () => showChunkGrid, set: (v) => { setChunkGrid(v); globeRequestDraw(); },
@@ -18739,7 +18840,7 @@ function buildTownPopupHtml(t, opts){
     </details>` : '';
   const al = t.nationName && nationAlliances(t.nationName).length ? `<div class="tc-al">${allianceChipsHtml(t.nationName)}</div>` : '';
   const acts = o.actions === false ? '' : `<div class="tc-acts">
-      ${t.nationName ? `<button type="button" class="tc-btn" onclick="window.focusNationFromPopup('${q(t.nationName)}')">Highlight ${escapeHtml(histNice(t.nationName))}</button>` : ''}
+      ${t.nationName ? `<button type="button" class="tc-btn" onclick="window.focusNationFromPopup('${q(t.nationName)}')">Highlight ${escapeHtml(histNice(t.nationName))}</button><button type="button" class="tc-btn" onclick="window.aloneNationFromPopup('${q(t.nationName)}')">Show alone</button>` : ''}
       <span class="planner-only"><button type="button" class="tc-btn" onclick="window.planFromPopup('${q(t.name)}')">Plan expansion</button><button type="button" class="tc-btn" onclick="window.forecastFromPopup('${q(t.name)}')">42-day forecast</button></span>
     </div>`;
   return `<div class="tc" style="--tc:${escapeHtml(col)}">
@@ -18910,7 +19011,7 @@ function townColors(town){
      claim outlines and the markers pick the override up for free — and a town
      joining Ethiopia comes out in Ethiopia's actual colour instead of its old
      one showing through a translucent wash. */
-  if (expansionState.mode === 'nation' && expansionState.nation){
+  if (planBordersOn()){
     if (expansionState.joining.has(town.name)) return expUnionColors();
     if (expansionState.leaving.has(town.name)){
       return { fill: COLORS.muted, outline: COLORS.danger };
@@ -19049,7 +19150,7 @@ function townsForActiveView(towns){
      towns that are not ours — which the Ethiopia view otherwise filters out
      entirely, leaving nothing to click. The scoping below is skipped while it
      is open, and restored the moment it closes. */
-  if (expansionState.mode === 'nation' && expansionState.nation){
+  if (planBordersOn()){
     const extra = worldCache.towns || [];
     if (extra.length){
       const seen = new Set(list.map(t => t.name));
@@ -19064,7 +19165,7 @@ function townsForActiveView(towns){
     const home = list.filter(t => (t.nationName || '') === HOME_NATION);
     /* The watched nation is drawn alongside, so its towns can be seen and
        clicked while forecasting them. */
-    if (expansionState.mode === 'watch' && watchState.towns.length){
+    if (activeView === 'planning' && expansionState.mode === 'watch' && watchState.towns.length){
       const seen = new Set(home.map(t => t.name));
       return home.concat(watchState.towns.filter(t => !seen.has(t.name)));
     }
@@ -19449,7 +19550,7 @@ function renderNationRange(){
   /* Planned towns: dashed rings where they count, red where they sit
      outside the range and so could not join. */
   const plan = planShape ? planShape.plan : rangePlan(nation);
-  plan.added.concat(plan.outside).forEach(a => {
+  plan.added.concat(plan.outside).filter(a => !a.chain).forEach(a => {
     const out = plan.outside.includes(a);
     L.circleMarker(CoordUtils.mcToLatLng(a.xz[0], a.xz[1]), {
       radius: 4.5, color: out ? COLORS.danger : COLORS.brassHi, weight: 2, dashArray: '3 2',
@@ -19461,7 +19562,7 @@ function renderNationRange(){
 
   /* The payoff: towns inside the frontier that are not this nation's yet,
      each labelled with which of its towns puts them in range. */
-  const reach = rangeReachableTowns(nation);
+  const reach = showRangeTowns ? rangeReachableTowns(nation) : [];
   const free = reach.filter(r => !r.town.nationName), taken = reach.filter(r => r.town.nationName);
   taken.slice(0, 400).forEach(({ town, via, planned }) => {
     L.circleMarker(CoordUtils.mcToLatLng(town.homeX, town.homeZ), {
@@ -19519,16 +19620,19 @@ function expOverlayItems(){
     items.push({ t: 'label', x: town.mcX, z: town.mcZ, name: town.name,
       sub: 'planned' + (town.planned && town.planned.mayor ? ' · ' + town.planned.mayor : '') });
   };
-  expansionState.plans.forEach((plan, name) => {
+  expDrafts().forEach((plan, name) => {
     if (plan.town.planned && expansionState.editing !== name) drawPlanned(plan.town, plan.added);
   });
   expansionState.saved.forEach(g => {
     if (!expansionState.showing.has(g.id)) return;
     g.towns.forEach(t => {
-      if (!t.planned || expansionState.plans.has(t.name)) return;
+      if (!t.planned || expDrafts().has(t.name)) return;
       drawPlanned(expPlannedTown(Object.assign({ name: t.name }, t.planned)), new Set(t.added));
     });
   });
+
+  // Everything below belongs to the tool that is open.
+  if (activeView !== 'planning' && expansionState.mode !== 'town') return items;
 
   /* ---- overclaim watch ----
      Red for towns over their limit now, amber for those that will be within
@@ -19547,7 +19651,7 @@ function expOverlayItems(){
 
   /* ---- town mode ---- */
   if (expansionState.mode === 'town'){
-    expansionState.plans.forEach((plan, name) => {
+    expDrafts().forEach((plan, name) => {
       if (expansionState.editing !== name) return;
       /* Being painted: added and removed in two colours, never two opacities
          of one, since they are opposite decisions. */
@@ -19643,13 +19747,15 @@ function expOverlayItems(){
 }
 
 let rangePlanSigLast = '';
+function rangePlanSync(){
+  const rsig = rangePlanSig();
+  if (rsig === rangePlanSigLast) return;
+  rangePlanSigLast = rsig;
+  if (showNationRange){ renderNationRange(); renderNationCard(); }
+}
 function renderExpansionOverlay(){
   const items = expansionState.items = expOverlayItems();
-  const rsig = rangePlanSig();
-  if (rsig !== rangePlanSigLast){
-    rangePlanSigLast = rsig;
-    if (showNationRange){ renderNationRange(); renderNationCard(); }
-  }
+  rangePlanSync();
   globeRequestDraw();
   const group = mapController && mapController.planLayerGroup;
   if (!group) return;
@@ -19732,23 +19838,27 @@ function globeDrawPlanning(ctx, V, zoomK){
    TOWN SPOTS AND CHAINS (Planning tab)
 
    EarthMC's rules, from its own posts:
-   - a new town has to be founded a few chunks clear of every other town's
-     claims ("New towns must be created at least 3 chunks away from the
-     second closest town", earthmc.net/docs/posts). Towny measures that as
-     a straight-line distance in chunks, so the gap here is a setting
-     (3 by default).
+   - a new town's chunk has to be 3 chunks from every other town's land
+     (earthmc.net/blog/overclaim). Towny measures it in a straight line and
+     rounds up, so 2.24 chunks counts as 3. Checked on 2026-12-23 against the
+     live map: of the towns founded since 20 November that are still one
+     chunk, the closest two sit 2.24 from a neighbour and none sit nearer.
+     Towns have also been founded within 4 chunks of another's home block,
+     so there is no wider rule for home blocks, and out at sea.
    - nation range on Terra Nostra: 5,000 blocks from the capital and 1,500
      from every other member town (earthmc.net/blog/nostra-changes).
    Land and sea come from the same map pictures the nation borders use, so
    close to the coast a spot is only as exact as those (64 blocks).
    ========================================================================= */
 const townTools = {
-  gap: (() => { try { const v = Number(localStorage.getItem('townGap')); return v >= 2 && v <= 6 ? v : 3; } catch (_e) { return 3; } })(),
-  ROOM: 4,                 // extra clear chunks round a spot for it to count as "room to grow"
+  gap: (() => { try { const v = Number(localStorage.getItem('townGap')); return v >= 3 && v <= 6 ? v : 3; } catch (_e) { return 3; } })(),
+  RULE: 3,                 // the game's own gap; chains can keep a wider one
+  wide: (() => { try { const v = Number(localStorage.getItem('townGapWidth')); return [12, 24, 48].includes(v) ? v : 24; } catch (_e) { return 24; } })(),
   land: null, landP: null,
-  spots: null,             // the last grid worked out { key, cx0, cz0, W, H, cls, near }
-  layer: null, overlay: null, info: null,
-  chain: { nation: '', target: null, targetName: '', double: false, sea: false, picking: false, result: null, busy: false },
+  spots: null,             // the gaps last worked out, and the area they cover
+  spotsTimer: 0, spotsWait: 0, spotsAt: '', layer: null, info: null,
+  chain: { nation: '', target: null, targetName: '', double: false, sea: false, picking: false, result: null, busy: false,
+    town: '', toText: '', toNote: '', typing: null, run: 0 },   // town: the target when it is a town, not a spot
   boxes: new WeakMap(),
 };
 function toolsOn(mode){ return activeView === 'planning' && expansionState.mode === mode && mapWorld !== 'moon'; }
@@ -19795,43 +19905,136 @@ function toolsEdt(set, W, H){
   for (let x = 0; x < W; x++) pass(H, (y) => g[y * W + x], (y, val) => { g[y * W + x] = val; });
   return g;                                   // squared distances
 }
-/* Every chunk in a box: 0 can't (sea, claimed or too close), 1 fits,
-   2 fits with room to grow. Null when the box is too big to be useful. */
-function toolsSpotGrid(cx0, cz0, cx1, cz1){
-  const W = cx1 - cx0, H = cz1 - cz0;
-  if (W <= 0 || H <= 0 || W * H > 700000) return null;
-  const gap = townTools.gap, room = gap + townTools.ROOM;
-  const key = [cx0, cz0, cx1, cz1, gap, (worldCache.towns || []).length, state.lastSync || 0, !!townTools.land].join('|');
-  if (townTools.spots && townTools.spots.key === key) return townTools.spots;
+/* The gaps between towns inside a box of chunks. Land counts as a gap when it
+   is closed in by the claims around it: grow every claim by half the gap
+   width, shrink the result back, and what stays filled lay between towns.
+   Open wilderness and the outer side of a lone town never do. Inside a gap,
+   a chunk fits a new town when the game's rule allows it. */
+function toolsSpotFind(box, key){
+  const wide = townTools.wide / 2, M = Math.ceil(wide * 2) + 24;
+  const cx0 = box[0] - M, cz0 = box[1] - M, W = box[2] + M - cx0, H = box[3] + M - cz0;
   const claimed = new Uint8Array(W * H), owner = new Int32Array(W * H).fill(-1), list = [];
   ncAllTowns().forEach(t => {
     if (t.isMoon || !t.claimChunks || !t.claimChunks.length) return;
     const b = toolsTownBox(t);
-    if (b[2] < cx0 || b[0] >= cx1 || b[3] < cz0 || b[1] >= cz1) return;
+    if (b[2] < cx0 || b[0] >= cx0 + W || b[3] < cz0 || b[1] >= cz0 + H) return;
     const id = list.push(t) - 1;
     for (const [x, z] of t.claimChunks){
+      if (x < cx0 || x >= cx0 + W || z < cz0 || z >= cz0 + H) continue;
       const i = (z - cz0) * W + (x - cx0);
-      if (x >= cx0 && x < cx1 && z >= cz0 && z < cz1){ claimed[i] = 1; owner[i] = id; }
+      claimed[i] = 1; owner[i] = id;
     }
   });
-  const d2 = toolsEdt(claimed, W, H);
-  const cls = new Uint8Array(W * H);
-  const g2 = gap * gap, r2 = room * room;
-  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++){
-    const i = z * W + x;
-    if (d2[i] < g2) continue;
-    if (!toolsIsLandBlock((cx0 + x) * 16 + 8, (cz0 + z) * 16 + 8)) continue;
-    cls[i] = d2[i] >= r2 ? 2 : 1;
+  const out = { key, box, fits: [], tight: [] };
+  if (!list.length) return out;
+  const near2 = toolsEdt(claimed, W, H), w2 = wide * wide, away = new Uint8Array(W * H);
+  for (let i = 0; i < away.length; i++) away[i] = near2[i] > w2 ? 1 : 0;
+  const far2 = toolsEdt(away, W, H);
+  // 1: in a gap but too close to a town. 2: in a gap and a town fits.
+  const cls = new Uint8Array(W * H), min2 = (townTools.RULE - 1) * (townTools.RULE - 1);
+  for (let i = 0; i < cls.length; i++){
+    if (claimed[i] || away[i] || far2[i] <= w2) continue;
+    if (!toolsIsLandBlock((cx0 + i % W) * 16 + 8, (cz0 + Math.floor(i / W)) * 16 + 8)) continue;
+    cls[i] = near2[i] > min2 ? 2 : 1;
   }
-  townTools.spots = { key, cx0, cz0, W, H, cls, d2, claimed };
-  return townTools.spots;
+  const seen = new Uint8Array(W * H), done = new Uint8Array(W * H);
+  const flood = (from, mark, ok) => {
+    const cells = [from]; mark[from] = 1;
+    for (let k = 0; k < cells.length; k++){
+      const i = cells[k], x = i % W, z = (i - x) / W;
+      if (x > 0 && !mark[i - 1] && ok(i - 1)){ mark[i - 1] = 1; cells.push(i - 1); }
+      if (x < W - 1 && !mark[i + 1] && ok(i + 1)){ mark[i + 1] = 1; cells.push(i + 1); }
+      if (z > 0 && !mark[i - W] && ok(i - W)){ mark[i - W] = 1; cells.push(i - W); }
+      if (z < H - 1 && !mark[i + W] && ok(i + W)){ mark[i + W] = 1; cells.push(i + W); }
+    }
+    return cells;
+  };
+  const inBox = (i) => { const x = cx0 + i % W, z = cz0 + Math.floor(i / W); return x >= box[0] && x < box[2] && z >= box[1] && z < box[3]; };
+  const rings = (cells) => traceChunkOutlines(cells.map(i => [cx0 + i % W, cz0 + Math.floor(i / W)])) || [];
+  for (let s = 0; s < cls.length; s++){
+    if (!cls[s] || seen[s]) continue;
+    const gap = flood(s, seen, i => cls[i] > 0);
+    if (!gap.some(inBox)) continue;
+    // A bay in one town's own land is not a gap between towns.
+    const sides = new Set();
+    for (const i of gap){
+      const x = i % W;
+      if (x > 0 && owner[i - 1] >= 0) sides.add(owner[i - 1]);
+      if (x < W - 1 && owner[i + 1] >= 0) sides.add(owner[i + 1]);
+      if (i >= W && owner[i - W] >= 0) sides.add(owner[i - W]);
+      if (i < cls.length - W && owner[i + W] >= 0) sides.add(owner[i + W]);
+    }
+    if (sides.size < 2) continue;
+    const tight = [];
+    for (const i of gap){
+      if (cls[i] === 1){ tight.push(i); continue; }
+      if (done[i]) continue;
+      const cells = flood(i, done, j => cls[j] === 2);
+      let at = cells[0];
+      for (const c of cells) if (near2[c] > near2[at] || (near2[c] === near2[at] && c < at)) at = c;
+      const ax = at % W, az = Math.floor(at / W), byTown = new Map(), r = Math.ceil(wide) + 1;
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++){
+        const x = ax + dx, z = az + dz;
+        if (x < 0 || z < 0 || x >= W || z >= H) continue;
+        const o = owner[z * W + x];
+        if (o >= 0) byTown.set(o, Math.min(byTown.has(o) ? byTown.get(o) : Infinity, dx * dx + dz * dz));
+      }
+      out.fits.push({ cx: cx0 + ax, cz: cz0 + az, size: cells.length, rings: rings(cells),
+        towns: [...byTown.entries()].sort((p, q) => p[1] - q[1]).slice(0, 2).map(e => list[e[0]].name) });
+    }
+    if (tight.length > 2) out.tight.push({ at: [cx0 + tight[0] % W, cz0 + Math.floor(tight[0] / W)], fits: tight.length < gap.length, rings: rings(tight) });
+  }
+  out.fits.sort((p, q) => q.size - p.size);
+  return out;
+}
+/* The chunks in view, on either map. */
+function toolsSpotView(){
+  if (mapProjection === 'globe'){
+    const V = globe.view, c = V && globePick(globe.w / 2, globe.h / 2);
+    if (!c) return null;
+    const hz = globe.h / 2 * V.bpp, hx = globe.w / 2 * V.bpp / Math.max(0.4, Math.cos(globe.lat * GLOBE_D2R));
+    return [(c.x - hx) / 16, (c.z - hz) / 16, (c.x + hx) / 16, (c.z + hz) / 16].map(Math.round);
+  }
+  const b = mapController.map.getBounds();
+  const a = CoordUtils.latLngToMc(b.getNorthWest()), c = CoordUtils.latLngToMc(b.getSouthEast());
+  return [Math.min(a.x, c.x) / 16, Math.min(a.z, c.z) / 16, Math.max(a.x, c.x) / 16, Math.max(a.z, c.z) / 16].map(Math.round);
+}
+function toolsSpotKey(){ return [townTools.wide, ncAllTowns().length, state.lastSync || 0, worldCache.fetchedAt || 0, !!townTools.land].join('|'); }
+/* Works the gaps out for the view, unless what is there already covers it. */
+function toolsSpotRefresh(){
+  const v = toolsSpotView();
+  if (!v) return;
+  const key = toolsSpotKey(), was = townTools.spots;
+  const have = was && was.key === key && v[0] >= was.box[0] && v[1] >= was.box[1] && v[2] <= was.box[2] && v[3] <= was.box[3];
+  if (!have){
+    const px = (v[2] - v[0]) * 0.15, pz = (v[3] - v[1]) * 0.15, S = 32;
+    const box = [Math.floor((v[0] - px) / S) * S, Math.floor((v[1] - pz) / S) * S, Math.ceil((v[2] + px) / S) * S, Math.ceil((v[3] + pz) / S) * S];
+    if ((box[2] - box[0]) * (box[3] - box[1]) > (IS_SMALL_SCREEN ? 350000 : 900000)){ townTools.info = { tooFar: true }; toolsPanelNote(); return; }
+    townTools.spots = toolsSpotFind(box, key);
+    toolsSpotsPaint();
+  }
+  const g = townTools.spots, inView = (x, z) => x >= v[0] && x <= v[2] && z >= v[1] && z <= v[3];
+  townTools.info = { fits: g.fits.filter(f => inView(f.cx, f.cz)), tight: g.tight.filter(t => !t.fits && inView(t.at[0], t.at[1])).length };
+  toolsPanelNote();
+}
+/* On the globe the view changes every frame while it turns, so the work waits
+   for it to settle. What is drawn meanwhile keeps its place on the map. */
+function toolsSpotSoon(){
+  const v = toolsSpotView(), at = v ? v.join() + '|' + toolsSpotKey() : '';
+  if (at === townTools.spotsAt) return;
+  townTools.spotsAt = at;
+  const now = Date.now();
+  if (!townTools.spotsTimer) townTools.spotsWait = now;
+  else if (now - townTools.spotsWait < 1500) clearTimeout(townTools.spotsTimer);
+  else return;
+  townTools.spotsTimer = setTimeout(() => { townTools.spotsTimer = 0; if (toolsOn('spots')){ toolsSpotRefresh(); globeRequestDraw(); } }, 160);
 }
 /* Is a chunk a legal place for a new town, from the claim index alone (no grid). */
 function toolsSpotOk(cx, cz){
   const gap = townTools.gap, idx = chunkOwnerIndex();
   if (!toolsIsLandBlock(cx * 16 + 8, cz * 16 + 8)) return false;
   for (let dz = -gap + 1; dz < gap; dz++) for (let dx = -gap + 1; dx < gap; dx++){
-    if (dx * dx + dz * dz >= gap * gap) continue;
+    if (dx * dx + dz * dz > (gap - 1) * (gap - 1)) continue;      // rounded up, as the game does
     if (idx.has(expKey(cx + dx, cz + dz))) return false;
   }
   return true;
@@ -19850,103 +20053,75 @@ function toolsNearestTown(cx, cz, maxR){
   return null;
 }
 
-/* ---- the spots layer: a picture of the chunk grid in view ---------------- */
-/* Everywhere a town can't go is dimmed; every area where one can is
-   outlined in green, and filled where there is room to grow. Drawn a few
-   pixels a chunk so the outlines stay sharp. */
-function toolsSpotCanvas(g){
-  const S = Math.max(1, Math.min(6, Math.floor(Math.sqrt(4e6 / (g.W * g.H)))));
-  const c = document.createElement('canvas'); c.width = g.W * S; c.height = g.H * S;
-  const x = c.getContext('2d');
-  const cls = g.cls, W = g.W, H = g.H;
-  x.fillStyle = 'rgba(8,10,12,0.55)';
-  for (let z = 0; z < H; z++){
-    let a = -1;
-    for (let i = 0; i <= W; i++){
-      const off = i < W && !cls[z * W + i];
-      if (off && a < 0) a = i;
-      if (!off && a >= 0){ x.fillRect(a * S, z * S, (i - a) * S, S); a = -1; }
-    }
+/* ---- the spots layer ------------------------------------------------------ */
+const SPOT_LOOK = {
+  fit: { color: '#4ade80', weight: 2, opacity: 1, fillColor: '#4ade80', fillOpacity: .42 },
+  tight: { color: '#f87171', weight: 1, opacity: .55, fillColor: '#ef4444', fillOpacity: .2 },
+};
+function toolsSpotLabel(f){
+  return `A town fits here${f.towns.length > 1 ? ', between ' + f.towns.join(' and ') : ''} · X ${CoordUtils.fmt(f.cx * 16 + 8)} Z ${CoordUtils.fmt(f.cz * 16 + 8)}`;
+}
+/* The flat map's copy: outlines at their own coordinates, so Leaflet moves
+   and scales them with everything else. */
+function toolsSpotsPaint(){
+  const mc = mapController, g = townTools.spots;
+  if (!townTools.layer) return;
+  townTools.layer.clearLayers();
+  if (!g || !toolsOn('spots') || mapProjection === 'globe') return;
+  if (!mc.map.getPane('spotsPane')){
+    mc.map.createPane('spotsPane');
+    mc.map.getPane('spotsPane').style.zIndex = 390;
+    mc.map.getPane('spotsPane').style.pointerEvents = 'none';
+    townTools.canvas = L.canvas({ pane: 'spotsPane', padding: 0.5 });
   }
-  x.fillStyle = 'rgba(74,222,128,0.34)';
-  for (let z = 0; z < H; z++){
-    let a = -1;
-    for (let i = 0; i <= W; i++){
-      const on = i < W && cls[z * W + i] === 2;
-      if (on && a < 0) a = i;
-      if (!on && a >= 0){ x.fillRect(a * S, z * S, (i - a) * S, S); a = -1; }
-    }
-  }
-  x.fillStyle = 'rgba(74,222,128,0.10)';
-  for (let z = 0; z < H; z++){
-    let a = -1;
-    for (let i = 0; i <= W; i++){
-      const on = i < W && cls[z * W + i] === 1;
-      if (on && a < 0) a = i;
-      if (!on && a >= 0){ x.fillRect(a * S, z * S, (i - a) * S, S); a = -1; }
-    }
-  }
-  if (S >= 2){
-    const lw = Math.max(1, Math.round(S / 3));
-    x.fillStyle = '#4ade80';
-    for (let z = 0; z < H; z++) for (let i = 0; i < W; i++){
-      if (!cls[z * W + i]) continue;
-      const px = i * S, pz = z * S;
-      if (i === 0 || !cls[z * W + i - 1]) x.fillRect(px, pz, lw, S);
-      if (i === W - 1 || !cls[z * W + i + 1]) x.fillRect(px + S - lw, pz, lw, S);
-      if (z === 0 || !cls[(z - 1) * W + i]) x.fillRect(px, pz, S, lw);
-      if (z === H - 1 || !cls[(z + 1) * W + i]) x.fillRect(px, pz + S - lw, S, lw);
-    }
-  }
-  return c;
+  const add = (list, look) => list.forEach(a => {
+    if (a.rings.length) L.polygon(a.rings.map(r => r.map(([x, z]) => CoordUtils.mcToLatLng(x, z))),
+      Object.assign({ pane: 'spotsPane', renderer: townTools.canvas, interactive: false, pmIgnore: true }, look)).addTo(townTools.layer);
+  });
+  add(g.tight, SPOT_LOOK.tight); add(g.fits, SPOT_LOOK.fit);
+  g.fits.forEach(f => L.circleMarker(CoordUtils.mcToLatLng(f.cx * 16 + 8, f.cz * 16 + 8), { radius: 5, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1, pmIgnore: true })
+    .bindTooltip(escapeHtml(toolsSpotLabel(f)), { direction: 'top', className: 'claim-tooltip' })
+    .on('click', (e) => { L.DomEvent.stop(e); toolsMapClick(f.cx * 16 + 8, f.cz * 16 + 8, e.latlng); })
+    .addTo(townTools.layer));
 }
 function toolsSpotsRender(){
   const mc = mapController;
   if (!mc || !mc.map) return;
   if (!townTools.layer) townTools.layer = L.layerGroup().addTo(mc.map);
-  if (townTools.overlay){ townTools.layer.removeLayer(townTools.overlay); townTools.overlay = null; }
-  townTools.info = null;
-  if (!toolsOn('spots') || mapProjection === 'globe'){
-    const hp0 = mc.map.getPane('histPane'); if (hp0) hp0.style.opacity = '';
-    toolsPanelNote(); return;
-  }
-  if (!townTools.land){ toolsLand().then(() => { if (toolsOn('spots')) toolsSpotsRender(); }); }
-  const b = mc.map.getBounds();
-  const a = CoordUtils.latLngToMc(b.getNorthWest()), c = CoordUtils.latLngToMc(b.getSouthEast());
-  const x0 = Math.min(a.x, c.x), x1 = Math.max(a.x, c.x), z0 = Math.min(a.z, c.z), z1 = Math.max(a.z, c.z);
-  const g = toolsSpotGrid(Math.floor(x0 / 16) - 2, Math.floor(z0 / 16) - 2, Math.ceil(x1 / 16) + 2, Math.ceil(z1 / 16) + 2);
-  townTools.info = g ? toolsSpotCount(g) : { tooFar: true };
-  toolsPanelNote();
-  if (!g) return;
-  /* Nation colours fade right down while spots are shown, so the green
-     reads against the plain map. */
-  const hp = mc.map.getPane('histPane');
-  if (hp) hp.style.opacity = '0.22';
-  if (!mc.map.getPane('spotsPane')){
-    mc.map.createPane('spotsPane');
-    mc.map.getPane('spotsPane').style.zIndex = 390;
-    mc.map.getPane('spotsPane').style.pointerEvents = 'none';
-  }
-  const url = toolsSpotCanvas(g).toDataURL();
-  townTools.overlay = L.imageOverlay(url, [CoordUtils.mcToLatLng(g.cx0 * 16, g.cz0 * 16), CoordUtils.mcToLatLng((g.cx0 + g.W) * 16, (g.cz0 + g.H) * 16)],
-    { interactive: false, className: 'spots-overlay', pane: 'spotsPane' }).addTo(townTools.layer);
+  const on = toolsOn('spots'), hp = mc.map.getPane('histPane');
+  // Nation colours step back while the gaps are shown.
+  if (hp) hp.style.opacity = on && mapProjection !== 'globe' ? '0.22' : '';
+  if (!on){ townTools.layer.clearLayers(); return; }
+  if (!townTools.land){ toolsLand().then(() => { if (toolsOn('spots')) toolsSpotsRender(); }); return; }
+  if (mapProjection === 'globe'){ townTools.layer.clearLayers(); townTools.spotsAt = ''; globeRequestDraw(); return; }
+  if (!townTools.layer.getLayers().length) toolsSpotsPaint();
+  toolsSpotRefresh();
 }
-function toolsSpotCount(g){
-  let fit = 0, safe = 0;
-  for (let i = 0; i < g.cls.length; i++){ if (g.cls[i] === 1) fit++; else if (g.cls[i] === 2) safe++; }
-  return { fit, safe };
+function toolsSpotsGlobe(ctx, V, hits){
+  if (!townTools.land){ toolsLand().then(() => globeRequestDraw()); return; }
+  toolsSpotSoon();
+  const g = townTools.spots;
+  if (!g) return;
+  const draw = (list, look) => globeDrawPolys(ctx, V, list.filter(a => a.rings.length).map(a => a.rings.map(r => ({ e: globeRing(r, 256, null, true) }))),
+    { fill: look.fillColor, fillAlpha: look.fillOpacity, stroke: look.color, strokeAlpha: look.opacity, width: look.weight }, null);
+  draw(g.tight, SPOT_LOOK.tight); draw(g.fits, SPOT_LOOK.fit);
+  g.fits.forEach(f => {
+    const p = globeProject(V.M, globeVecOfBlock(f.cx * 16 + 8, f.cz * 16 + 8));
+    if (!p) return;
+    ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, Math.PI * 2); ctx.fillStyle = '#16a34a'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    hits.push({ x: p[0], y: p[1], r: 8, kind: 'label', label: toolsSpotLabel(f) });
+  });
 }
 /* What a click on a chunk means, in words. */
 function toolsSpotText(cx, cz){
-  const gap = townTools.gap;
-  const own = chunkOwnerAt(cx, cz);
+  const own = chunkOwnerAt(cx, cz), rule = townTools.RULE;
   if (own) return `<b>${escapeHtml(own.name)}</b> already claims this chunk.`;
-  if (!toolsIsLandBlock(cx * 16 + 8, cz * 16 + 8)) return 'Sea. A town can’t be founded here.';
-  const near = toolsNearestTown(cx, cz, 24);
-  if (near && near.dist < gap) return `Too close to <b>${escapeHtml(near.town.name)}</b>: ${near.dist.toFixed(1)} chunks from its land, ${gap} needed.`;
-  const room = near ? near.dist - gap : null;
-  return `<b>A town can be founded here.</b><br>${near ? `Nearest town ${escapeHtml(near.town.name)}, ${near.dist.toFixed(1)} chunks away` : 'No town within 24 chunks'}` +
-    (room !== null && room < townTools.ROOM ? '. Tight: little room to grow before it meets them.' : '. Room to grow.') +
+  const near = toolsNearestTown(cx, cz, 24), d = near ? Math.ceil(near.dist) : 0, one = (n) => n + ' chunk' + (n === 1 ? '' : 's');
+  if (near && d < rule) return `<b>Too close to ${escapeHtml(near.town.name)}.</b><br>${one(d)} from its land, and the game needs ${rule}.`;
+  const sea = !toolsIsLandBlock(cx * 16 + 8, cz * 16 + 8);
+  return `<b>A town can be founded here.</b><br>${near ? `${one(d)} from ${escapeHtml(near.town.name)}` : 'No town within 24 chunks'}.` +
+    (sea ? ' This is open water.' : '') +
     `<br><span class="mono">/t new · X ${CoordUtils.fmt(cx * 16 + 8)} Z ${CoordUtils.fmt(cz * 16 + 8)}</span>`;
 }
 
@@ -20006,7 +20181,108 @@ function toolsPath(ax, az, bx, bz, sea, avoid, seaMax){
 /* Lay towns along the path. Single: each new town has to be in range of at
    least one town of the nation (or an earlier new one). Double: of at
    least two, so losing any one town never breaks the chain. */
+/* The land joined to a block point without crossing water, as a mask of the
+   64-block grid. Null when the point is not on land. */
+function toolsLandmass(x, z){
+  const land = townTools.land;
+  if (!land) return null;
+  const at = toolsLandCell(x, z);
+  if (at < 0) return null;
+  const seen = new Uint8Array(land.length), q = [at];
+  seen[at] = 1;
+  while (q.length){
+    const i = q.pop(), cx = i % HIST_W, cz = (i - cx) / HIST_W;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++){
+      const nx = cx + dx, nz = cz + dz;
+      if (nx < 0 || nz < 0 || nx >= HIST_W || nz >= HIST_H) continue;
+      const j = nz * HIST_W + nx;
+      if (!seen[j] && land[j]){ seen[j] = 1; q.push(j); }
+    }
+  }
+  return seen;
+}
+/* The land cell a point is on, or the one beside it: a harbour town's home
+   plot can fall in a cell that is mostly water. -1 when there is none. */
+function toolsLandCell(x, z){
+  const land = townTools.land;
+  const cx = Math.floor((x - HIST_X0) / HIST_CELL), cz = Math.floor((z - HIST_Z0) / HIST_CELL);
+  for (let r = 0; r <= 2; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++){
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+    const nx = cx + dx, nz = cz + dz;
+    if (nx < 0 || nz < 0 || nx >= HIST_W || nz >= HIST_H) continue;
+    if (land[nz * HIST_W + nx]) return nz * HIST_W + nx;
+  }
+  return -1;
+}
+/* The town being chained to, as it stands now, or null for a plain spot. */
+function toolsChainTown(){
+  const ch = townTools.chain;
+  return ch.town ? ncAllTowns().find(t => !t.isMoon && t.name === ch.town) || null : null;
+}
+/* A town can always be reached if any route exists, so when there is no way
+   over land the sea is tried without being asked. */
 function toolsChainPlan(){
+  const ch = townTools.chain, t = toolsChainTown();
+  if (ch.town && !t){ ch.result = { error: ch.town + ' is no longer on the map.' }; return; }
+  if (t){
+    ch.target = { x: t.homeX, z: t.homeZ };
+    if (rangeIsOwn(t, ch.nation)){ ch.result = { towns: [], done: true, own: true, note: `${t.name} is already in ${ch.nation}.` }; return; }
+  }
+  toolsChainLay(ch.sea);
+  if (t && !ch.sea && ch.result && ch.result.error && ch.result.route){
+    const dry = ch.result;
+    toolsChainLay(true);
+    if (ch.result && ch.result.error) ch.result = dry.towns && dry.towns.length ? dry : ch.result;
+    else if (ch.result) ch.result.overSea = true;
+  }
+}
+/* Double links, laid as one problem rather than town by town: of every way to
+   place them along the route, the fewest towns, then the most even spacing.
+   Each new town is in reach of two that come before it (new or already the
+   nation's), and so is the target, so any single one can fall. Taking the
+   furthest spot each time also gives two links, but in tight pairs with a
+   long gap between, and a pair falls together. */
+function toolsChainDouble(path, target, realCovers){
+  const R = RANGE_FROM_TOWN - 16, apart = townTools.gap * 32, C = [], had = new Set();
+  path.forEach(([px, pz]) => {
+    const cx = Math.floor(px / 16), cz = Math.floor(pz / 16);
+    for (let r = 0; r <= 24; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++){
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r || !toolsSpotOk(cx + dx, cz + dz)) continue;
+      const key = expKey(cx + dx, cz + dz);
+      if (!had.has(key)){ had.add(key); const x = (cx + dx) * 16 + 8, z = (cz + dz) * 16 + 8; C.push({ x, z, real: Math.min(2, realCovers(x, z)) }); }
+      return;
+    }
+  });
+  const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const better = (n, c, s) => !s || n < s.n || (n === s.n && c < s.c);
+  // at[j]: best way to have j as the last town and i as the one before (-1: none).
+  const at = C.map(() => new Map()), end = { x: target.x, z: target.z, real: Math.min(2, realCovers(target.x, target.z)) };
+  let best = null, far = null;
+  for (let j = 0; j < C.length; j++){
+    const t = C[j];
+    if (t.real >= 2) at[j].set(-1, { n: 1, c: 0, h: null });
+    for (let i = 0; i < j; i++){
+      if (!at[i].size) continue;
+      const d = gap(C[i], t);
+      if (d > R || d < apart) continue;
+      at[i].forEach((s, h) => {
+        if (t.real + 1 + (h >= 0 && gap(C[h], t) <= R ? 1 : 0) < 2) return;
+        if (better(s.n + 1, s.c + d * d, at[j].get(i))) at[j].set(i, { n: s.n + 1, c: s.c + d * d, h });
+      });
+    }
+    at[j].forEach((s, i) => {
+      far = [i, j];
+      const d = gap(t, end);
+      if (end.real + (d <= R ? 1 : 0) + (i >= 0 && gap(C[i], end) <= R ? 1 : 0) < 2) return;
+      if (better(s.n, s.c + d * d, best)) best = { n: s.n, c: s.c + d * d, at: [i, j] };
+    });
+  }
+  const out = [];
+  let [i, j] = best ? best.at : far || [-1, -1];
+  while (j >= 0){ const s = at[j].get(i); out.push(C[j]); j = i; i = s.h === null ? -1 : s.h; }
+  return { towns: out.reverse(), done: !!best };
+}
+function toolsChainLay(bySea){
   const ch = townTools.chain;
   ch.result = null;
   const nation = ch.nation, target = ch.target;
@@ -20014,11 +20290,26 @@ function toolsChainPlan(){
   const anchors = rangeAnchors(nation).map(a => ({ name: a.name, x: a.xz[0], z: a.xz[1], r: a.isCapital ? RANGE_FROM_CAPITAL : RANGE_FROM_TOWN, real: true }));
   if (!anchors.length){ ch.result = { error: 'None of ' + nation + '’s towns are loaded. Load every town in the Global tab first.' }; return; }
   const need = ch.double ? 2 : 1;
-  const covers = (x, z, list) => { let n = 0; for (const a of list) if (Math.hypot(a.x - x, a.z - z) <= a.r) n++; return n; };
+  /* New links stop a chunk short of the full reach, so a town founded a few
+     blocks off its spot still holds the chain together. */
+  const slack = (a) => a.r - (a.real ? 0 : 16);
+  const covers = (x, z, list) => { let n = 0; for (const a of list) if (Math.hypot(a.x - x, a.z - z) <= slack(a)) n++; return n; };
   if (covers(target.x, target.z, anchors) >= need){ ch.result = { towns: [], path: [], done: true, note: 'Already in range, no new towns needed.' }; return; }
   // Start from the town nearest the target, then follow land.
   let start = anchors[0], bd = Infinity;
-  for (const a of anchors){ const d = Math.hypot(a.x - target.x, a.z - target.z) - (a.r - RANGE_FROM_TOWN); if (d < bd){ bd = d; start = a; } }
+  /* Over land, a town on the same landmass as the target comes before a
+     nearer one across the water. */
+  const mass = bySea ? null : toolsLandmass(target.x, target.z);
+  let joined = false;
+  /* A double chain has to leave from a town that already has a second one in
+     reach, or its first new town could never have two links. */
+  const paired = ch.double ? anchors.filter(a => covers(a.x, a.z, anchors) >= 2) : anchors;
+  for (const a of paired.length ? paired : anchors){
+    const at = mass ? toolsLandCell(a.x, a.z) : -1, on = at >= 0 && !!mass[at];
+    if (joined && !on) continue;
+    const d = Math.hypot(a.x - target.x, a.z - target.z) - (a.r - RANGE_FROM_TOWN);
+    if (d < bd || (on && !joined)){ bd = d; start = a; joined = on; }
+  }
   /* Other towns' land costs four times as much to cross, so the route keeps
      to open ground where it can, which is where new towns can go. */
   const avoid = new Uint8Array(HIST_W * HIST_H);
@@ -20030,15 +20321,33 @@ function toolsChainPlan(){
     }
   });
   // Half a link out from each shore: 11 cells (700 blocks) single, 5 double.
-  const path = toolsPath(start.x, start.z, target.x, target.z, ch.sea, avoid, ch.double ? 5 : 11);
-  if (!path){ ch.result = { error: ch.sea ? 'No route found to there.' : 'No land route to there. Tick "Cross the sea" to allow sea crossings.' }; return; }
+  let path = toolsPath(start.x, start.z, target.x, target.z, bySea, avoid, ch.double ? 5 : 11);
+  let twin = null;
+  if (ch.double){
+    const lay = () => { twin = path && toolsChainDouble(path, target, (x, z) => covers(x, z, anchors)); };
+    lay();
+    // No narrow crossing will do: try wider ones, with a town close to each shore.
+    if (bySea && !(twin && twin.done)){
+      const first = [path, twin];
+      path = toolsPath(start.x, start.z, target.x, target.z, true, avoid, 9); lay();
+      if (!(twin && twin.done) && first[0]) [path, twin] = first;
+    }
+  }
+  if (!path){ ch.result = { route: true, error: bySea ? 'No route found to there.' : 'No land route to there. Tick "Cross the sea" to allow sea crossings.' }; return; }
   const placed = [], all = anchors.slice();
+  if (twin) twin.towns.forEach(c => {
+    const t = { name: 'New town ' + (placed.length + 1), x: c.x, z: c.z, r: RANGE_FROM_TOWN };
+    t.link = all.map(a => ({ name: a.name, d: Math.round(Math.hypot(a.x - t.x, a.z - t.z)), ok: Math.hypot(a.x - t.x, a.z - t.z) <= slack(a) }))
+      .filter(a => a.ok).sort((p, q) => p.d - q.d).slice(0, 2);
+    placed.push(t); all.push(t);
+  });
+  if (twin && !twin.done){ ch.result = { route: true, error: `Ran out of open land for a double chain after ${placed.length} new towns.`, path, towns: placed }; return; }
   let k = 0, guard = 0;
   while (covers(target.x, target.z, all) < need && guard++ < 200){
     // The furthest point along the path still covered well enough.
     let far = -1;
     for (let i = k; i < path.length; i++){ if (covers(path[i][0], path[i][1], all) >= need) far = i; else if (i > far + 40) break; }
-    if (far < k){ ch.result = { error: 'The route crosses a gap wider than a town’s range' + (ch.sea ? '' : ' (sea)') + '.', path, towns: placed }; return; }
+    if (far < k){ ch.result = { route: true, error: 'The route crosses a gap wider than a town’s range' + (bySea ? '' : ' (sea)') + '.', path, towns: placed }; return; }
     // Walk back from there to the first spot a town can be founded.
     let spot = null;
     for (let i = far; i >= k && !spot; i--){
@@ -20052,14 +20361,16 @@ function toolsChainPlan(){
         if (toolsSpotOk(cx + dx, cz + dz)) spot = { x, z, at: i };
       }
     }
-    if (!spot || spot.at <= k && placed.length){ ch.result = { error: `Ran out of open land for new towns after ${placed.length} along the route.`, path, towns: placed }; return; }
+    if (!spot || spot.at <= k && placed.length){ ch.result = { route: true, error: `Ran out of open land for new towns after ${placed.length} along the route.`, path, towns: placed }; return; }
     const t = { name: 'New town ' + (placed.length + 1), x: spot.x, z: spot.z, r: RANGE_FROM_TOWN };
-    t.link = all.filter(a => Math.hypot(a.x - t.x, a.z - t.z) <= a.r).sort((p, q) => Math.hypot(p.x - t.x, p.z - t.z) - Math.hypot(q.x - t.x, q.z - t.z)).slice(0, need)
+    t.link = all.filter(a => Math.hypot(a.x - t.x, a.z - t.z) <= slack(a)).sort((p, q) => Math.hypot(p.x - t.x, p.z - t.z) - Math.hypot(q.x - t.x, q.z - t.z)).slice(0, need)
       .map(a => ({ name: a.name, d: Math.round(Math.hypot(a.x - t.x, a.z - t.z)) }));
     placed.push(t); all.push(t);
     k = Math.max(k + 1, spot.at);
   }
-  ch.result = { towns: placed, path, start: start.name, done: covers(target.x, target.z, all) >= need };
+  const near = all.map(a => ({ name: a.name, d: Math.round(Math.hypot(a.x - target.x, a.z - target.z)), ok: Math.hypot(a.x - target.x, a.z - target.z) <= slack(a) }))
+    .filter(a => a.ok).sort((p, q) => p.d - q.d).slice(0, need);
+  ch.result = { towns: placed, path, start: start.name, done: near.length >= need, end: near };
 }
 function toolsChainRender(){
   const mc = mapController;
@@ -20067,16 +20378,19 @@ function toolsChainRender(){
   if (!townTools.chainLayer) townTools.chainLayer = L.layerGroup().addTo(mc.map);
   townTools.chainLayer.clearLayers();
   globeRequestDraw();
+  rangePlanSync();
   const ch = townTools.chain, res = ch.result;
   if (!toolsOn('chain')) return;
   if (ch.target){
     L.circleMarker(CoordUtils.mcToLatLng(ch.target.x, ch.target.z), { radius: 7, color: '#fff', weight: 2, fillColor: COLORS.terracotta, fillOpacity: 1, interactive: false, pmIgnore: true })
       .addTo(townTools.chainLayer);
+    if (ch.town) L.tooltip({ permanent: true, direction: 'right', offset: [10, 0], className: 'claim-tooltip' })
+      .setLatLng(CoordUtils.mcToLatLng(ch.target.x, ch.target.z)).setContent(escapeHtml(ch.town)).addTo(townTools.chainLayer);
   }
   if (!res || !res.path) return;
   L.polyline(res.path.map(([x, z]) => CoordUtils.mcToLatLng(x, z)), { color: COLORS.brassHi, weight: 2, opacity: .7, dashArray: '6 6', interactive: false, pmIgnore: true })
     .addTo(townTools.chainLayer);
-  (res.towns || []).forEach((t, i) => {
+  if (!showNationRange) (res.towns || []).forEach((t, i) => {
     L.circle(CoordUtils.mcToLatLng(t.x, t.z), { radius: t.r, color: COLORS.sageHi, weight: 1, opacity: .45, fill: true, fillOpacity: .04, interactive: false, pmIgnore: true })
       .addTo(townTools.chainLayer);
   });
@@ -20107,39 +20421,91 @@ function toolsGlobeDraw(ctx, V, hits){
     });
     if (ch.target){
       const p = globeProject(M, globeVecOfBlock(ch.target.x, ch.target.z));
-      if (p){ ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, Math.PI * 2); ctx.fillStyle = COLORS.terracotta; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+      if (p){ ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, Math.PI * 2); ctx.fillStyle = COLORS.terracotta; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+        if (ch.town){
+          ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,8,10,.85)'; ctx.lineJoin = 'round';
+          ctx.strokeText(ch.town, p[0] + 11, p[1]); ctx.fillStyle = '#fff'; ctx.fillText(ch.town, p[0] + 11, p[1]);
+        } }
     }
   }
   if (toolsOn('spots')){
-    if (V.bpp > 12){ townTools.info = { tooFar: true }; toolsPanelNote(); return; }
-    const c = globePick(globe.w / 2, globe.h / 2);
-    if (!c) return;
-    if (!townTools.land){ toolsLand().then(() => globeRequestDraw()); }
-    const half = Math.max(globe.w, globe.h) / 2 * V.bpp * 1.1;
-    const g = toolsSpotGrid(Math.floor((c.x - half) / 16), Math.floor((c.z - half) / 16), Math.ceil((c.x + half) / 16), Math.ceil((c.z + half) / 16));
-    if (!g) return;
-    townTools.info = toolsSpotCount(g); toolsPanelNote();
-    if (townTools.globeImgKey !== g.key){ townTools.globeImg = toolsSpotCanvas(g); townTools.globeImgKey = g.key; }
-    // Close in the ball is flat enough to lay the picture on three corners.
-    const p0 = globeProject(M, globeVecOfBlock(g.cx0 * 16, g.cz0 * 16));
-    const p1 = globeProject(M, globeVecOfBlock((g.cx0 + g.W) * 16, g.cz0 * 16));
-    const p2 = globeProject(M, globeVecOfBlock(g.cx0 * 16, (g.cz0 + g.H) * 16));
-    if (!p0 || !p1 || !p2) return;
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.setTransform((p1[0] - p0[0]) / g.W, (p1[1] - p0[1]) / g.W, (p2[0] - p0[0]) / g.H, (p2[1] - p0[1]) / g.H, p0[0], p0[1]);
-    ctx.drawImage(townTools.globeImg, 0, 0);
-    ctx.restore();
+    toolsSpotsGlobe(ctx, V, hits);
   }
+}
+/* The town a click means: the one that owns the chunk, or when zoomed out
+   too far to hit a chunk, the one whose middle is within a few pixels. */
+function toolsTownNearClick(x, z){
+  const own = chunkOwnerAt(Math.floor(x / 16), Math.floor(z / 16));
+  if (own && !own.isMoon) return own;
+  const perPx = mapProjection === 'globe' ? (globe.view ? globe.view.bpp : 0) : Math.pow(2, -mapController.map.getZoom());
+  if (perPx < 4) return null;
+  let best = null, bd = perPx * 9;
+  ncAllTowns().forEach(t => {
+    if (t.isMoon || typeof t.homeX !== 'number') return;
+    const d = Math.hypot(t.homeX - x, t.homeZ - z);
+    if (d < bd){ bd = d; best = t; }
+  });
+  return best;
+}
+/* Chain to a town. show: move the map so the whole chain is in view. */
+async function toolsChainToTown(t, show){
+  const ch = townTools.chain;
+  ch.town = t.name; ch.targetName = t.name; ch.toText = t.name; ch.toNote = ''; ch.picking = false;
+  ch.target = { x: t.homeX, z: t.homeZ };
+  await toolsChainGo();
+  if (show && ch.town === t.name && toolsOn('chain')) toolsChainFit();
+}
+/* The town typed in the box: by its exact name first, then the only one that
+   starts with or contains what was typed. */
+async function toolsChainTyped(text){
+  const ch = townTools.chain, norm = (s) => String(s || '').trim().toLowerCase().replace(/[\s_]+/g, '_');
+  const want = norm(text);
+  ch.toText = text;
+  if (!want) return;
+  const find = () => {
+    const list = ncAllTowns().filter(t => !t.isMoon && typeof t.homeX === 'number');
+    const exact = list.find(t => norm(t.name) === want);
+    if (exact) return [exact];
+    const starts = list.filter(t => norm(t.name).startsWith(want));
+    return starts.length ? starts : list.filter(t => norm(t.name).includes(want));
+  };
+  let hits = find();
+  if (!hits.length && !worldCache.fetchedAt){
+    ch.toNote = 'Loading every town…'; renderExpansionPanel();
+    await refreshWorldSnapshot(false);
+    hits = find();
+  }
+  if (hits.length === 1) return toolsChainToTown(hits[0], true);
+  ch.toNote = !hits.length ? (worldCache.inFlight ? 'Still loading every town. Try again in a moment.' : `No town is called “${text.trim()}”.`)
+    : 'Which one? ' + hits.slice(0, 4).map(t => t.name).join(', ') + (hits.length > 4 ? ` and ${CoordUtils.fmt(hits.length - 4)} more.` : '?');
+  renderExpansionPanel();
+}
+function toolsChainFit(){
+  const ch = townTools.chain, res = ch.result;
+  if (!ch.target) return;
+  const pts = [[ch.target.x, ch.target.z]].concat((res && res.path) || [], ((res && res.towns) || []).map(t => [t.x, t.z]));
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  pts.forEach(([x, z]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; });
+  if (mapProjection !== 'globe'){
+    mapController.map.fitBounds([CoordUtils.mcToLatLng(x0, z0), CoordUtils.mcToLatLng(x1, z1)], { paddingTopLeft: [IS_SMALL_SCREEN ? 40 : 480, 70], paddingBottomRight: [IS_SMALL_SCREEN ? 40 : 160, 70], maxZoom: 0 });
+    return;
+  }
+  focusNationTownsOne({ mcX: (x0 + x1) / 2, mcZ: (z0 + z1) / 2, homeX: (x0 + x1) / 2, homeZ: (z0 + z1) / 2 });
+  const zoom = Math.min(0, Math.log2(Math.min(globe.w, globe.h) * 0.6 / Math.max(500, x1 - x0, z1 - z0)));
+  globe.dist = Math.max(globeMinDist(), globeDistForZoom(zoom));
+  globeRequestDraw();
 }
 /* A click on the map (flat or globe) while a tool is open. True if used. */
 function toolsMapClick(x, z, latlng){
   const ch = townTools.chain;
   if (toolsOn('chain') && ch.picking){
-    ch.picking = false;
+    ch.picking = false; ch.toNote = '';
+    const t = toolsTownNearClick(x, z);
+    if (t){ toolsChainToTown(t, false); return true; }
+    ch.town = ''; ch.toText = '';
     ch.target = { x: Math.round(x), z: Math.round(z) };
-    const t = chunkOwnerAt(Math.floor(x / 16), Math.floor(z / 16));
-    ch.targetName = t ? t.name : `X ${CoordUtils.fmt(Math.round(x))} Z ${CoordUtils.fmt(Math.round(z))}`;
+    ch.targetName = `X ${CoordUtils.fmt(Math.round(x))} Z ${CoordUtils.fmt(Math.round(z))}`;
     toolsChainGo();
     return true;
   }
@@ -20152,10 +20518,11 @@ function toolsMapClick(x, z, latlng){
   return false;
 }
 async function toolsChainGo(){
-  const ch = townTools.chain;
+  const ch = townTools.chain, run = ++ch.run;
   ch.busy = true; renderExpansionPanel();
   await toolsLand();
   await new Promise(r => setTimeout(r, 30));
+  if (run !== ch.run) return;
   try { toolsChainPlan(); } catch (err){ ch.result = { error: 'Could not work out a chain: ' + (err && err.message || err) }; }
   ch.busy = false;
   renderExpansionPanel(); toolsChainRender();
@@ -20163,67 +20530,110 @@ async function toolsChainGo(){
 
 /* ---- the two panels ------------------------------------------------------- */
 function toolsGapHtml(){
-  return `<div class="tt-row"><span>Gap from other towns</span><div class="tt-seg">${[2, 3, 4, 5].map(g =>
+  return `<div class="tt-row"><span>Gap from other towns</span><div class="tt-seg">${[3, 4, 5].map(g =>
     `<button type="button" data-gap="${g}" aria-pressed="${g === townTools.gap}">${g}</button>`).join('')}</div><em>chunks</em></div>`;
 }
 function toolsSpotsPanelHtml(){
-  const inf = townTools.info, fmt = CoordUtils.fmt;
   return `<div class="tt-box">
-    <p class="tt-lead">A new town can go anywhere inside a green outline. Click a spot for its coordinates.</p>
-    ${toolsGapHtml()}
-    <div class="tt-key"><span><i class="k-safe"></i>Room to grow</span><span><i class="k-fit"></i>Fits, but tight</span><span><i class="k-no"></i>No</span></div>
-    <p class="tt-note" id="spotsNote">${!inf ? 'Move the map to an area.' : inf.tooFar ? 'Zoom in closer to see spots.' : `${fmt(inf.safe)} chunks with room to grow, ${fmt(inf.fit)} tight, in view.`}</p>
-    <p class="tt-src">EarthMC: new towns must be at least 3 chunks from other towns. "Room to grow" means ${townTools.ROOM} more clear chunks on every side.</p>
+    <p class="tt-lead">Open gaps between towns, and where a new town fits in them. Click anywhere on the map to check that chunk.</p>
+    <div class="tt-row"><span>Gap size</span><div class="tt-seg">${[[12, 'Small'], [24, 'Medium'], [48, 'Large']].map(([w, name]) =>
+      `<button type="button" title="Gaps up to ${w} chunks wide" data-gapwide="${w}" aria-pressed="${w === townTools.wide}">${name}</button>`).join('')}</div></div>
+    <div class="tt-key"><span><i class="k-safe"></i>A town fits</span><span><i class="k-tight"></i>Too close to a town</span></div>
+    <div id="spotsNote">${toolsSpotsListHtml()}</div>
+    <p class="tt-src">EarthMC needs a new town to be ${townTools.RULE} chunks from every other town’s land. Coasts are exact to about 64 blocks.</p>
   </div>`;
 }
+function toolsSpotsListHtml(){
+  const inf = townTools.info, fmt = CoordUtils.fmt, s = (n) => n === 1 ? '' : 's';
+  if (!inf) return '<p class="tt-note">Looking for gaps…</p>';
+  if (inf.tooFar) return '<p class="tt-note">Too far out to pick out gaps.</p><button type="button" class="btn btn-accent btn-small" data-spotzoom="1">Zoom in here</button>';
+  if (!inf.fits.length) return `<p class="tt-note">${inf.tight ? `No new town fits in view. ${fmt(inf.tight)} open gap${s(inf.tight)}, all too close to a town.` : 'No gaps between towns in view.'}</p>`;
+  return `<div class="tt-big"><b>${fmt(inf.fits.length)}</b><span>place${s(inf.fits.length)} in view where a town fits</span></div>
+    <ol class="tt-list tt-spots">${inf.fits.slice(0, 40).map(f => `<li><button type="button" data-spot="${f.cx},${f.cz}"><i></i><span>${f.towns.map(escapeHtml).join(' / ') || 'Open land'}<small>X ${fmt(f.cx * 16 + 8)} · Z ${fmt(f.cz * 16 + 8)}</small></span><em>${fmt(f.size)} chunk${s(f.size)}</em></button></li>`).join('')}</ol>
+    ${inf.fits.length > 40 ? `<p class="tt-src">The 40 biggest are listed.</p>` : ''}`;
+}
 function toolsPanelNote(){
-  const el = document.getElementById('spotsNote'); if (!el) return;
-  const inf = townTools.info, fmt = CoordUtils.fmt;
-  el.textContent = !inf ? 'Move the map to an area.' : inf.tooFar ? 'Zoom in closer to see spots.' : `${fmt(inf.safe)} chunks with room to grow, ${fmt(inf.fit)} tight, in view.`;
+  const el = document.getElementById('spotsNote');
+  if (!el) return;
+  const html = toolsSpotsListHtml();
+  if (el._html !== html){ el._html = html; el.innerHTML = html; }
 }
 function toolsChainPanelHtml(){
   const ch = townTools.chain, res = ch.result, fmt = CoordUtils.fmt;
   if (!ch.nation) ch.nation = rangeNation() || HOME_NATION;
+  const was = document.activeElement;                  // a redraw mid-word keeps the cursor
+  ch.typing = was && was.id === 'chainTo' ? [was.selectionStart, was.selectionEnd] : null;
+  expEnsureTownList();
   let out = `<div class="tt-box">
-    <p class="tt-lead">Plan a line of new towns that carries a nation's range to a place.</p>
+    <p class="tt-lead">Plan the new towns that carry a nation's range to a town, so it can join, or to any spot.</p>
     <label class="tt-field"><span>Nation</span><input type="text" id="chainNation" list="chainNations" value="${escapeHtml(ch.nation)}" autocomplete="off"></label>
     <datalist id="chainNations">${[...new Set(ncAllTowns().map(t => t.nationName).filter(Boolean))].sort().slice(0, 400).map(n => `<option value="${escapeHtml(n)}">`).join('')}</datalist>
-    <div class="tt-row"><span>To</span><button type="button" class="btn btn-small ${ch.picking ? 'btn-accent' : 'btn-primary'}" id="chainPick">${ch.picking ? 'Click the map…' : ch.target ? escapeHtml(ch.targetName) : 'Pick on the map'}</button></div>
+    <div class="tt-field"><span>To town</span><input type="text" id="chainTo" list="expPickList" placeholder="Town name" aria-label="Town to chain to" value="${escapeHtml(ch.toText)}" autocomplete="off"><button type="button" class="btn btn-accent btn-small" id="chainToGo">Chain</button></div>
+    ${ch.toNote ? `<p class="tt-note tt-bad" role="status">${escapeHtml(ch.toNote)}</p>` : ''}
+    <div class="tt-row"><span>Or</span><button type="button" class="btn btn-small ${ch.picking ? 'btn-accent' : 'btn-primary'}" id="chainPick">${ch.picking ? 'Click a town or a spot…' : ch.target && !ch.town ? escapeHtml(ch.targetName) : 'Pick on the map'}</button></div>
     <div class="tt-row"><span>Links</span><div class="tt-seg">
       <button type="button" data-chain="single" aria-pressed="${!ch.double}">Single</button>
       <button type="button" data-chain="double" aria-pressed="${ch.double}">Double</button></div></div>
-    <p class="tt-src">${ch.double ? 'Double: every new town is in range of two others, about 750 blocks apart, so losing one town never breaks the chain.' : 'Single: each new town up to 1,500 blocks from the last. Fewest towns, but one fallen town breaks it.'}</p>
+    <p class="tt-src">${ch.double ? 'Double: evenly spaced, up to about 750 blocks apart, each in range of two others. Any one town can fall and the chain holds. It takes two side by side to break it.' : 'Single: each new town up to 1,500 blocks from the last. Fewest towns, but one fallen town breaks it.'}</p>
     <label class="tt-check"><input type="checkbox" id="chainSea" ${ch.sea ? 'checked' : ''}> Cross the sea</label>
     ${toolsGapHtml()}`;
   if (ch.busy) out += '<p class="tt-note">Working out the route…</p>';
-  else if (res && res.error) out += `<p class="tt-note tt-bad">${escapeHtml(res.error)}</p>`;
+  else if (res && res.error) out += `<p class="tt-note tt-bad">${escapeHtml(res.error)}${ch.town && ch.double && res.route ? ' Single links reach further.' : ''}</p>`;
   else if (res && res.towns){
     out += res.towns.length
       ? `<div class="tt-big"><b>${fmt(res.towns.length)}</b><span>new town${res.towns.length === 1 ? '' : 's'} from ${escapeHtml(res.start || ch.nation)}</span></div>
-         <ol class="tt-list">${res.towns.map((t, i) => `<li><button type="button" data-go="${i}"><i>${i + 1}</i><span>X ${fmt(t.x)} · Z ${fmt(t.z)}</span><em>${t.link.map(l => fmt(l.d)).join(' / ')} blocks</em></button></li>`).join('')}</ol>`
+         <ol class="tt-list">${res.towns.map((t, i) => `<li><button type="button" data-go="${i}"><i>${i + 1}</i><span>X ${fmt(t.x)} · Z ${fmt(t.z)}</span><em>${t.link.map(l => fmt(l.d)).join(' / ')} blocks</em></button></li>`).join('')}${ch.town && res.done
+           ? `<li><button type="button" data-go="town"><i class="k-end"></i><span>${escapeHtml(ch.town)} can join</span><em>${(res.end || []).map(l => fmt(l.d)).join(' / ')} blocks</em></button></li>` : ''}</ol>`
       : `<p class="tt-note">${escapeHtml(res.note || 'Already in range.')}</p>`;
+    if (res.overSea) out += '<p class="tt-note">There is no land route, so this one crosses the sea.</p>';
+    const t = res.own ? null : toolsChainTown();
+    if (t && t.isRuined) out += `<p class="tt-note tt-bad">${escapeHtml(t.name)} is in ruins. It has to be reclaimed before it can join.</p>`;
+    else if (t && t.nationName) out += `<p class="tt-note">${escapeHtml(t.name)} is ${t.isCapital ? 'the capital of' : 'in'} ${escapeHtml(t.nationName)} now. It has to leave before it can join ${escapeHtml(ch.nation)}.</p>`;
   }
   out += '<p class="tt-src">Range on Terra Nostra: 1,500 blocks from each town, 5,000 from the capital. Spots keep the gap from every town’s claims.</p></div>';
   return out;
 }
 function toolsPanelWire(host){
+  host.querySelectorAll('[data-gapwide]').forEach(b => b.addEventListener('click', () => {
+    townTools.wide = Number(b.dataset.gapwide);
+    try { localStorage.setItem('townGapWidth', String(townTools.wide)); } catch (_e) {}
+    renderExpansionPanel();
+  }));
+  const spots = host.querySelector('#spotsNote');
+  if (spots) spots.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-spot]');
+    if (go){ const [cx, cz] = go.dataset.spot.split(',').map(Number), x = cx * 16 + 8, z = cz * 16 + 8; focusNationTownsOne({ mcX: x, mcZ: z, homeX: x, homeZ: z }); return; }
+    if (!e.target.closest('[data-spotzoom]')) return;
+    if (mapProjection === 'globe'){ globe.dist = Math.max(globeMinDist(), globeDistForZoom(-2)); globeRequestDraw(); }
+    else mapController.map.setZoom(-2);
+  });
   host.querySelectorAll('[data-gap]').forEach(b => b.addEventListener('click', () => {
     townTools.gap = Number(b.dataset.gap);
     try { localStorage.setItem('townGap', String(townTools.gap)); } catch (_e) {}
-    townTools.spots = null;
-    if (expansionState.mode === 'chain' && townTools.chain.target) toolsChainGo();
-    else { renderExpansionPanel(); toolsSpotsRender(); globeRequestDraw(); }
+    if (townTools.chain.target) toolsChainGo(); else renderExpansionPanel();
   }));
   const ch = townTools.chain;
   const pick = host.querySelector('#chainPick');
-  if (pick) pick.addEventListener('click', () => { ch.picking = !ch.picking; renderExpansionPanel(); refreshInteractivity(); });
+  if (pick) pick.addEventListener('click', () => { ch.picking = !ch.picking; ch.toNote = ''; renderExpansionPanel(); refreshInteractivity(); });
+  const to = host.querySelector('#chainTo');
+  if (to){
+    const go = () => { toolsChainTyped(to.value); refreshInteractivity(); };
+    to.addEventListener('input', (e) => {
+      ch.toText = to.value;
+      // Taking a name from the list is the choice itself; typing waits for Enter.
+      if (e.inputType === 'insertReplacementText' || !e.inputType) go();
+    });
+    to.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
+    host.querySelector('#chainToGo').addEventListener('click', go);
+    if (ch.typing){ to.focus({ preventScroll: true }); to.setSelectionRange(ch.typing[0], ch.typing[1]); }
+  }
   host.querySelectorAll('[data-chain]').forEach(b => b.addEventListener('click', () => { ch.double = b.dataset.chain === 'double'; if (ch.target) toolsChainGo(); else renderExpansionPanel(); }));
   const sea = host.querySelector('#chainSea');
   if (sea) sea.addEventListener('change', () => { ch.sea = sea.checked; if (ch.target) toolsChainGo(); });
   const nat = host.querySelector('#chainNation');
   if (nat) nat.addEventListener('change', () => { ch.nation = nat.value.trim(); if (ch.target) toolsChainGo(); });
   host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
-    const t = ch.result && ch.result.towns[Number(b.dataset.go)];
+    const t = b.dataset.go === 'town' ? ch.target : ch.result && ch.result.towns[Number(b.dataset.go)];
     if (t) focusNationTownsOne({ mcX: t.x, mcZ: t.z, homeX: t.x, homeZ: t.z });
   }));
   toolsSpotsRender(); toolsChainRender();
@@ -20561,6 +20971,10 @@ function renderExpansionPanel(){
   } else if (mode === 'nation'){
     /* ---- nation mode ---- */
     expMergeSync();
+    if (expansionState.nation && !liveTrend.act && !expansionState.trendAsked){
+      expansionState.trendAsked = true;
+      liveBordersTrend({ towns: [] }).then(() => { if (liveTrend.act && expansionState.mode === 'nation') renderExpansionPanel(); });
+    }
     const f = expNationFigures();
     out += '<div class="hw-route-controls" style="margin-bottom:.6rem">' +
       `<input type="text" id="expNation" placeholder="Nation to model, e.g. Ethiopia" ` +
@@ -20591,11 +21005,14 @@ function renderExpansionPanel(){
           '</span></div>';
       };
       out += expMergeHtml() + `<div style="font-family:var(--font-display);font-size:1rem;color:var(--brass-hi);` +
-        `margin-bottom:.5rem">${escapeHtml(histNice(expUnionName()))}</div>` +
+        `margin-bottom:.5rem;display:flex;align-items:center;gap:.6rem"><span style="flex:1;min-width:0">${escapeHtml(histNice(expUnionName()))}</span>` +
+        `<button type="button" class="btn btn-ghost btn-small${expansionState.alone ? ' on' : ''}" id="expAlone" aria-pressed="${!!expansionState.alone}" ` +
+        `title="Hide every other nation">${expansionState.alone ? 'Show everyone' : 'Show alone'}</button></div>` +
         '<div class="econ-breakdown">' +
           delta(f.townsBefore, f.townsAfter, 'Towns') +
           delta(f.residentsBefore, f.residentsAfter, f.activeKnown ? 'Residents' : 'Residents incl. inactive') +
-          (f.activeKnown ? delta(f.allBefore, f.allAfter, 'With inactive') : '') +
+          (f.activeKnown ? delta(f.idleBefore, f.idleAfter, 'Inactive') +
+            delta(f.residentsBefore + f.idleBefore, f.residentsAfter + f.idleAfter, 'Total') : '') +
           (f.rankAfter ? `<div class="econ-row"><span>Rank by residents</span><span class="econ-num">${f.rankBefore ? '#' + n(f.rankBefore) : '–'}` +
             (f.rankBefore !== f.rankAfter ? ` <span style="color:${!f.rankBefore || f.rankAfter < f.rankBefore ? 'var(--sage-hi)' : 'var(--danger-hi)'}">&#8594; #${n(f.rankAfter)}</span>` : '') +
             '</span></div>' : '') +
@@ -20772,7 +21189,7 @@ function renderExpansionPanel(){
   });
   bind('expNationClear', () => {
     expansionState.joining.clear(); expansionState.leaving.clear();
-    expansionState.merged.clear(); expansionState.mergeNote = ''; expUnionReset();
+    expansionState.merged.clear(); expansionState.mergeNote = ''; expansionState.alone = false; expUnionReset();
     refreshMapLayers();
     planBordersSoon();
     renderExpansionOverlay(); renderExpansionPanel();
@@ -20781,7 +21198,7 @@ function renderExpansionPanel(){
     const el = document.getElementById('expNation');
     expansionState.nation = el ? (expNationNamed(el.value) || el.value.trim()) : '';
     expansionState.joining.clear(); expansionState.leaving.clear();
-    expansionState.merged.clear(); expansionState.mergeNote = ''; expUnionReset();
+    expansionState.merged.clear(); expansionState.mergeNote = ''; expansionState.alone = false; expUnionReset();
     planBordersSoon();
     if (expansionState.nation){
       ncEnsureNationDetails();
@@ -22197,6 +22614,8 @@ function smAdopt(towns){
 
 /* Map towns, with the API's fuller record wherever there is one. */
 function worldMerge(mapTowns, details){
+  MAP_PEOPLE.clear();
+  mapTowns.forEach(t => { if (!t.isMoon && typeof t.population === 'number') MAP_PEOPLE.set(t.name, t.population); });
   if (!details || !details.size) return mapTowns.slice();
   const out = [], seen = new Set();
   mapTowns.forEach(t => {
@@ -23398,8 +23817,9 @@ function applyRegionVisibility(){
 }
 
 function setSidebarView(view){
-  const wasPlan = typeof planBordersOn === 'function' && planBordersOn();
+  const wasPlan = typeof planBordersOn === 'function' && planBordersOn(), wasView = activeView;
   activeView = view;
+  expTabChanged(wasView, view);
   if (typeof planBordersOn === 'function' && wasPlan !== planBordersOn()) planBordersSoon();
   try { toolsSpotsRender(); toolsChainRender(); } catch (_e) {}
   if (view === 'ethiopia' || view === 'global') lastDataView = view;
@@ -24112,8 +24532,9 @@ function rangeBoxHtml(name){
     <div class="rg-head"><b>Range</b><button type="button" class="rg-toggle on" data-act="range">Hide</button></div>
     <div class="rg-big"><b>${fmt(free.length)}</b><span>nationless town${free.length === 1 ? '' : 's'} can join</span></div>
     ${list ? `<div class="rg-list">${list}</div>` : ''}
-    ${free.length > 8 ? `<p class="rg-note">and ${fmt(free.length - 8)} more, marked green on the map</p>` : ''}
+    ${free.length > 8 ? `<p class="rg-note">and ${fmt(free.length - 8)} more${showRangeTowns ? ', marked green on the map' : ''}</p>` : ''}
     ${taken ? `<p class="rg-note">${fmt(taken)} town${taken === 1 ? '' : 's'} from other nations ${taken === 1 ? 'is' : 'are'} also in range</p>` : ''}
+    ${reach.length ? `<button type="button" class="rg-toggle on rg-marks" data-act="rangetowns">${showRangeTowns ? 'Hide these towns on the map' : 'Show these towns on the map'}</button>` : ''}
   </div>`;
 }
 function rangeBoxWire(host){
@@ -24124,6 +24545,8 @@ function rangeBoxWire(host){
     if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
     renderNationCard();
   });
+  const rt = host.querySelector('.rg-box [data-act="rangetowns"]');
+  if (rt) rt.addEventListener('click', () => setRangeTowns(!showRangeTowns));
   host.querySelectorAll('.rg-town').forEach(b => b.addEventListener('click', () => {
     const t = ncAllTowns().find(x => x.name === b.dataset.town);
     if (t) focusNationTownsOne(Object.assign({ mcX: t.homeX, mcZ: t.homeZ }, t));
@@ -27720,7 +28143,7 @@ mapController.map.on('click', (e) => {
   /* The planner owns the click while open. Checked BEFORE the highway
      handler, not after: both want raw map clicks and whichever is asked
      first wins. */
-  if (expansionState.mode === 'nation' && expansionState.nation){
+  if (planBordersOn()){
     /* In nation mode a click means "move this town", so it is resolved to
        whichever town owns the clicked CHUNK — exact, rather than nearest
        marker, because a town marker sits at its spawn and that can be a long
@@ -27746,9 +28169,15 @@ mapController.map.on('click', (e) => {
 
 /* A click on nation (or alliance) land picks it out; on open ground, lets go. */
 mapController.map.on('click', (e) => {
-  if (hist.on || !liveBordersShown() || mapBusyWithTool()) return;
+  if (hist.on || mapWorld === 'moon' || !(liveBordersShown() || showClaims || showTowns) || mapBusyWithTool() || drawModeArmed()) return;
   const mc = CoordUtils.latLngToMc(e.latlng);
-  const n = liveBordersAt(mc.x, mc.z);
+  let n = liveBordersAt(mc.x, mc.z);
+  if (!n && !liveBordersShown()){
+    // No land drawn: the claimed chunk clicked says whose it is.
+    const t = chunkOwnerAt(Math.floor(mc.x / 16), Math.floor(mc.z / 16));
+    const a = t && allianceMode && alliances.list ? allianceOfTown(t) : null;
+    if (t && t.nationName && !(nationFocus.alone && !focusHasTown(t))) n = { name: a ? a.name : t.nationName };
+  }
   if (n) selectTerritory(n);
   else if (nationFocus.name && !nationFocus.alone) setNationFocus(null);
 });
@@ -29362,11 +29791,14 @@ function focusHasTown(t){
   return (t.nationName || '').toLowerCase() === String(nationFocus.name || '').toLowerCase();
 }
 function focusFilter(list){
+  if (expansionState.alone && planBordersOn()) return list.filter(expInUnion);
   if (!nationFocus.alone || !nationFocus.name) return list;
   return list.filter(focusHasTown);
 }
 /* The nation's number in a day's territory, or null when nothing is hidden. */
 function focusOnlyId(f){
+  const plan = planBordersOnlyId(f);
+  if (plan !== null) return plan;
   if (!nationFocus.alone || !nationFocus.name || !f || !f.nations) return null;
   const want = nationFocus.name.toLowerCase();
   const i = f.nations.findIndex(n => n && String(n.name || '').toLowerCase() === want);

@@ -9465,10 +9465,17 @@ function globeMoonDetail(){
 }
 
 /* --- drawing -------------------------------------------------------------- */
-function globeRequestDraw(){
-  if (!globe.on || globe.queued) return;
+function globeRequestDraw(skyOnly){
+  if (skyOnly !== true) globe.ovDirty = true;          // something on the map changed
+  // a video draws each of its frames itself; nothing else may paint (or slow) it meanwhile
+  if (!globe.on || globe.queued || globe.recording) return;
   globe.queued = true;
-  requestAnimationFrame(globeFrame);
+  requestAnimationFrame(globeFrameRaf);
+}
+/* A frame asked for by the page (not drawn directly by a video). */
+function globeFrameRaf(){
+  globe.fromRaf = true;
+  try { globeFrame(); } finally { globe.fromRaf = false; }
 }
 
 function globeFrame(){
@@ -9661,7 +9668,14 @@ function globeFrame(){
     globe.glow.style.top = (globe.h / 2 - r * 1.25) + 'px';
   }
 
-  if (!globe.jump) globeDrawOverlay(M, r, V);
+  if (!globe.jump){
+    const ovKey = M.join(',') + '|' + r + '|' + globe.w + '|' + globe.h + '|' + globe.dpr + '|' + (globe.camT || []).join(',');
+    const busy = (hist.on && hist.mode === 'ethiopia' && typeof ethGrowBusy === 'function' && ethGrowBusy());
+    if (!globe.fromRaf || globe.ovDirty || busy || ovKey !== globe.ovKey){
+      globe.ovDirty = false; globe.ovKey = ovKey;
+      globeDrawOverlay(M, r, V);
+    }
+  } else globe.ovKey = '';
   globeUpdateReadout();
 }
 
@@ -10727,6 +10741,7 @@ function globeMarkAt(x, y){
 const globeTerr = { key: '', ready: false, buf: null, tri: 0, lin: 0, town: 0 };
 function globeTerrBuild(gl, f){
   const pos = [], fill = [], line = [], tri = [], lin = [], townLin = [];
+  const light = f !== liveBorders.frame;       // a timelapse day: claim edges come worked out with the day, no town outlines (closer in only)
   const only = focusOnlyId(f);
   const STEP = 512;                                      // long straight runs bend with the ball
   const push = (x, z, fc, lc) => {
@@ -10816,7 +10831,7 @@ function globeTerrBuild(gl, f){
   // Claim edges that face another nation: the border runs along them.
   const cedgeLin = [];
   {
-    const E = histClaimEdges(f);
+    const E = !light ? histClaimEdges(f) : f.cedges || (f.cedgesBox && f.cedgesBox.out) || [];
     for (let i = 0; i < E.length; i += 4){
       const x0 = E[i], z0 = E[i + 1], x1 = E[i + 2], z1 = E[i + 3];
       const m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / STEP));
@@ -10828,7 +10843,7 @@ function globeTerrBuild(gl, f){
     }
   }
   // Each town's own claim, outlined all the way round, for close in.
-  for (const sh of f.shapes || []){
+  if (!light) for (const sh of f.shapes || []){
     if (only !== null && sh.id !== only) continue;
     if (sh.out) continue;
     for (const r of histTownRings(sh)){
@@ -10858,8 +10873,11 @@ function globeTerrBuild(gl, f){
 let globeTerrFrameIds = new WeakMap(), globeTerrFrameN = 0;
 function globeTerrDraw(gl){
   globeTerr.ready = false;
-  if (hist.on || !liveBordersShown() || globe.recording || mapWorld === 'moon') return;
-  const f = liveBorders.frame;
+  if (mapWorld === 'moon') return;
+  const hf = hist.on ? hist.frame : null;
+  if (hist.on){ if (!hf || hf.lite || !hf.rings || !histShowsTerritory(hf)) return; }
+  else if (!liveBordersShown() || globe.recording) return;
+  const f = hf || liveBorders.frame;
   if (!f || !f.rings || !globeGpuInit(gl)) return;
   {
     const fv0 = 1 / Math.tan(GLOBE_FOV / 2), k0 = 1 / (globeBlocksPerRad() * (globeCamL() - 1) / (fv0 * globeHalf()));
@@ -10911,7 +10929,7 @@ function globeTerrDraw(gl){
   gl.uniform1f(L.uAlpha, HIST_LINE_ALPHA);
   const k = 1 / (globeBlocksPerRad() * (globe.dist - 1) / (fv * s));
   const cw = globe.glCanvas.width, ch = globe.glCanvas.height, dpr = globe.dpr || 1;
-  const thick = Math.max(1, Math.min(3, Math.round(histLineWidths(k).edge * dpr)));
+  const thick = Math.max(1, Math.min(3, (hf ? Math.ceil : Math.round)(histLineWidths(k).edge * dpr - (hf ? 0.15 : 0))));   // a day's line as strong as the page draws it
   const lines = (buf, count) => {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf);
     for (let dy = 0; dy < thick; dy++) for (let dx = 0; dx < thick; dx++){
@@ -10952,7 +10970,7 @@ function globeDrawOverlay(M, rPx, V){
   histLabels2D.last = null;
   if (irlState.on && irlState.raw && mapWorld !== 'moon') globeDrawIrl(ctx, V, areas);
   globeDrawAdmin1(ctx, V);
-  if (hist.on) globeDrawHistory(ctx, V, 'land');
+  if (hist.on) globeDrawHistory(ctx, V, 'land', null, globeTerr.ready ? { gpu: true } : null);
   else if (liveBordersShown() && !globeTerr.ready) globeDrawHistory(ctx, V, 'land', liveBorders.frame, LIVE_BORDER_DRAW);
   if (showRegions && ethiopiaShown) globeDrawRegions(ctx, V, areas, zoomK);
   if (showCounties && ethiopiaShown) globeDrawCounties(ctx, V, areas);
@@ -11746,7 +11764,7 @@ function globeMoonOrbit(now){
   Q.moon = globeMul3(T, Q.moon);
   // on the Moon the camera stays still in space while the Moon turns under it
   if (onMoon) globeSetFromMatrix(globeMul3(R0, Q.moon));
-  globeRequestDraw();
+  if (!globe.recording) globeRequestDraw(!onMoon);       // from the Earth only the sky moves
 }
 /* A slow turn of the world when nobody is using the map: about one full
    turn in two minutes, only when zoomed out, eased in after 8 seconds and
@@ -14887,8 +14905,10 @@ function globeDrawHistory(ctx, V, part, frame, opts){
   const list = [];
   const only = focusOnlyId(f);
   const terr = histShowsTerritory(f);
+  // land already drawn by the graphics card: only our gold outline here
+  const gpuOurs = o.gpu ? new Set(hist.mode === 'ethiopia' ? ethOursNations(f).map(N => N.id) : []) : null;
   let closeRings = null;
-  if (terr && k >= HIST_CLOSE_FROM_K && f.shapes){
+  if (terr && !o.gpu && k >= HIST_CLOSE_FROM_K && f.shapes){
     // the blocks in view, from a grid of points picked off the ball
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, all = true;
     for (let j = 0; j <= 4 && all; j++) for (let i = 0; i <= 4; i++){
@@ -14906,6 +14926,7 @@ function globeDrawHistory(ctx, V, part, frame, opts){
   }
   if (terr) (closeRings || f.rings[k >= HIST_FINE_FROM_K ? 'fine' : 'coarse']).forEach((rings, id) => {
     if (only !== null && id !== only) return;
+    if (gpuOurs && !gpuOurs.has(id)) return;
     let fp = null, lp = null, size = 0;
     for (const r of rings){
       const e = histGlobeRing(r);
@@ -14922,7 +14943,7 @@ function globeDrawHistory(ctx, V, part, frame, opts){
     if (fp) list.push([histStyleOf(f, id), fp, lp, size]);
   });
   let groups = null, looks = null;
-  if ((showClaims && (k >= HIST_TOWNS_FROM_K || !terr)) || (terr && k >= HIST_UNION_FROM_K)){
+  if (!o.gpu && ((showClaims && (k >= HIST_TOWNS_FROM_K || !terr)) || (terr && k >= HIST_UNION_FROM_K))){
     groups = new Map();
     looks = o.towns !== false && showClaims && (k >= HIST_TOWNS_FROM_K || !terr) ? new Map() : null;
     for (const s of f.shapes){
@@ -14955,7 +14976,7 @@ function globeDrawHistory(ctx, V, part, frame, opts){
       cedge.moveTo(a[0], a[1]); cedge.lineTo(b[0], b[1]);
     }
   }
-  if (terr) histPaintLand(ctx, list, k, groups, globe.quick, !(showClaims && k >= HIST_TOWNS_FROM_K), closeRings ? 'close' : cedge);
+  if (terr && !o.gpu) histPaintLand(ctx, list, k, groups, globe.quick, !(showClaims && k >= HIST_TOWNS_FROM_K), closeRings ? 'close' : cedge);
   histPaintTowns(ctx, looks, k);
   if (terr) histOursGlow(ctx, list, f);
   ctx.restore();
@@ -16140,7 +16161,7 @@ function histFrameFor(i, reachI){
     const newest = hist.index[hist.index.length - 1];
     const buf = await histDayBuf(histDayUrl(d.date), !newest || d.date < newest.date).catch(() => null);
     if (await histPoolInit()){
-      try { return await histPoolRun({ url: histDayUrl(d.date), buf, date: d.date, reach, moon, aurora: old ? histAuroraParams() : null, crop: true, region, lite, view, close: lite ? null : histCloseBoxNow(), edges: lite ? null : hist.rec && hist.rec.busy ? hist.rec.edgesBox || null : null }); }
+      try { return await histPoolRun({ url: histDayUrl(d.date), buf, date: d.date, reach, moon, aurora: old ? histAuroraParams() : null, crop: true, region, lite, view, close: lite ? null : histCloseBoxNow(), edges: lite ? null : hist.rec && hist.rec.busy ? hist.rec.edgesBox || null : mapProjection === 'globe' ? (region || (hist.worldBox ? [hist.worldBox.x0, hist.worldBox.z0, hist.worldBox.x1, hist.worldBox.z1] : null)) : null }); }
       catch (err){ if (!histPool.failed) throw err; }       // a worker died: do it here instead
     }
     const [snap, land] = await Promise.all([histDay(d.date), histLand()]);

@@ -10777,10 +10777,10 @@ function globeTerrBuild(gl, f){
       for (let i = 0; i < ix.length; i++) tri.push(idx[ix[i]]);
     });
   });
-  // Border lines: each ring's own line runs (none along the sea).
+  // Border lines: all the way round each piece of land, the coast too.
   f.rings.fine.forEach((rings, id) => {
     if (only !== null && id !== only) return;
-    for (const r of rings) for (const l of (r.lines || [])){
+    for (const r of rings) for (const l of [{ p: r.p, closed: true }]){
       const p = l.p, n = p.length / 2;
       if (n < 2) continue;
       const dq = dense(p), cut = Math.floor(Math.hypot(p[0] - p[n * 2 - 2], p[1] - p[n * 2 - 1]) / STEP);
@@ -10881,7 +10881,7 @@ function globeTerrDraw(gl){
   if (!f || !f.rings || !globeGpuInit(gl)) return;
   {
     const fv0 = 1 / Math.tan(GLOBE_FOV / 2), k0 = 1 / (globeBlocksPerRad() * (globeCamL() - 1) / (fv0 * globeHalf()));
-    if (k0 >= HIST_CLOSE_FROM_K) return;               // close up: chunk-true borders, drawn like the flat map
+    if (k0 >= HIST_TOWNS_FROM_K) return;               // close in: town outlines too, drawn like the flat map
   }
   let fid = globeTerrFrameIds.get(f); if (!fid){ fid = ++globeTerrFrameN; globeTerrFrameIds.set(f, fid); }
   const key = fid + '|' + globeCalibVer + '|' + focusOnlyId(f);
@@ -13698,7 +13698,6 @@ function histClaimEdges(f, box){
         } else {
           const l = landAt(nx * 16 + 8, nz * 16 + 8);
           if (me === HIST_NATIONLESS ? !l : l === me) continue;    // its own land (or, nationless, the wild)
-          if (!l && histIsWater(nx * 16 + 8, nz * 16 + 8)) continue;   // the sea: the colour ending says it
         }
         if (d === 0) put(ver, cx, cz); else if (d === 1) put(ver, cx + 1, cz);
         else if (d === 2) put(hor, cz, cx); else put(hor, cz + 1, cx);
@@ -13755,7 +13754,7 @@ function histPaintLand(ctx, list, k, towns, quick, edgesOnly, cedge){
   });
   histLayer(ctx, HIST_LINE_ALPHA, (c) => {
     c.strokeStyle = HIST_LINE_RGB; c.lineWidth = edge; c.lineJoin = 'round';
-    for (const [, , lp] of list) if (lp) c.stroke(lp);
+    for (const [, fp] of list) c.stroke(fp);           // all the way round, the coast too
     if (towns){
       if (!close){
         c.globalCompositeOperation = 'destination-out';
@@ -14108,7 +14107,7 @@ function histRender2D(ctx, f, view, opts){
   };
   const list = [];
   const only = focusOnlyId(f);
-  const closeRings = terr && k >= HIST_CLOSE_FROM_K && f.shapes ? histCloseRings(f, vx0, vz0, vx1, vz1) : null;
+  const closeRings = null;          // one look at every zoom: rounded land, claims chunk-exact on top
   if (terr) (closeRings || f.rings[k >= HIST_FINE_FROM_K ? 'fine' : 'coarse']).forEach((rings, id) => {
     if (only !== null && id !== only) return;
     let fp = null, lp = null, size = 0;
@@ -14740,7 +14739,7 @@ async function liveBordersUpdate(){
       make = async () => {
         const reach = HIST_REACHES[hist.reachI][0];
         if (await histPoolInit()){
-          try { return await histPoolRun({ snap, date: snap.date, reach, moon: null }); }
+          try { return await histPoolRun({ snap, date: snap.date, reach, moon: null, edges: histWorldEdgesBox() }); }
           catch (err){ if (!histPool.failed) throw err; }
         }
         const f = histCompute(snap, await histLand(), reach, null);
@@ -14759,7 +14758,7 @@ async function liveBordersUpdate(){
         const day = amode ? allianceSnap(moved, amode) : Object.assign({}, moved);
         day.date = day.date || index[i].date;
         if (await histPoolInit()){
-          try { return await histPoolRun({ snap: day, date: day.date, reach, moon }); }
+          try { return await histPoolRun({ snap: day, date: day.date, reach, moon, edges: histWorldEdgesBox() }); }
           catch (err){ if (!histPool.failed) throw err; }
         }
         const f = histCompute(day, await histLand(), reach, moon);
@@ -14908,7 +14907,7 @@ function globeDrawHistory(ctx, V, part, frame, opts){
   // land already drawn by the graphics card: only our gold outline here
   const gpuOurs = o.gpu ? new Set(hist.mode === 'ethiopia' ? ethOursNations(f).map(N => N.id) : []) : null;
   let closeRings = null;
-  if (terr && !o.gpu && k >= HIST_CLOSE_FROM_K && f.shapes){
+  if (false && terr && !o.gpu && k >= HIST_CLOSE_FROM_K && f.shapes){
     // the blocks in view, from a grid of points picked off the ball
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, all = true;
     for (let j = 0; j <= 4 && all; j++) for (let i = 0; i <= 4; i++){
@@ -16119,7 +16118,13 @@ function histPoolDone(w, data){
 
 /* The flat view (or, following us, the view the camera is heading for), padded, when it is close
    enough in for chunk-true borders: a worker works those out with the day. */
+/* The whole world, for claim edges worked out with a day. */
+function histWorldEdgesBox(){
+  const B = hist.worldBox;
+  return B ? [B.x0, B.z0, B.x1, B.z1] : null;
+}
 function histCloseBoxNow(){
+  return null;                      // chunk-by-chunk land is no longer drawn
   const map = mapController && mapController.map;
   if (!map || mapProjection === 'globe') return null;
   const size = map.getSize(), grow = (c, w, h, p) => [c[0] - w * (0.5 + p), c[1] - h * (0.5 + p), c[0] + w * (0.5 + p), c[1] + h * (0.5 + p)];
@@ -16161,7 +16166,7 @@ function histFrameFor(i, reachI){
     const newest = hist.index[hist.index.length - 1];
     const buf = await histDayBuf(histDayUrl(d.date), !newest || d.date < newest.date).catch(() => null);
     if (await histPoolInit()){
-      try { return await histPoolRun({ url: histDayUrl(d.date), buf, date: d.date, reach, moon, aurora: old ? histAuroraParams() : null, crop: true, region, lite, view, close: lite ? null : histCloseBoxNow(), edges: lite ? null : hist.rec && hist.rec.busy ? hist.rec.edgesBox || null : mapProjection === 'globe' ? (region || (hist.worldBox ? [hist.worldBox.x0, hist.worldBox.z0, hist.worldBox.x1, hist.worldBox.z1] : null)) : null }); }
+      try { return await histPoolRun({ url: histDayUrl(d.date), buf, date: d.date, reach, moon, aurora: old ? histAuroraParams() : null, crop: true, region, lite, view, close: lite ? null : histCloseBoxNow(), edges: lite ? null : hist.rec && hist.rec.busy ? hist.rec.edgesBox || null : (mapProjection === 'globe' || !hist.playing) ? (region || histWorldEdgesBox()) : null }); }
       catch (err){ if (!histPool.failed) throw err; }       // a worker died: do it here instead
     }
     const [snap, land] = await Promise.all([histDay(d.date), histLand()]);

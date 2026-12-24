@@ -3276,6 +3276,32 @@ body.mv2 .pn-head h2{ flex:1; min-width:0; margin:0; font:800 1.35rem/1.15 var(-
 .pn-figs b{ font:800 1.15rem/1.3 var(--font-body); letter-spacing:-.02em; color:#fff; font-variant-numeric:tabular-nums; }
 .pn-figs em{ font-style:normal; font:700 .76rem var(--font-body); margin-left:.4rem; }
 .pn-figs .red b{ color:#ff8a8d; } .pn-figs .amber b{ color:#ffc061; }
+.pn-total{ margin-top:.9rem; padding:.85rem; border-radius:12px; background:rgba(255,255,255,.055); }
+.pn-total header{ display:flex; align-items:center; gap:.55rem; margin-bottom:.7rem; } .pn-total header i{ width:16px; height:16px; border-radius:4px; flex:none; }
+.pn-total h3{ flex:1; min-width:0; margin:0; font:800 1rem/1.2 var(--font-body); letter-spacing:-.01em; color:#fff; } .pn-total header .pn-ghost{ padding:.36rem .7rem; font-size:.74rem; }
+.pn-tot3{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:.5rem; margin-top:.5rem; }
+.pn-tot3 > div > *{ display:block; } .pn-tot3 span{ font:600 .74rem var(--font-body); color:#a7b0ab; }
+.pn-tot3 b{ font:800 1.25rem/1.25 var(--font-body); letter-spacing:-.02em; color:#fff; font-variant-numeric:tabular-nums; }
+.pn-tot3 em{ font:700 .8rem/1.35 var(--font-body); font-variant-numeric:tabular-nums; } .pn-tot3 em.same{ font-weight:500; color:#a7b0ab; }
+.pn-tot3 strong{ margin-top:.4rem; font:800 1rem/1.2 var(--font-body); color:#fff; font-variant-numeric:tabular-nums; }
+.pn-tot3 small{ font:500 .74rem/1.35 var(--font-body); color:#a7b0ab; }
+.pn-tot3.own{ margin:.3rem 0 0; } .pn-tot3.own span{ display:flex; align-items:baseline; gap:.35rem; } .pn-tot3.own small{ font-variant-numeric:tabular-nums; }
+.pn-cost{ display:flex; justify-content:space-between; margin:.7rem 0 0; padding-top:.6rem; border-top:1px solid rgba(255,255,255,.08); font:500 .82rem var(--font-body); color:#a7b0ab; }
+.pn-count{ display:flex; justify-content:space-between; align-items:baseline; margin-top:.9rem; font:800 .88rem var(--font-body); color:#fff; }
+.pn-link{ padding:0; border:0; background:none; color:#ffc061; font:700 .78rem var(--font-body); cursor:pointer; } .pn-link:hover{ text-decoration:underline; }
+.pn-cg{ margin-top:.55rem; } .pn-cg-h, .pn-ci-h, .pn-ct{ display:flex; align-items:center; gap:.55rem; min-height:32px; }
+.pn-cg-h{ margin:0 -.4rem; padding:0 .4rem; border-radius:8px; background:rgba(255,255,255,.06); } .pn-cg-h + .pn-ci{ border-top:0; }
+.pn-cg-h b{ flex:1; font:700 .82rem var(--font-body); color:#c9d0cc; } .pn-cg-h small, .pn-ci-n small, .pn-ct small{ font:500 .74rem var(--font-body); color:#a7b0ab; white-space:nowrap; }
+.pn-ci{ padding:.15rem 0 .5rem; border-top:1px solid rgba(255,255,255,.07); } .pn-ci.off .pn-tot3, .pn-ci.off .pn-ci-n b{ opacity:.45; } .pn-ci .pn-small{ margin:.1rem 0 0; }
+.pn-ci-n{ display:flex; align-items:center; gap:.45rem; flex:1; min-width:0; min-height:32px; padding:0; border:0; background:none; color:#fff; text-align:left; cursor:pointer; }
+.pn-ci-n b{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 .86rem var(--font-body); } .pn-ci-n .pn-ico{ width:14px; height:14px; transition:transform .15s; } .pn-ci-n[aria-expanded=true] .pn-ico{ transform:rotate(90deg); }
+.pn-cts{ margin-top:.35rem; padding-left:.6rem; max-height:260px; overflow:auto; } .pn-ct{ cursor:pointer; } .pn-ct span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; font:500 .82rem var(--font-body); color:#e4e9e6; }
+.pn-tick{ display:grid; place-items:center; width:28px; height:28px; margin:0 -.3rem 0 -5px; padding:0; border:0; background:none; cursor:pointer; flex:none; }
+.pn-tick i{ display:grid; place-items:center; width:18px; height:18px; border-radius:5px; border:2px solid rgba(255,255,255,.45); box-sizing:border-box; }
+.pn-tick:hover i{ border-color:#fff; } .pn-tick:focus-visible{ outline:2px solid #fff; border-radius:8px; }
+.pn-tick:is([aria-checked=true], [aria-checked=mixed]) i{ background:#2bd06d; border-color:#2bd06d; }
+.pn-tick[aria-checked=true] i::after{ content:''; width:9px; height:5px; margin-top:-3px; border:solid #08130c; border-width:0 0 2.4px 2.4px; transform:rotate(-45deg); }
+.pn-tick[aria-checked=mixed] i::after{ content:''; width:8px; height:2.4px; background:#08130c; }
 .pn-line{ display:flex; align-items:center; gap:.7rem; margin-top:.9rem; }
 .pn-stepper{ display:flex; align-items:center; gap:.2rem; flex:none; }
 .pn-stepper b{ min-width:2.2rem; text-align:center; font:800 1rem var(--font-body); }
@@ -14860,13 +14886,13 @@ function histEnsurePane(map){
 const LIVE_BORDER_DRAW = { towns: false, capitals: false };
 const liveBorders = { frame: null, layer: null, busy: false, again: false, sig: '', source: '' };
 let showLiveBorders = false;
-function liveBordersShown(){ return (showLiveBorders || planBordersMoves()) && !hist.on && mapWorld !== 'moon' && !!liveBorders.frame; }
-/* With Nation borders off, or Show alone pressed, the one piece of land to
-   draw while a nation is being changed (-1 when it has none yet); null when
+function liveBordersShown(){ return showLiveBorders && !hist.on && mapWorld !== 'moon' && !!liveBorders.frame; }
+/* With Show alone pressed, the one piece of land to draw while a nation is
+   being changed (-1 when it has none yet); null when
    everyone is drawn. */
 function planBordersOnlyId(f){
   if (hist.on || !f || !f.nations || f !== liveBorders.frame || !planBordersOn()) return null;
-  if (!expansionState.alone && (showLiveBorders || !planBordersMoves())) return null;
+  if (!expansionState.alone) return null;
   const a = allianceMode && alliances.list ? allianceGroupFor(expansionState.nation, allianceMode) : null;
   const want = String(allianceMode ? (a ? a.name : '') : expUnionName()).toLowerCase();
   const i = f.nations.findIndex(n => n && String(n.name || '').toLowerCase() === want);
@@ -14875,14 +14901,14 @@ function planBordersOnlyId(f){
 /* ---- what-if borders ------------------------------------------------------
    While towns are being moved between nations in Planning > Nation, the
    nation borders are worked out again as if the moves had happened, the
-   same way as the real ones, and shown even if Nation borders is off. Only
+   same way as the real ones, while Nation borders is on. Only
    on this screen: nothing is saved or sent anywhere, and Clear (or leaving
    the tab) puts the real borders back at once. */
 function planBordersOn(){ return activeView === 'planning' && expansionState.mode === 'nation' && !!expansionState.nation; }
 function planBordersMoves(){ return planBordersOn() && ((expansionState.joining.size + expansionState.leaving.size) > 0 || expUnionChanged()); }
 function planBordersKey(){
-  return planBordersMoves() ? '|p:' + expansionState.nation.toLowerCase() + ':' + [...expansionState.joining].sort().join(',') +
-    ':' + [...expansionState.leaving].sort().join(',') + ':' + expansionState.asName + ':' + expansionState.asColor : '';
+  return planBordersModels().map(m => '|p:' + m.nation.toLowerCase() + ':' + [...m.joining].sort().join(',') +
+    ':' + [...m.leaving].sort().join(',') + ':' + m.merged.map(x => x[0]).sort().join(',') + ':' + m.asName + ':' + m.asColor).join('');
 }
 /* A day's record (or the live one) with the moves made. The record itself
    is shared and cached, so this makes a copy. */
@@ -14950,8 +14976,8 @@ function planLandApply(snap){
   // towns that only exist as a plan ("Plan a new town")
   ed.forEach((e, name) => {
     if (seen.has(name) || !e.added.size) return;
-    const p = expansionState.plans.get(name);
-    const nn = p && p.town && p.town.nationName;
+    const p = rangePlannedTowns().find(t => t.name === name);
+    const nn = p && p.nationName;
     let ni = -1;
     if (nn){
       ni = nations.findIndex(n => String(n[0]).toLowerCase() === nn.toLowerCase());
@@ -14963,17 +14989,22 @@ function planLandApply(snap){
 }
 function planBordersApply(snap){
   snap = planLandApply(snap);
-  if (!snap || !planBordersMoves()) return snap;
-  const target = expansionState.nation, want = target.toLowerCase();
-  const nations = (snap.nations || []).slice();
-  let ti = nations.findIndex(n => String(n[0]).toLowerCase() === want);
-  if (ti < 0){ const c = nationColors(target); ti = nations.length; nations.push([target, c.fill, c.outline]); }
+  if (snap) planBordersModels().forEach(m => { snap = planBordersOne(snap, m); });
+  return snap;
+}
+function planBordersOne(snap, m){
+  const nations = (snap.nations || []).slice(), at = (name) => nations.findIndex(n => String(n[0]).toLowerCase() === name.toLowerCase());
+  let ti = at(m.nation);
+  if (ti < 0){ const c = nationColors(m.nation); ti = nations.length; nations.push([m.nation, c.fill, c.outline]); }
   // With alliances on, the land is grouped by real nation names, so those stay.
-  if (expUnionChanged() && !allianceMode){ const c = expUnionColors(); nations[ti] = [expUnionName(), c.fill, c.outline]; }
+  if ((m.asName || m.asColor) && !allianceMode){ const c = m.asColor ? { fill: m.asColor, outline: m.asColor } : nationColors(m.nation); nations[ti] = [m.asName || m.nation, c.fill, c.outline]; }
+  const join = new Set(m.joining), leave = new Set(m.leaving), from = new Set(m.merged.map(x => at(x[0])).filter(i => i >= 0));
+  const planned = from.size ? new Set(rangePlannedTowns().map(t => t.name)) : new Set();
   const towns = (snap.towns || []).map(t => {
-    if (expansionState.joining.has(t[0])){ const u = t.slice(); u[1] = ti; u[2] = 0; return u; }
-    if (expansionState.leaving.has(t[0])){ const u = t.slice(); u[1] = -1; u[2] = 0; return u; }
-    return t;
+    // a town that only exists as a plan goes with the nation it was planned for
+    const to = join.has(t[0]) || (planned.has(t[0]) && from.has(t[1])) ? ti : leave.has(t[0]) ? -1 : null;
+    if (to === null) return t;
+    const u = t.slice(); u[1] = to; u[2] = 0; return u;
   });
   return Object.assign({}, snap, { nations, towns });
 }
@@ -15237,7 +15268,7 @@ async function liveBordersTrend(snap){
   } catch (_e) { /* drawn without it */ }
 }
 async function liveBordersUpdate(){
-  if ((!showLiveBorders && !planBordersMoves()) || mapWorld === 'moon') return liveBordersPlace();
+  if (!showLiveBorders || mapWorld === 'moon') return liveBordersPlace();
   const amode = allianceMode && alliances.list ? allianceMode : '';
   if (allianceMode && !amode){ liveBordersPlace(); return; }
   if (liveBorders.busy){ liveBorders.again = true; return; }
@@ -15267,7 +15298,7 @@ async function liveBordersUpdate(){
       const i = index.length - 1;
       sig = 'day|' + index[i].date + '|' + hist.reachI + atag;
       source = index[i].date;
-      make = !amode && !planBordersMoves() && !planLandEdits() ? () => histFrameFor(i, hist.reachI) : async () => {
+      make = !amode && !planBordersModels().length && !planLandEdits() ? () => histFrameFor(i, hist.reachI) : async () => {
         const reach = HIST_REACHES[hist.reachI][0];
         const moon = await moonBox().catch(() => null);
         const moved = planBordersApply(await histDay(index[i].date));
@@ -18481,6 +18512,7 @@ class MapController{
         set: (v) => {
           if (hist.on){ hist.territory = !!v; if (hist.frame && (!!hist.frame.lite === !!v)){ hist.frameReach = -1; histPump(); } histPaint(); if (nationFocus.name) focusRedraw(); return; }
           showLiveBorders = v; liveBordersUpdate();
+          if (activeView === 'planning') renderExpansionPanel();
         },
         meta: () => (hist.on ? (hist.territory !== false ? 'that day' : '') : !showLiveBorders ? '' : liveBorders.busy && !liveBorders.frame ? 'working…'
           : liveBorders.source === 'live' ? 'live' : liveBorders.source ? histDateText(liveBorders.source, true) : ''),
@@ -20875,6 +20907,8 @@ const planUi = {
   copy: false,             // saving a loaded plan under a new name
   saved: '',               // the note after a save
   known: (() => { try { return new Set((localStorage.getItem('planGuides') || '').split(',').filter(Boolean)); } catch (_e) { return new Set(); } })(),
+  modelId: 0, modelSay: '', modelsOn: new Set(),   // saved nation changes: the one open, and those drawn on the map
+  total: '', totalPick: false, pickOpen: new Set(),  // the nation total
   help: '',                // the tool whose guide was opened with "?"
 };
 const PLAN_TOOLS = {
@@ -20889,7 +20923,7 @@ const PLAN_TOOLS = {
   nation: { name: 'Merge nations', sub: 'Move towns or join whole nations together', steps: [
     ['Pick a nation', 'The one that will grow.'],
     ['Click who joins', 'Click towns on the map, or merge a whole nation by name.'],
-    ['See the result', 'Borders, residents and rank change as you go.']] },
+    ['See the result', 'Residents, chunks and towns change as you go, each with its rank.']] },
   watch:  { name: 'Overclaim watch', sub: 'Which towns could lose land, and when', steps: [
     ['Pick a nation', 'Its towns are checked for players who stopped logging in.'],
     ['Read the map', 'Red towns can be overclaimed now. Amber ones could be soon.'],
@@ -21248,11 +21282,280 @@ function planPickTown(name){
   planShowMap(() => focusNationTownsOne(ncTownByName(name) || t));
 }
 
+/* ---- the nation total -------------------------------------------------------
+   Everything on paper, added up: expansion plans, new towns and nation
+   changes, whichever are ticked. Worked out as one world after all of them,
+   so a chunk has one owner and a town one nation, and nothing counts twice. */
+const PLAN_MODELS_MAX = 30;
+function planStore(key, value){ try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_e) { return false; } }
+function planStored(key){ try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_e) { return null; } }
+/* Nation changes kept in this browser. Read as untrusted: only known fields, only text. */
+const planModels = (() => {
+  const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', strs = (v) => Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 7000) : [];
+  const raw = planStored('planModels');
+  return (Array.isArray(raw) ? raw : []).slice(0, PLAN_MODELS_MAX).map(m => m && Number.isSafeInteger(m.id) && str(m.nation, 64) ? {
+    id: m.id, name: str(m.name, 60) || 'Nation changes', nation: str(m.nation, 64), joining: strs(m.joining), leaving: strs(m.leaving),
+    merged: (Array.isArray(m.merged) ? m.merged : []).filter(x => Array.isArray(x) && typeof x[0] === 'string').map(x => [x[0].slice(0, 64), strs(x[1])]),
+    asName: str(m.asName, 32), asColor: cleanHex(str(m.asColor, 9)) || '' } : null).filter(Boolean);
+})();
+const planSkip = new Set((Array.isArray(planStored('planSkip')) ? planStored('planSkip') : []).filter(x => typeof x === 'string'));
+
+/* The nation changes being made right now, or null when there are none. */
+function planModelNow(){
+  const P = expansionState;
+  if (!P.nation || !(P.joining.size || P.leaving.size || P.merged.size || expUnionChanged())) return null;
+  return { id: planUi.modelId || 0, name: '', nation: P.nation, joining: [...P.joining], leaving: [...P.leaving],
+    merged: [...P.merged].map(([k, seen]) => [k, [...seen]]), asName: P.asName, asColor: P.asColor };
+}
+function planModelSame(a, b){
+  const k = (m) => JSON.stringify([m.nation, [...m.joining].sort(), [...m.leaving].sort(), m.merged.map(x => x[0]).sort(), m.asName, m.asColor]);
+  return k(a) === k(b);
+}
+/* The changes being made, when they aren't saved as they stand. */
+function planModelLoose(){
+  const now = planModelNow(), was = now && planModels.find(m => m.id === now.id);
+  return now && !(was && planModelSame(now, was)) ? now : null;
+}
+function planModelSum(m){
+  const via = new Set(m.merged.flatMap(x => x[1])), one = m.joining.filter(x => !via.has(x)).length, out = [];
+  if (m.merged.length) out.push(`${plural(m.merged.length, 'nation')} merged in`);
+  if (one) out.push(`${plural(one, 'town')} joining`);
+  if (m.leaving.length) out.push(`${plural(m.leaving.length, 'town')} leaving`);
+  return out.join(' · ') || 'New name or colour';
+}
+function planModelSave(name){
+  const now = planModelNow();
+  if (!now) return;
+  const old = planModels.find(m => m.name.toLowerCase() === name.toLowerCase());
+  if (!old && planModels.length >= PLAN_MODELS_MAX){ planUi.modelSay = `You can keep ${PLAN_MODELS_MAX}. Delete one first.`; return renderExpansionPanel(); }
+  const id = old ? old.id : Math.max(0, ...planModels.map(m => m.id)) + 1;
+  const m = Object.assign(now, { id, name });
+  if (old) planModels[planModels.indexOf(old)] = m; else planModels.push(m);
+  planUi.modelId = id; delete planUi.vals.planModelName;
+  planUi.modelSay = planStore('planModels', planModels) ? '' : 'This browser won’t store it, so it’s gone when you refresh.';
+  if (planUi.modelSay) return renderExpansionPanel();
+  planUi.saved = '';
+  planGoTo('home');
+  planUi.saved = `Saved ${name}.`;
+  renderExpansionPanel();
+}
+function planModelOpen(m){
+  const P = expansionState;
+  P.nation = m.nation;
+  P.joining = new Set(m.joining); P.leaving = new Set(m.leaving);
+  P.merged = new Map(m.merged.map(([k, seen]) => [k, new Set(seen)]));
+  P.asName = m.asName; P.asText = m.asName; P.asColor = m.asColor; P.asNote = ''; P.mergeNote = ''; P.alone = false;
+  planUi.modelId = m.id; planUi.modelSay = '';
+  planUi.vals.expNation = m.nation; planUi.vals.planModelName = m.name;
+  if (!worldCache.enabled || !worldCache.towns.length) setWorldMode('all');
+  planGoTo('nation');
+  if (!planPhone()) planFitNations();
+}
+
+/* What can be ticked: groups of plans, each made of towns (or whole nations). */
+function planItems(){
+  const P = expansionState, plans = [], fresh = [], moves = [];
+  const land = (key, name, towns) => {
+    const parts = towns.filter(t => t.added.size || t.removed.size || t.extra).map(t => Object.assign(t, { kind: 'land', key: key + '|' + t.name, label: t.name }));
+    if (parts.length) (parts.every(t => t.planned) ? fresh : plans).push({ key, name, parts });
+  };
+  const drafts = () => [...P.plans.values()].map(p => ({ name: p.town.name, added: p.added, removed: p.removed, extra: p.extra || 0, planned: p.town.planned || null }));
+  const open = P.saved.some(g => g.id === P.loadedGroup) ? P.loadedGroup : null;
+  P.saved.forEach(g => land('g' + g.id, g.name, g.id === open && P.plans.size ? drafts()
+    : g.towns.map(t => ({ name: t.name, added: new Set(t.added), removed: new Set(t.removed), extra: t.extra || 0, planned: t.planned || null }))));
+  if (open === null && P.plans.size) land('draft', 'Unsaved plan', drafts());
+  if (!expMayorMode()){
+    const loose = planModelLoose();
+    const list = planModels.map(m => loose && loose.id === m.id ? Object.assign({}, loose, { name: m.name }) : m);
+    if (loose && !planModels.some(m => m.id === loose.id)) list.push(Object.assign({}, loose, { id: 0, name: 'Unsaved nation changes' }));
+    list.forEach(m => {
+      const key = 'm' + m.id, via = new Set(m.merged.flatMap(x => x[1])), join = new Set(m.joining), parts = [];
+      m.merged.forEach(([nation, seen]) => parts.push({ kind: 'merge', key: key + '|n:' + nation, label: histNice(nation), tag: 'merged in', nation, to: m.nation, out: new Set(seen.filter(x => !join.has(x))) }));
+      m.joining.forEach(t => { if (!via.has(t)) parts.push({ kind: 'join', key: key + '|' + t, label: t, tag: 'joins', name: t, to: m.nation }); });
+      m.leaving.forEach(t => parts.push({ kind: 'leave', key: key + '|' + t, label: t, tag: 'leaves', name: t, from: m.nation }));
+      if (parts.length) moves.push({ key, name: m.name, model: m, parts });
+    });
+  }
+  return [['plans', 'Expansion plans', plans], ['new', 'New towns', fresh], ['moves', 'Nation changes', moves]].filter(g => g[2].length)
+    .map(([key, name, items]) => ({ key, name, items }));
+}
+
+/* Every nation as it is today. */
+function planWorld(){
+  const all = ncAllTowns().filter(t => !t.isMoon), towns = new Map(), nations = new Map(), named = new Map(), people = new Map();
+  let split = 0;
+  all.forEach(t => { const p = expTownPeople(t); people.set(t.name, p); if (p.split) split++; });
+  const active = all.length > 0 && split >= all.length * .9;
+  all.forEach(t => {
+    const p = people.get(t.name), nation = t.nationName || '';
+    const w = { nation, p: active ? p.active : p.active + p.inactive, c: t.townBlocks || (t.claimChunks || []).length };
+    towns.set(t.name, w);
+    if (!nation) return;
+    let n = nations.get(nation);
+    if (!n){ nations.set(nation, n = { p: 0, c: 0, t: 0 }); named.set(expNationKey(nation), nation); }
+    n.p += w.p; n.c += w.c; n.t++;
+  });
+  return { towns, nations, active, find: (x) => named.get(expNationKey(x)) || x };
+}
+/* The world after these parts, and where one nation stands in it. */
+function planAfter(world, target, parts){
+  const home = new Map(), taker = new Map(), delta = new Map(), extra = new Map(), fresh = new Map();
+  const real = (n) => world.towns.get(n);
+  parts.forEach(p => { if (p.kind === 'leave' && real(p.name) && real(p.name).nation === world.find(p.from)) home.set(p.name, ''); });
+  const merges = parts.filter(p => p.kind === 'merge').map(p => Object.assign({}, p, { nation: world.find(p.nation), to: world.find(p.to) }));
+  if (merges.length) world.towns.forEach((w, name) => { const m = w.nation && merges.find(x => x.nation === w.nation); if (m && !m.out.has(name)) home.set(name, m.to); });
+  parts.forEach(p => { if (p.kind === 'join' && real(p.name)) home.set(p.name, world.find(p.to)); });
+  parts.forEach(p => {
+    if (p.kind !== 'land') return;
+    if (!real(p.name)){
+      if (!p.planned || !p.added.size) return;
+      const m = world.find(p.planned.nation || HOME_NATION), into = merges.find(x => x.nation === m), had = fresh.get(p.name);
+      fresh.set(p.name, { nation: into ? into.to : m, p: Math.max(1, Number(p.planned.residents) || 1, had ? had.p : 0) });
+    }
+    extra.set(p.name, Math.max(extra.get(p.name) || 0, p.extra));
+    p.added.forEach(k => taker.set(k, p.name));
+  });
+  const add = (n, v) => delta.set(n, (delta.get(n) || 0) + v), owner = (k) => { const i = k.indexOf(','), t = chunkOwnerAt(+k.slice(0, i), +k.slice(i + 1)); return t ? t.name : ''; };
+  let claimed = 0;
+  taker.forEach((t, k) => { const was = owner(k); if (was === t) return; claimed++; add(t, 1); if (was) add(was, -1); });
+  const gone = new Set();
+  parts.forEach(p => { if (p.kind === 'land') p.removed.forEach(k => { if (!taker.has(k) && !gone.has(k) && owner(k) === p.name){ gone.add(k); add(p.name, -1); } }); });
+  const nations = new Map([...world.nations].map(([k, v]) => [k, Object.assign({}, v)]));
+  const put = (nation, p, c, t) => {
+    if (!nation) return;
+    let n = nations.get(nation);
+    if (!n) nations.set(nation, n = { p: 0, c: 0, t: 0 });
+    n.p += p; n.c += c; n.t += t;
+  };
+  new Set([...home.keys(), ...delta.keys(), ...extra.keys()]).forEach(name => {
+    const w = real(name);
+    if (!w) return;
+    put(w.nation, -w.p, -w.c, -1);
+    put(home.has(name) ? home.get(name) : w.nation, w.p + (extra.get(name) || 0), Math.max(0, w.c + (delta.get(name) || 0)), 1);
+  });
+  fresh.forEach((f, name) => put(f.nation, f.p + (extra.get(name) || 0), delta.get(name) || 0, 1));
+  nations.forEach((v, k) => { if (v.t <= 0) nations.delete(k); });
+  const none = { p: 0, c: 0, t: 0 }, was = world.nations.get(target) || none, now = nations.get(target) || none;
+  const rank = (m, k) => { const me = m.get(target); if (!me) return 0; let r = 1; m.forEach(v => { if (v[k] > me[k]) r++; }); return r; };
+  const res = { claimed, gold: claimed * PLAN_CLAIM_COST };
+  ['p', 'c', 't'].forEach(k => { res[k] = { was: was[k], now: now[k], rankWas: rank(world.nations, k), rankNow: rank(nations, k) }; });
+  return res;
+}
+function planTick(state, attr, label){
+  return `<button type="button" class="pn-tick" role="checkbox" aria-checked="${state}" ${attr} aria-label="${escapeHtml(label)}"><i></i></button>`;
+}
+function planTickState(parts){
+  const off = parts.filter(p => planSkip.has(p.key)).length;
+  return off === 0 ? 'true' : off === parts.length ? 'false' : 'mixed';
+}
+function planTotalHtml(){
+  const groups = planItems(), n = CoordUtils.fmt;
+  if (!groups.length) return '';
+  if (!liveTrend.act && !expansionState.trendAsked){
+    expansionState.trendAsked = true;
+    liveBordersTrend({ towns: [] }).then(() => { if (liveTrend.act) renderExpansionPanel(); });
+  }
+  const world = planWorld(), parts = groups.flatMap(g => g.items.flatMap(i => i.parts));
+  const moved = groups.flatMap(g => g.items).find(i => i.model);
+  const target = world.find(planUi.total || (moved ? moved.model.nation : HOME_NATION));
+  const ranks = worldCache.towns.length > 0, on = parts.filter(p => !planSkip.has(p.key));
+  const f = planAfter(world, target, on);
+  const names = { p: world.active ? 'Residents' : 'All residents', c: 'Chunks', t: 'Towns' };
+  const diff = (d) => d ? `<em class="${d > 0 ? 'good' : 'bad'}">${d > 0 ? '+' : '−'}${n(Math.abs(d))}</em>` : '';
+  const big = ['p', 'c', 't'].map(k => {
+    const v = f[k], up = v.rankWas - v.rankNow;
+    return `<div data-tot="${k}"><span>${names[k]}</span><b>${n(v.now)}</b>${diff(v.now - v.was) || '<em class="same">no change</em>'}` +
+      (ranks && v.rankNow ? `<strong>#${n(v.rankNow)}</strong><small class="${up > 0 ? 'good' : up < 0 ? 'bad' : ''}">${v.rankWas && up ? 'was #' + n(v.rankWas) : 'same rank'}</small>` : '') + '</div>';
+  }).join('');
+  const as = moved && on.some(p => p.key.startsWith(moved.key + '|')) && world.find(moved.model.nation) === target && moved.model.asName;
+  let h = '<section class="pn-total" aria-label="Nation total">' + (planUi.totalPick
+    ? `<div class="pn-ask"><input type="text" id="planTotalNation" list="planNations" autocomplete="off" aria-label="Nation to add up" value="${escapeHtml(target)}"><button type="button" class="pn-go" id="planTotalSet">Show</button></div>`
+    : `<header><i style="background:${escapeHtml(nationColors(target).fill || '#888')}"></i><h3>${escapeHtml(histNice(as || target))} with your plans</h3><button type="button" class="pn-ghost" id="planTotalPick">Change</button></header>`) +
+    `<div class="pn-tot3">${big}</div>`;
+  if (!ranks) h += worldCache.inFlight ? '<p class="pn-small">Loading every town. Ranks appear when it finishes.</p>'
+    : '<p class="pn-small">Ranks need every town on the map. <button type="button" class="pn-link" id="planLoadWorld">Load them</button></p>';
+  if (f.claimed) h += `<p class="pn-cost"><span>${plural(f.claimed, 'chunk')} to claim</span><b class="gold">${n(f.gold)}g</b></p>`;
+  h += `<div class="pn-count"><b>What to count</b>${parts.length > 1 ? `<button type="button" class="pn-link" data-plantick="all">${on.length === parts.length ? 'Untick all' : 'Tick all'}</button>` : ''}</div>`;
+  groups.forEach(g => {
+    const all = g.items.flatMap(i => i.parts);
+    h += `<div class="pn-cg"><div class="pn-cg-h">${planTick(planTickState(all), `data-plantick="${g.key}"`, `Count all: ${g.name}`)}<b>${g.name}</b><small>${n(g.items.filter(i => planTickState(i.parts) !== 'false').length)} of ${n(g.items.length)}</small></div>`;
+    g.items.forEach(i => {
+      const st = planTickState(i.parts), open = planUi.pickOpen.has(i.key), many = i.parts.length > 1;
+      const own = planAfter(world, target, st === 'false' ? i.parts : i.parts.filter(p => !planSkip.has(p.key)));
+      const cells = ['p', 'c', 't'].map(k => { const v = own[k], d = v.now - v.was;
+        return `<span title="${names[k]}">${diff(d) || '<em class="same">–</em>'}${ranks && d && v.rankNow ? `<small>#${n(v.rankNow)}</small>` : ''}</span>`; }).join('');
+      const some = ['p', 'c', 't'].some(k => own[k].now !== own[k].was);
+      h += `<div class="pn-ci${st === 'false' ? ' off' : ''}" data-ci="${escapeHtml(i.key)}"><div class="pn-ci-h">${planTick(st, `data-plantick="${escapeHtml(i.key)}"`, `Count ${i.name}`)}` +
+        `<button type="button" class="pn-ci-n" data-planopen="${escapeHtml(i.key)}" aria-expanded="${open}"><b>${escapeHtml(i.name)}</b><small>${many ? n(i.parts.length - i.parts.filter(p => planSkip.has(p.key)).length) + ' of ' + n(i.parts.length) : '1'}</small>${planIco('next')}</button></div>` +
+        (some ? `<div class="pn-tot3 own">${cells}</div>` : `<p class="pn-small">Changes nothing for ${escapeHtml(histNice(target))} by itself.</p>`);
+      if (open) h += '<div class="pn-cts">' + i.parts.map(p => `<label class="pn-ct">${planTick(planSkip.has(p.key) ? 'false' : 'true', `data-plantick="${escapeHtml(p.key)}"`, `Count ${p.label}`)}<span>${escapeHtml(p.label)}</span>` +
+        `<small>${p.kind === 'land' ? (p.planned && !world.towns.has(p.name) ? 'new · ' : '') + '+' + n(p.added.size) + (p.removed.size ? ' −' + n(p.removed.size) : '') : p.tag}</small></label>`).join('') + '</div>';
+      h += '</div>';
+    });
+    h += '</div>';
+  });
+  return h + '</section>';
+}
+function planTickKey(key){
+  const groups = planItems(), g = groups.find(x => x.key === key), items = groups.flatMap(x => x.items), item = items.find(i => i.key === key);
+  const parts = key === 'all' ? items.flatMap(i => i.parts) : g ? g.items.flatMap(i => i.parts) : item ? item.parts : items.flatMap(i => i.parts).filter(p => p.key === key);
+  const all = parts.every(p => !planSkip.has(p.key));
+  parts.forEach(p => { if (all) planSkip.add(p.key); else planSkip.delete(p.key); });
+  planStore('planSkip', [...planSkip].slice(-5000));
+  renderExpansionPanel();
+}
+function planTotalWire(host, on, enter){
+  on('[data-plantick]', (e) => { e.preventDefault(); planTickKey(e.currentTarget.dataset.plantick); });
+  on('[data-planopen]', (e) => { const k = e.currentTarget.dataset.planopen; if (!planUi.pickOpen.delete(k)) planUi.pickOpen.add(k); renderExpansionPanel(); });
+  on('#planTotalPick', () => { planUi.totalPick = true; renderExpansionPanel(); const el = document.getElementById('planTotalNation'); if (el){ el.focus(); el.select(); } });
+  const set = () => {
+    const el = host.querySelector('#planTotalNation'), name = expNationNamed(el.value);
+    if (!name){ el.setCustomValidity('No nation with that name on the map'); el.reportValidity(); el.addEventListener('input', () => el.setCustomValidity(''), { once: true }); return; }
+    planUi.total = name; planUi.totalPick = false; renderExpansionPanel();
+  };
+  on('#planTotalSet', set); enter('planTotalNation', set);
+  on('#planLoadWorld', () => { setWorldMode('all'); renderExpansionPanel(); });
+  const model = (e, k) => planModels.find(m => m.id === Number(e.currentTarget.dataset[k]));
+  on('[data-modelopen]', (e) => { const m = model(e, 'modelopen'); if (m) planModelOpen(m); });
+  on('[data-modelshow]', (e) => {
+    const m = model(e, 'modelshow');
+    if (!m) return;
+    if (!planUi.modelsOn.delete(m.id)){ planUi.modelsOn.add(m.id); if (!showLiveBorders) planBordersSwitch(true); }
+    planBordersSoon(); renderExpansionPanel();
+  });
+  on('#planBordersSw', () => planBordersSwitch(!showLiveBorders));
+  const save = () => { const el = host.querySelector('#planModelName'); planModelSave((el.value.trim() || el.placeholder).slice(0, 60)); };
+  on('#planModelSave', save); enter('planModelName', save);
+}
+/* The same switch as Nation borders in Layers. */
+function planBordersSwitch(on){
+  showLiveBorders = !!on;
+  liveBordersUpdate();
+  if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
+  globeRequestDraw(); renderExpansionPanel();
+}
+/* The nation changes the borders are drawn with: the one being made, or on
+   the other planning pages the saved ones switched on there. */
+function planBordersModels(){
+  if (activeView !== 'planning' || expMayorMode()) return [];
+  if (expansionState.mode === 'nation'){ const m = planModelNow(); return m ? [m] : []; }
+  return planModels.filter(m => planUi.modelsOn.has(m.id));
+}
+
 /* The working plan that is not saved yet, in one line. */
 function planDraftSum(){
   let added = 0, towns = 0;
   expansionState.plans.forEach(p => { if (p.added.size || p.removed.size){ towns++; added += p.added.size; } });
   return { towns, added, gold: added * PLAN_CLAIM_COST };
+}
+
+function planModelsHtml(){
+  return planModels.map(m => {
+    const on = planUi.modelsOn.has(m.id);
+    return `<article class="pn-plan"><div class="pn-plan-top"><button type="button" class="pn-plan-go" data-modelopen="${m.id}">${planArt('nation')}` +
+      `<span class="t"><b>${escapeHtml(m.name)}</b><small>${escapeHtml(histNice(m.nation))} · ${planModelSum(m)}</small><small>Only on this device</small></span></button>` +
+      `<label class="pn-onmap">${planSwitch(on, `data-modelshow="${m.id}"`, `Show ${m.name} on the map`)}<small>${on ? 'On map' : 'Hidden'}</small></label></div></article>`;
+  }).join('');
 }
 
 function planSavedHtml(){
@@ -21261,7 +21564,8 @@ function planSavedHtml(){
   let h = `<h3 class="pn-h">${mayor ? 'Shared with you' : planningAccess.personal && !state.adminMode ? 'Your plans' : 'Saved plans'}` +
     (mayor ? '' : `<small>${!keeps ? 'Gone when you refresh' : planningAccess.personal && !state.adminMode ? 'Only you can see these' : 'Shared between planners'}</small>`) + '</h3>';
   if (planUi.saved) h += `<p class="pn-note good" role="status">${escapeHtml(planUi.saved)}</p>`;
-  if (!P.saved.length) return h + `<p class="pn-empty">${mayor ? 'No plans have been shared with you.' : 'Nothing saved yet.'}</p>`;
+  const models = mayor ? '' : planModelsHtml();
+  if (!P.saved.length) return h + (models ? `<div class="pn-plans">${models}</div>` : `<p class="pn-empty">${mayor ? 'No plans have been shared with you.' : 'Nothing saved yet.'}</p>`);
   return h + '<div class="pn-plans">' + P.saved.map(g => {
     const open = P.openGroup === g.id, on = P.showing.has(g.id);
     const chunks = g.towns.reduce((a, t) => a + t.added.length, 0);
@@ -21286,7 +21590,7 @@ function planSavedHtml(){
       b += '</div>';
     }
     return b + '</article>';
-  }).join('') + '</div>';
+  }).join('') + models + '</div>';
 }
 
 function planHomeHtml(){
@@ -21295,10 +21599,14 @@ function planHomeHtml(){
     `<p class="eh-sub">${mayor ? 'Plans the government shared with you. Switch one on to see it on the map.' : 'Try out ideas on the map. Nothing you do here changes the game.'}</p></header>`;
   if (d.towns) h += `<div class="pn-draft"><span class="t"><b>${P.loadedGroup && P.saved.some(g => g.id === P.loadedGroup) ? 'Changes to ' + escapeHtml(P.saved.find(g => g.id === P.loadedGroup).name) : 'Unsaved plan'}</b>` +
     `<small>${plural(d.towns, 'town')} · ${plural(d.added, 'chunk')} · ${n(d.gold)}g</small></span><button type="button" class="pn-go" data-plango="draft">Continue</button></div>`;
+  const loose = mayor ? null : planModelLoose(), was = loose && planModels.find(m => m.id === loose.id);
+  if (loose) h += `<div class="pn-draft"><span class="t"><b>${was ? 'Changes to ' + escapeHtml(was.name) : 'Unsaved nation changes'}</b>` +
+    `<small>${escapeHtml(histNice(loose.nation))} · ${planModelSum(loose)}</small></span><button type="button" class="pn-go" data-plango="nation">Continue</button></div>`;
+  h += planTotalHtml();
   if (mayor) return h + planSavedHtml();
   const tool = (k) => `<button type="button" class="pn-tool" ${PLAN_TOOLS[k] && k !== 'grow' && k !== 'new' ? `data-expmode="${k}" ` : ''}data-plango="${k}">${planArt(k)}<span class="t"><b>${PLAN_TOOLS[k].name}</b><small>${PLAN_TOOLS[k].sub}</small></span>${planIco('next')}</button>`;
   const tools = '<h3 class="pn-h">What do you want to do?</h3><div class="pn-tools">' + ['grow', 'new', 'nation', 'spots', 'chain', 'watch'].map(tool).join('') + '</div>';
-  return h + (P.saved.length ? planSavedHtml() + tools : tools + planSavedHtml());
+  return h + (P.saved.length || planModels.length ? planSavedHtml() + tools : tools + planSavedHtml());
 }
 
 function planPaintHtml(plan){
@@ -21423,6 +21731,12 @@ function planWatchHtml(){
     `<p class="pn-small">This is the worst case, if nobody logs in again. A player leaves their town 42 days after their last login, and its limit drops by ${PLAN_PER_RESIDENT} chunks.</p>`;
 }
 
+/* The changes being made, as parts of the total. */
+function planNowParts(){
+  const m = planModelLoose(), id = m && planModels.some(x => x.id === m.id) ? m.id : 0, key = 'm' + (m ? id : planUi.modelId);
+  const it = planItems().flatMap(g => g.items).find(i => i.key === key);
+  return it ? it.parts : [];
+}
 function planNationHtml(){
   const P = expansionState, n = CoordUtils.fmt;
   expMergeSync();
@@ -21436,15 +21750,18 @@ function planNationHtml(){
   if (worldCache.inFlight) h += '<p class="pn-note">Loading every town. Other nations appear as it finishes.</p>';
   else if (P.nation && !worldCache.towns.length) h += '<p class="pn-note">Only a few nations are loaded. Load every town in the Global tab to bring in the rest.</p>';
   if (!f) return h;
-  const fig = (label, a, b, rank) => {
-    const d = rank ? a - b : b - a, show = (v) => rank ? (v ? '#' + n(v) : '–') : n(v);
-    return `<div><span>${label}</span><b>${show(b)}</b>${d && (!rank || a) ? `<em class="${d > 0 ? 'good' : 'bad'}">${rank ? 'was #' + n(a) : (d > 0 ? '+' : '−') + n(Math.abs(d))}</em>` : ''}</div>`;
+  const world = planWorld(), sum = planAfter(world, world.find(f.target), planNowParts()), ranked = worldCache.towns.length > 0;
+  const fig = (label, a, b, r) => {
+    const d = b - a, up = r.rankWas - r.rankNow;
+    return `<div><span>${label}</span><b>${n(b)}</b>${d ? `<em class="${d > 0 ? 'good' : 'bad'}">${d > 0 ? '+' : '−'}${n(Math.abs(d))}</em>` : '<em class="same">no change</em>'}` +
+      (ranked && r.rankNow ? `<strong>#${n(r.rankNow)}</strong><small class="${up > 0 ? 'good' : up < 0 ? 'bad' : ''}">${r.rankWas && up ? 'was #' + n(r.rankWas) : 'same rank'}</small>` : '') + '</div>';
   };
   const row = (label, a, b) => `<div class="econ-row"><span>${label}</span><span class="econ-num">${a === b ? n(a) : `${n(a)} → <b class="${b > a ? 'good' : 'bad'}">${n(b)}</b>`}</span></div>`;
   h += expMergeHtml() + `<div class="pn-res"><i style="background:${escapeHtml(expUnionColors().fill || '#888')}"></i><b>${escapeHtml(histNice(expUnionName()))}</b>` +
     `<button type="button" class="pn-ghost${P.alone ? ' on' : ''}" id="expAlone" aria-pressed="${!!P.alone}" title="Hide every other nation">${P.alone ? 'Show everyone' : 'Show alone'}</button></div>` +
-    '<div class="pn-figs two">' + fig(f.activeKnown ? 'Residents' : 'Residents incl. inactive', f.residentsBefore, f.residentsAfter) + (f.rankAfter ? fig('Rank', f.rankBefore, f.rankAfter, true) : '') +
-      fig('Towns', f.townsBefore, f.townsAfter) + fig('Chunks', f.chunksBefore, f.chunksAfter) + '</div>';
+    '<div class="pn-tot3">' + fig(f.activeKnown ? 'Residents' : 'All residents', f.residentsBefore, f.residentsAfter, sum.p) +
+      fig('Chunks', f.chunksBefore, f.chunksAfter, sum.c) + fig('Towns', f.townsBefore, f.townsAfter, sum.t) + '</div>' +
+    `<div class="pn-line"><span class="t"><b>Nation borders</b></span>${planSwitch(showLiveBorders, 'id="planBordersSw"', 'Nation borders')}</div>`;
   if (f.headroomGain) h += `<p class="pn-note ${f.headroomGain > 0 ? 'good' : 'bad'}">${plural(f.townsBefore, 'existing town')} could claim ${n(Math.abs(f.headroomGain))} ${f.headroomGain > 0 ? 'more' : 'fewer'} chunks between them.</p>`;
   const far = P.joining.size ? rangePlan(f.target).outside.filter(c => c.joining).length : 0;
   if (far) h += `<p class="pn-note warn">${far === f.joining.length ? (far === 1 ? 'The' : 'All ' + n(far)) : n(far) + ' of the ' + n(f.joining.length)} joining town${f.joining.length === 1 ? ' is' : 's are'} outside ${escapeHtml(histNice(f.target))}’s range.</p>`;
@@ -21457,9 +21774,13 @@ function planNationHtml(){
   const list = (names, label, cls) => names.length ? `<h3 class="pn-h">${label}<small>${n(names.length)}</small></h3><div class="region-town-list pn-chips ${cls}">${names.map(nm => `<span>${escapeHtml(nm)}</span>`).join('')}</div>` : '';
   h += list(single, 'Joining', 'in') + list(f.leaving, 'Leaving', 'out');
   if (f.joining.length || f.leaving.length || P.merged.size || expUnionChanged()){
-    if (liveBorders.busy || (planBordersKey() && liveBorders.sig.indexOf(planBordersKey()) < 0)) h += '<p class="pn-small">Redrawing the borders…</p>';
+    if (showLiveBorders && (liveBorders.busy || (planBordersKey() && liveBorders.sig.indexOf(planBordersKey()) < 0))) h += '<p class="pn-small">Redrawing the borders…</p>';
     if (single.length || f.leaving.length) h += `<div class="pn-line"><span class="t"><b>Mark the towns that moved</b></span>${planSwitch(!P.finished, 'id="expFinished"', 'Mark the towns that moved')}</div>`;
-    h += `<p class="pn-small">This isn’t saved. It’s gone when you refresh.</p><div class="pn-foot">${planSureBtn('natclear', 'Undo all moves', 'Sure?')}</div>`;
+    const kept = planModels.find(m => m.id === planUi.modelId);
+    h += `<label class="pn-f"><span>Name these changes</span><input type="text" id="planModelName" data-keep maxlength="60" autocomplete="off" placeholder="${escapeHtml(kept ? kept.name : histNice(expUnionName()) + ' changes')}"></label>` +
+      (planUi.modelSay ? `<p class="pn-note warn" role="status">${escapeHtml(planUi.modelSay)}</p>` : '') +
+      `<div class="pn-foot">${planSureBtn('natclear', 'Undo all', 'Sure?')}${kept ? planSureBtn('mdl' + kept.id, 'Delete', 'Delete for good?', 'pn-ghost bad') : ''}<button type="button" class="pn-go" id="planModelSave">Save</button></div>` +
+      '<p class="pn-small">Saved changes are added to the nation total on the start page, next to your other plans.</p>';
   }
   return h;
 }
@@ -21525,8 +21846,13 @@ function planSure(key){
     P.plans.clear(); P.editing = null; P.loadedGroup = null; P.mayorTarget = null;
     planGoTo('home');
   } else if (key === 'natclear'){
-    P.joining.clear(); P.leaving.clear(); P.merged.clear(); P.mergeNote = ''; P.alone = false; expUnionReset();
+    P.joining.clear(); P.leaving.clear(); P.merged.clear(); P.mergeNote = ''; P.alone = false; expUnionReset(); planUi.modelId = 0; planUi.modelSay = '';
     refreshMapLayers(); planBordersSoon(); renderExpansionOverlay(); renderExpansionPanel();
+  } else if (key.startsWith('mdl')){
+    const id = Number(key.slice(3)), i = planModels.findIndex(m => m.id === id);
+    if (i >= 0) planModels.splice(i, 1);
+    planUi.modelsOn.delete(id); planStore('planModels', planModels); planUi.vals.planModelName = '';
+    planSure('natclear'); planGoTo('home');
   } else if (key.startsWith('del')){
     const id = Number(key.slice(3));
     P.saved = P.saved.filter(x => x.id !== id);
@@ -21570,6 +21896,8 @@ function planWire(host){
     planUi.sureTimer = setTimeout(() => { planUi.sure = ''; renderExpansionPanel(); }, 4000);
     renderExpansionPanel();
   });
+
+  planTotalWire(host, on, enter);
 
   /* choosing a town */
   const pick = host.querySelector('#expPick');
@@ -21698,7 +22026,7 @@ function planWire(host){
     const el = host.querySelector('#expNation');
     P.nation = expNationNamed(el.value) || el.value.trim();
     planUi.vals.expNation = P.nation;
-    P.joining.clear(); P.leaving.clear(); P.merged.clear(); P.mergeNote = ''; P.alone = false; expUnionReset();
+    P.joining.clear(); P.leaving.clear(); P.merged.clear(); P.mergeNote = ''; P.alone = false; expUnionReset(); planUi.modelId = 0; delete planUi.vals.planModelName;
     planGuideDone('nation');
     planBordersSoon();
     if (P.nation){
@@ -24208,10 +24536,10 @@ function applyRegionVisibility(){
 }
 
 function setSidebarView(view){
-  const wasPlan = typeof planBordersOn === 'function' && planBordersOn(), wasView = activeView;
+  const wasPlan = typeof planBordersKey === 'function' && planBordersKey(), wasView = activeView;
   activeView = view;
   expTabChanged(wasView, view);
-  if (typeof planBordersOn === 'function' && wasPlan !== planBordersOn()) planBordersSoon();
+  if (typeof planBordersKey === 'function' && wasPlan !== planBordersKey()) planBordersSoon();
   try { toolsSpotsRender(); toolsChainRender(); } catch (_e) {}
   if (view === 'ethiopia' || view === 'global') lastDataView = view;
   document.querySelectorAll('.view-ethiopia').forEach(el => { el.hidden = view !== 'ethiopia'; });

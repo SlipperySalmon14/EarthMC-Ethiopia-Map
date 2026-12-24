@@ -3145,6 +3145,222 @@ body.hist-on.hist-eth .view-ethiopia[data-chip]{ display:none !important; }
 .eg-key i{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:.35rem; vertical-align:-1px; }
 .eg-key .k1{ background:linear-gradient(135deg,#c9a7f0,#b9dcff); box-shadow:inset 0 0 0 1.5px #f4ecff; } .eg-key .k2{ background:#ff4650; } .eg-key .k3{ box-shadow:inset 0 0 0 2px #f2c94c; }
 </style>
+<style id="planning-tab">
+/* ---- the Planning tab ------------------------------------------------------ */
+#panel-plan > .panel-head, #planIntro{ display:none; }
+body.mv2 #panel-plan{ border-bottom:0; padding-top:0; }
+#planPanel{ font-family:var(--font-body); color:#eef1ef; }
+#planPanel button{ font-family:var(--font-body); }
+#planPanel :is(button, summary, input, select):focus-visible, .pn-bar button:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+.pn-ico{ width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.pn-art{ width:46px; height:46px; flex:none; border-radius:8px; background:#0c1510; box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); }
+
+.pn-hero{ position:relative; margin:-.6rem -1rem 0; padding:1rem 1.2rem .6rem;
+  background:linear-gradient(180deg, rgba(217,169,47,.4) 0%, rgba(217,169,47,.11) 62%, rgba(16,20,18,0) 100%); }
+.pn-tile .pn-art{ width:76px; height:76px; border-radius:10px; box-shadow:0 10px 28px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); display:block; }
+.pn-h{ display:flex; align-items:baseline; gap:.5rem; margin:1.1rem 0 .5rem; font:800 .98rem var(--font-body); letter-spacing:-.01em; color:#fff; }
+.pn-h small{ margin-left:auto; font:500 .74rem var(--font-body); letter-spacing:0; color:#a7b0ab; }
+
+#planPanel .t{ min-width:0; flex:1 1 auto; text-align:left; }
+#planPanel .t b{ display:block; font:700 .88rem/1.3 var(--font-body); color:#fff; overflow:hidden; text-overflow:ellipsis; }
+#planPanel .t small{ display:block; font:500 .77rem/1.35 var(--font-body); color:#a7b0ab; }
+#planPanel .t em{ font-style:normal; color:#7ee8a6; font-weight:700; }
+#planPanel .good{ color:#7ee8a6; } #planPanel .warn{ color:#ffc061; } #planPanel .bad{ color:#ff8a8d; } #planPanel .gold{ color:#f2c94c; }
+
+.pn-tools{ display:flex; flex-direction:column; margin:0 -.4rem; }
+.pn-tool{ display:flex; align-items:center; gap:.75rem; padding:.45rem .4rem; border:0; border-radius:10px; background:none; color:#717b76; cursor:pointer; }
+.pn-tool:hover{ background:rgba(255,255,255,.07); color:#fff; }
+
+/* buttons */
+.pn-go, .pn-ghost{ border-radius:999px; padding:.55rem 1.1rem; font-weight:700; font-size:.84rem; line-height:1.1; cursor:pointer; white-space:nowrap; }
+.pn-go{ border:1px solid #2bd06d; background:#2bd06d; color:#04130a; }
+.pn-go:hover{ background:#3ee07d; }
+.pn-go:disabled{ opacity:.55; cursor:progress; }
+.pn-ghost{ border:1px solid rgba(255,255,255,.24); background:none; color:#fff; padding:.55rem .9rem; }
+.pn-ghost:hover{ border-color:#fff; }
+.pn-ghost.on{ background:#eef1ef; color:#0b0e0d; border-color:#eef1ef; }
+#planPanel .pn-ghost.bad{ color:#ff8a8d; }
+#planPanel .pn-ghost.sure{ background:#e5484d; border-color:#e5484d; color:#fff; }
+.pn-i{ width:34px; height:34px; flex:none; display:grid; place-items:center; border:0; border-radius:50%; background:none; color:#a7b0ab; cursor:pointer; }
+.pn-i:hover{ background:rgba(255,255,255,.1); color:#fff; }
+.pn-add{ display:flex; align-items:center; justify-content:center; gap:.5rem; width:100%; margin:.6rem 0 0; padding:.6rem; border:1px dashed rgba(255,255,255,.24); border-radius:10px; background:none; color:#eef1ef; font-weight:700; font-size:.84rem; cursor:pointer; }
+.pn-add:hover{ border-color:#2bd06d; background:rgba(43,208,109,.08); }
+.pn-foot, .pn-acts{ display:flex; gap:.5rem; margin-top:1rem; }
+.pn-foot .pn-go{ flex:1 1 auto; }
+.pn-foot .pn-ghost:only-child{ flex:1; }
+.pn-sw{ position:relative; width:42px; height:24px; flex:none; border:0; border-radius:999px; background:#3a433e; cursor:pointer; padding:0; transition:background .15s ease; }
+.pn-sw i{ position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .15s ease; }
+.pn-sw[aria-checked="true"]{ background:#2bd06d; }
+.pn-sw[aria-checked="true"] i{ transform:translateX(18px); }
+
+/* a tool's page */
+.pn-head{ display:flex; align-items:center; gap:.35rem; margin:.5rem 0 .8rem -.5rem; }
+body.mv2 .pn-head h2{ flex:1; min-width:0; margin:0; font:800 1.35rem/1.15 var(--font-body); letter-spacing:-.025em; color:#fff; overflow-wrap:anywhere; }
+.pn-back{ width:36px; height:36px; flex:none; display:grid; place-items:center; border:0; border-radius:50%; background:none; color:#fff; cursor:pointer; }
+.pn-back:hover{ background:rgba(255,255,255,.1); }
+.pn-q{ width:30px; height:30px; flex:none; border:1px solid rgba(255,255,255,.24); border-radius:50%; background:none; color:#fff; font-weight:800; font-size:.88rem; cursor:pointer; }
+.pn-q:hover, .pn-q[aria-pressed="true"]{ background:#eef1ef; color:#0b0e0d; }
+.pn-steps{ display:flex; gap:.35rem; list-style:none; margin:0 0 .9rem; padding:0; }
+.pn-steps li{ flex:1; padding-top:.45rem; border-top:3px solid #2a332e; font:700 .76rem var(--font-body); color:#8a938e; white-space:nowrap; }
+.pn-steps i{ font-style:normal; margin-right:.35rem; }
+.pn-steps .on{ border-color:#f2c94c; color:#fff; }
+.pn-steps .done{ border-color:#2bd06d; }
+.pn-guide{ display:grid; grid-template-columns:auto 1fr; gap:.3rem .9rem; margin:0 0 1rem; padding:.9rem; border-radius:12px; background:rgba(255,255,255,.06); }
+.pn-guide .pn-art{ width:64px; height:64px; }
+.pn-guide ol{ margin:0; padding:0; list-style:none; counter-reset:g; display:grid; gap:.6rem; }
+.pn-guide li{ counter-increment:g; }
+.pn-guide li b{ display:block; font:700 .86rem/1.3 var(--font-body); color:#fff; }
+.pn-guide li b::before{ content:counter(g) '. '; color:#f2c94c; }
+.pn-guide li span{ font:500 .8rem/1.4 var(--font-body); color:#c4ccc7; }
+.pn-ok{ grid-column:2; justify-self:start; margin-top:.4rem; border:0; border-radius:999px; background:#eef1ef; color:#0b0e0d; font-weight:700; font-size:.8rem; padding:.45rem 1rem; cursor:pointer; }
+
+/* fields */
+.pn-search{ position:relative; display:flex; }
+.pn-search .pn-ico{ position:absolute; left:.8rem; top:12px; color:#8a938e; pointer-events:none; }
+#planPanel :is(.pn-search, .pn-ask, .pn-f) :is(input, select){ min-width:0; height:42px; padding:0 .9rem; border-radius:10px; border:1px solid transparent; background:rgba(255,255,255,.09); color:#fff; font:500 .9rem var(--font-body); }
+#planPanel .pn-search input{ flex:1; padding-left:2.4rem; border-radius:999px; }
+#planPanel :is(.pn-search, .pn-ask, .pn-f) :is(input, select):focus{ outline:none; border-color:rgba(255,255,255,.55); }
+#planPanel .pn-ask select option{ background:#161c19; }
+.pn-ask{ display:flex; gap:.45rem; margin-bottom:.8rem; }
+.pn-ask input{ flex:1 1 0; }
+#planPanel .pn-ask select{ padding:0 .5rem; }
+.pn-form{ display:grid; gap:.7rem; }
+.pn-form .two{ display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+.pn-f{ display:flex; flex-direction:column; gap:.3rem; min-width:0; }
+.pn-f span{ font:600 .78rem var(--font-body); color:#a7b0ab; }
+.pn-f:not(.pn-form .pn-f){ margin-top:1rem; }
+
+/* lists */
+.pn-list{ display:flex; flex-direction:column; margin:.4rem -.4rem 0; }
+.pn-town, .pn-watch{ display:flex; align-items:center; gap:.65rem; padding:.4rem; border:0; border-radius:8px; background:none; color:inherit; cursor:pointer; }
+.pn-town:hover, .pn-watch:hover{ background:rgba(255,255,255,.07); }
+.pn-town img, .pn-nohead{ width:34px; height:34px; flex:none; border-radius:4px; background:#1c221f; image-rendering:pixelated; }
+#planPanel .r{ flex:none; text-align:right; font:700 .86rem/1.25 var(--font-body); color:#fff; font-variant-numeric:tabular-nums; }
+#planPanel .r small{ display:block; font:500 .7rem var(--font-body); color:#8a938e; }
+.pn-watch > i{ width:5px; align-self:stretch; border-radius:3px; background:#3a433e; flex:none; }
+.pn-watch > i.now{ background:#e5484d; } .pn-watch > i.soon{ background:#f2a93b; }
+#planPanel .t small.now{ color:#ff8a8d; } #planPanel .t small.soon{ color:#ffc061; }
+.pn-rows{ margin-top:.5rem; }
+.pn-row{ display:flex; align-items:center; gap:.3rem; padding:.45rem 0; border-bottom:1px solid rgba(255,255,255,.07); }
+.pn-row .pn-ghost{ padding:.4rem .8rem; font-size:.78rem; }
+
+/* saved plans */
+.pn-plans{ display:grid; gap:.5rem; }
+.pn-plan{ border-radius:12px; background:rgba(255,255,255,.055); }
+.pn-plan-top{ display:flex; align-items:center; padding:.55rem; }
+.pn-plan-go{ display:flex; align-items:center; gap:.75rem; flex:1; min-width:0; padding:0; border:0; background:none; color:inherit; cursor:pointer; border-radius:8px; }
+.pn-plan-go:hover b{ text-decoration:underline; text-underline-offset:3px; }
+.pn-thumb{ width:58px; height:58px; flex:none; border-radius:8px; background:#0c1510; shape-rendering:crispEdges; }
+.pn-onmap{ display:flex; flex-direction:column; align-items:center; gap:.25rem; width:52px; flex:none; }
+.pn-onmap small{ font:600 .68rem var(--font-body); color:#a7b0ab; }
+.pn-plan-in{ padding:0 .75rem .8rem; }
+.pn-plan-in .pn-row:first-child{ border-top:1px solid rgba(255,255,255,.07); }
+.pn-acts .pn-go{ flex:1; }
+.pn-draft{ display:flex; align-items:center; gap:.7rem; margin:.4rem 0 0; padding:.75rem .85rem; border-radius:12px; background:rgba(242,201,76,.13); box-shadow:inset 3px 0 #f2c94c; }
+
+/* figures */
+.pn-sub{ display:flex; align-items:center; justify-content:space-between; margin:-.4rem 0 .35rem; font:600 .84rem var(--font-body); color:#a7b0ab; }
+.pn-meter{ padding:.85rem .9rem .9rem; border-radius:12px; background:rgba(255,255,255,.055); }
+.pn-meter .m{ display:flex; align-items:baseline; gap:.45rem; font:500 .84rem var(--font-body); color:#a7b0ab; }
+.pn-meter .m b{ font:900 2rem/1 var(--font-body); letter-spacing:-.035em; color:#fff; font-variant-numeric:tabular-nums; }
+.pn-meter .m em{ margin-left:auto; font-style:normal; font-weight:700; color:#7ee8a6; }
+.pn-meter .bar{ position:relative; height:10px; margin-top:.65rem; border-radius:5px; background:rgba(255,255,255,.1); overflow:hidden; }
+.pn-meter .bar :is(i, u){ position:absolute; left:0; top:0; bottom:0; }
+.pn-meter .bar i{ background:#2bd06d; } .pn-meter .bar u{ background:#d9a92f; }
+.pn-meter.over{ background:rgba(229,72,77,.15); } .pn-meter.over .m em{ color:#ff8a8d; } .pn-meter.over .bar i{ background:#e5484d; }
+.pn-meter p{ margin:.6rem 0 0; font:500 .8rem/1.4 var(--font-body); color:#ffc9ca; }
+.pn-figs{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:.4rem; margin-top:.5rem; }
+.pn-figs.four{ grid-template-columns:repeat(2, minmax(0, 1fr)); } .pn-figs.two{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.pn-figs > div{ padding:.6rem .7rem; border-radius:10px; background:rgba(255,255,255,.055); }
+.pn-figs span{ display:block; font:600 .74rem var(--font-body); color:#a7b0ab; }
+.pn-figs b{ font:800 1.15rem/1.3 var(--font-body); letter-spacing:-.02em; color:#fff; font-variant-numeric:tabular-nums; }
+.pn-figs em{ font-style:normal; font:700 .76rem var(--font-body); margin-left:.4rem; }
+.pn-figs .red b{ color:#ff8a8d; } .pn-figs .amber b{ color:#ffc061; }
+.pn-line{ display:flex; align-items:center; gap:.7rem; margin-top:.9rem; }
+.pn-stepper{ display:flex; align-items:center; gap:.2rem; flex:none; }
+.pn-stepper b{ min-width:2.2rem; text-align:center; font:800 1rem var(--font-body); }
+.pn-stepper button{ width:32px; height:32px; border:0; border-radius:50%; background:rgba(255,255,255,.1); color:#fff; font-size:1.05rem; font-weight:700; cursor:pointer; }
+.pn-stepper button:hover:not(:disabled){ background:rgba(255,255,255,.2); } .pn-stepper button:disabled{ opacity:.35; cursor:default; }
+.pn-over{ margin-top:.9rem; border-radius:12px; } .pn-over .pn-line{ margin-top:0; }
+.pn-over.on{ padding:.8rem .85rem; background:rgba(249,115,22,.12); }
+.pn-key{ display:flex; gap:1rem; margin-top:.6rem; font:600 .76rem var(--font-body); color:#c4ccc7; }
+.pn-key i{ display:inline-block; width:11px; height:11px; margin-right:.4rem; border-radius:2px; vertical-align:-1px; background:var(--k); }
+.pn-more{ margin-top:.9rem; border-top:1px solid rgba(255,255,255,.08); padding-top:.7rem; }
+.pn-more + .pn-more{ margin-top:.7rem; }
+.pn-more summary{ cursor:pointer; font:700 .82rem var(--font-body); color:#c4ccc7; } .pn-more summary:hover{ color:#fff; }
+#planPanel .econ-breakdown{ margin:.4rem 0 0; }
+#planPanel .econ-row{ font:500 .82rem var(--font-body); color:#a7b0ab; }
+#planPanel .econ-num{ font:600 .82rem var(--font-body); color:#fff; font-variant-numeric:tabular-nums; }
+.pn-more kbd{ padding:.1rem .35rem; border-radius:4px; background:rgba(255,255,255,.12); font:600 .72rem var(--font-body); }
+.pn-note{ margin:.6rem 0 0; font:600 .82rem/1.4 var(--font-body); color:#d5dcd8; } .pn-note:empty{ display:none; }
+.pn-small, .pn-empty{ margin:.6rem 0 0; font:500 .78rem/1.45 var(--font-body); color:#a7b0ab; } .pn-small a{ color:#ffc061; font-weight:700; }
+.pn-empty{ margin-top:0; }
+.pn-wait{ padding:1rem; border-radius:12px; background:rgba(242,201,76,.13); }
+.pn-wait b{ display:block; font:800 1rem var(--font-body); } .pn-wait span{ display:block; margin-top:.25rem; font:500 .84rem/1.4 var(--font-body); color:#d5dcd8; }
+.pn-card .wd-head{ margin-bottom:.4rem; }
+.pn-res{ display:flex; align-items:center; gap:.6rem; margin-top:1rem; } .pn-res i{ width:16px; height:16px; border-radius:4px; flex:none; }
+.pn-res b{ flex:1; min-width:0; font:800 1.1rem/1.2 var(--font-body); letter-spacing:-.02em; } .pn-res .pn-ghost{ padding:.42rem .8rem; font-size:.78rem; }
+.pn-chips{ max-height:9rem; overflow:auto; } .pn-chips.in span{ border-color:#1fa055; } .pn-chips.out span{ border-color:#e5484d; }
+
+#planPanel .pl-warn, #planPanel .pl-hint{ margin:0 0 .6rem !important; font:600 .8rem/1.5 var(--font-body); }
+#planPanel .pl-warn .hw-mini, #planPanel .pl-hint .hw-mini{ min-height:0; padding:.15rem .6rem; margin-left:.3rem; }
+/* the older pieces that live on inside the new pages */
+#planPanel :is(.tt-box, .pl-mayors) .btn-accent{ background:#2bd06d; border-color:#2bd06d; color:#04130a; box-shadow:none; }
+#planPanel :is(.tt-field, .pl-pick, .nm-as) input[type="text"]{ height:38px; padding:0 .8rem; border-radius:10px; border:1px solid transparent; background:rgba(255,255,255,.09); color:#fff; font:500 .86rem var(--font-body); }
+#planPanel :is(.tt-field, .pl-pick, .nm-as) input[type="text"]:focus{ outline:none; border-color:rgba(255,255,255,.55); }
+#planPanel .tt-seg{ background:rgba(255,255,255,.08); border-color:transparent; }
+#planPanel .tt-src{ color:#a7b0ab; font-size:.78rem; }
+#planPanel .tt-list{ max-height:none; }
+#planPanel .tt-list em{ color:#a7b0ab; }
+#planPanel .nc-officer-label{ font:700 .82rem var(--font-body); letter-spacing:0; text-transform:none; color:#fff; }
+#planPanel .pl-mayors{ margin-top:.9rem; border-top:1px solid rgba(255,255,255,.08); }
+#planPanel .oc-victim{ background:rgba(0,0,0,.28); }
+
+#planPanel .hw-mini{ min-height:30px; padding:.3rem .75rem; border:1px solid rgba(255,255,255,.24); border-radius:999px; background:none; color:#fff; font:700 .76rem var(--font-body); }
+#planPanel .hw-mini:hover{ border-color:#fff; color:#fff; }
+#planPanel .hw-mini.danger{ min-width:30px; padding:0; border-color:transparent; font-size:1rem; color:#a7b0ab; }
+#planPanel .hw-mini.danger:hover{ background:rgba(255,255,255,.1); color:#fff; }
+#planPanel .hw-admin-row{ background:none; border:0; border-bottom:1px solid rgba(255,255,255,.07); border-radius:0; padding:.4rem 0; margin:0; }
+#planPanel .hw-name{ font:700 .88rem var(--font-body); color:#fff; } #planPanel .hw-meta{ font:500 .77rem var(--font-body); color:#a7b0ab; }
+#planPanel .pl-macc{ height:32px; border:0; border-radius:8px; background:#2a332e; color:#fff; font:600 .78rem var(--font-body); }
+
+/* ---- the bar on the map ---------------------------------------------------- */
+.pn-bar{ position:absolute; z-index:1250; left:calc(50% + 200px); bottom:64px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:.45rem; font-family:var(--font-body); pointer-events:none; max-width:calc(100% - 24px); }
+.pn-bar[hidden]{ display:none; }
+.pn-bar > *{ pointer-events:auto; }
+body.panel-folded .pn-bar, body.gui-hidden .pn-bar{ left:50%; }
+body.hist-on .pn-bar{ display:none; }
+.pb-row{ display:flex; align-items:center; gap:.5rem; padding:.4rem; border-radius:14px; background:rgba(16,20,18,.96); border:1px solid rgba(255,255,255,.08); box-shadow:0 14px 40px rgba(0,0,0,.55); }
+.pb-say, .pb-text{ margin:0; font:700 .86rem/1.3 var(--font-body); color:#fff; }
+.pb-say{ padding:.4rem .9rem; border-radius:999px; background:rgba(16,20,18,.92); box-shadow:0 8px 24px rgba(0,0,0,.45); text-align:center; }
+.pb-text{ padding:.35rem .8rem; }
+.pb-say.bad, .pb-text.bad{ background:#a92b30; border-radius:999px; }
+.pb-seg{ display:flex; gap:2px; padding-right:.5rem; border-right:1px solid #2a332e; }
+.pb-b{ display:flex; align-items:center; justify-content:center; gap:.4rem; height:38px; min-width:38px; padding:0 .6rem; border:0; border-radius:9px; background:none; color:#c4ccc7; font:700 .82rem var(--font-body); cursor:pointer; }
+.pb-b:hover:not(:disabled){ background:rgba(255,255,255,.1); color:#fff; }
+.pb-b.on{ background:#f2c94c; color:#151200; } .pb-b.on:hover{ background:#ffd866; color:#151200; }
+.pb-b:disabled{ opacity:.3; cursor:default; }
+.pb-b i{ display:block; background:currentColor; border-radius:2px; }
+.pb-size.off{ display:none; }
+.pb-fig{ min-width:92px; padding:0 .3rem; font:600 .8rem/1.25 var(--font-body); color:#a7b0ab; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pb-fig b{ color:#7ee8a6; font-weight:800; font-size:.95rem; } .pb-fig.over b{ color:#ff8a8d; } .pb-fig small{ display:block; color:#f2c94c; font:700 .76rem var(--font-body); }
+.pb-done, .pb-stop{ height:38px; border:0; border-radius:999px; padding:0 1.1rem; font:800 .84rem var(--font-body); cursor:pointer; }
+.pb-done{ background:#2bd06d; color:#04130a; } .pb-done:hover{ background:#3ee07d; }
+.pb-stop{ background:rgba(255,255,255,.12); color:#fff; } .pb-stop:hover{ background:rgba(255,255,255,.22); }
+.pn-phone{ display:none !important; } .pb-phone{ display:none; }
+@media (min-width:821px) and (max-width:1180px){ .pb-b span{ display:none; } }
+@media (max-width:820px){
+  .pn-phone{ display:flex !important; } button.pn-go.pn-phone, button.pn-ghost.pn-phone{ display:block !important; } .pb-phone{ display:block; }
+  .pn-hero{ padding-top:1rem; }
+  .pn-bar, body.panel-folded .pn-bar{ left:50%; bottom:max(14px, env(safe-area-inset-bottom)); width:calc(100% - 16px); }
+  .pb-row{ flex-wrap:wrap; justify-content:center; gap:.35rem; }
+  .pb-b span{ display:none; } .pb-b{ height:42px; min-width:42px; }
+  .pb-fig{ margin-right:auto; } .pb-done{ height:42px; }
+  body.map-open-mode.plan-bar-on .leaflet-top.leaflet-left, body.map-open-mode.plan-bar-on .globe-zoom{ bottom:196px !important; }
+  body.map-open-mode.plan-bar-on :is(.globe-readout, .coord-readout){ display:none !important; }
+}
+@media (prefers-reduced-motion: reduce){ .pn-sw, .pn-sw i{ transition:none; } }
+</style>
 </head>
 <body class="mv2">
 
@@ -4956,9 +5172,10 @@ let expTakenMemo = null, expTakenSig = '';
 function expTakenFrom(name){
   chunkOwnerIndex();
   const drafts = expDrafts();
-  const sig = [...drafts.values()].filter(p => p.locked)
-      .map(p => p.town.name + ':' + p.added.size + ':' + p.removed.size).join('|') +
-    '#' + [...expansionState.showing].join(',') + '#' + expansionState.saved.length + '#' + chunkOwnerSig;
+  const sig = [...drafts.values()]
+      .map(p => p.town.name + (p.locked ? ':' + p.added.size + ':' + p.removed.size : '')).join('|') +
+    '#' + expansionState.saved.filter(g => expansionState.showing.has(g.id))
+      .map(g => g.id + ':' + g.towns.map(t => t.name + t.added.length).join(',')).join('|') + '#' + chunkOwnerSig;
   if (!expTakenMemo || sig !== expTakenSig){
     expTakenMemo = new Map();
     const take = (taker, keys) => keys.forEach(k => {
@@ -5001,7 +5218,7 @@ function expVictims(plan){
       allowedAt: at === null ? null : Math.min(need, Math.max(0, at)) };
   }).sort((a, b) => b.taken - a.taken);
 }
-function expActive(){ return !!(expansionState.editing || (expansionState.mode === 'nation' && activeView === 'planning')); }
+function expActive(){ return !!(expansionState.editing || planPicking() || expansionState.placingNew || toolsOn('spots') || (toolsOn('chain') && townTools.chain.picking) || (expansionState.mode === 'nation' && activeView === 'planning')); }
 const EXP_NO_DRAFTS = new Map();
 /* The plans being worked on, while the Planning tab is open. */
 function expDrafts(){ return expansionState.plans.size && activeView === 'planning' ? expansionState.plans : EXP_NO_DRAFTS; }
@@ -5129,7 +5346,7 @@ function expArmNewTown(){
   const v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
   const name = v('ntName'), mayor = v('ntMayor');
   const msg = (t) => { const el = document.getElementById('ntMsg'); if (el){ el.textContent = t; el.style.color = 'var(--danger-hi)'; } };
-  if (!/^[A-Za-z0-9_-]{2,40}$/.test(name)) return msg('A town name: letters, numbers, _ or -, as Towny allows.');
+  if (!/^[A-Za-z0-9_-]{2,40}$/.test(name)) return msg(name ? 'Use only letters, numbers, _ and - in the name.' : 'Give the town a name first.');
   if (ncAllTowns().some(t => t.name.toLowerCase() === name.toLowerCase()) || expansionState.plans.has(name))
     return msg('There is already a town called ' + name + '.');
   expansionState.placingNew = {
@@ -5149,8 +5366,9 @@ function expPlaceNewTown(latlng){
   const x = latlng.lng, z = -latlng.lat;
   const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
   const owner = chunkOwnerAt(cx, cz);
-  if (owner){ auditLog.log(`That chunk belongs to ${owner.name} — pick open ground for the home block`, 'warn'); return; }
+  if (owner){ planSay(`That chunk is ${owner.name}’s. Pick open ground.`, true); auditLog.log(`That chunk belongs to ${owner.name} — pick open ground for the home block`, 'warn'); return; }
   expansionState.placingNew = null;
+  ['ntName', 'ntMayor', 'ntNote'].forEach(k => { delete planUi.vals[k]; });
   const town = expPlannedTown(Object.assign({}, def, { homeX: cx * 16 + 8, homeZ: cz * 16 + 8 }));
   expOpenTown(town);
   const plan = expPlanFor(town.name);
@@ -5189,26 +5407,6 @@ function focusNationTownsOne(t){
   if (mapController && mapController.map) mapController.map.setView(CoordUtils.mcToLatLng(t.homeX ?? t.mcX, t.homeZ ?? t.mcZ), 1);
 }
 
-function newTownFormHtml(){
-  if (expansionState.placingNew){
-    const d = expansionState.placingNew;
-    return '<div class="nt-box"><b>Placing ' + escapeHtml(d.name) + '</b>' +
-      '<p class="hint" style="margin:.3rem 0 .5rem">Click the map where its home block goes. It is laid out around that spot at ' +
-      d.size + ' chunk' + (d.size === 1 ? '' : 's') + ', skipping land other towns hold.</p>' +
-      '<button type="button" class="btn btn-ghost btn-small" id="ntCancel">Cancel</button></div>';
-  }
-  return '<details class="nt-box"><summary>Plan a new town</summary><div class="nt-grid">' +
-    '<label>Name<input id="ntName" maxlength="40" placeholder="e.g. New_Harar" autocomplete="off"></label>' +
-    '<label>Mayor<input id="ntMayor" maxlength="16" placeholder="Minecraft name" autocomplete="off"></label>' +
-    '<label>Residents<input id="ntRes" type="number" min="1" max="500" value="1"></label>' +
-    '<label>Starting size (chunks)<input id="ntSize" type="number" min="1" max="2000" value="16"></label>' +
-    '<label>Nation<input id="ntNation" value="' + escapeHtml(HOME_NATION) + '" autocomplete="off"></label>' +
-    '<label>Notes<input id="ntNote" maxlength="200" placeholder="purpose, who funds it…" autocomplete="off"></label>' +
-    '</div><div class="hw-route-controls" style="margin-top:.5rem">' +
-    '<button type="button" class="btn btn-accent btn-small" id="ntGo">Place it on the map</button>' +
-    '<span class="hint" id="ntMsg"></span></div></details>';
-}
-
 /* Where a planned town leaves its nation's range: inside it or not, and how
    many towns it brings into reach that nothing else does. */
 function expPlannedRangeHtml(town){
@@ -5238,6 +5436,7 @@ function expLockIn(){
   }
   expansionState.editing = null;
   expansionState.dragFrom = null;
+  planUi.page = expansionState.plans.size ? 'draft' : 'home';
   auditLog.log(plan && plan.locked
     ? `${name} locked in — ${plan.added.size} chunk(s) added`
     : `${name} had nothing planned`, plan && plan.locked ? 'success' : 'info');
@@ -5292,6 +5491,7 @@ function expFillRect(a, b, mode){
     return true;
   }
   if (count > EXP_RECT_CAP){
+    planSay(`That’s ${CoordUtils.fmt(count)} chunks. The most in one go is ${CoordUtils.fmt(EXP_RECT_CAP)}.`, true);
     auditLog.log(`That area is ${CoordUtils.fmt(count)} chunks — too many at once ` +
       `(cap ${CoordUtils.fmt(EXP_RECT_CAP)}). Zoom in and take it in pieces.`, 'warn');
     return false;
@@ -5405,7 +5605,10 @@ function expBeginPaint(cx, cz){
   expansionState.painting = true;
   expansionState.last = [cx, cz];
   expBrushAt(plan, cx, cz);
-  renderExpansionOverlay();
+  const held = expansionState.paintMode === 'add' && !expansionState.overclaim ? chunkOwnerAt(cx, cz) : null;
+  if (held && held.name !== plan.town.name) planSay(`That land is ${held.name}’s. Switch on “Overclaim other towns” to plan taking it.`, true);
+  else if (planUi.say) planSay('');
+  renderExpansionOverlay(); planBarSoon();
 }
 function expBrushAt(plan, cx, cz){
   const r = (expansionState.brush - 1) >> 1;
@@ -5423,7 +5626,7 @@ function expPaintAt(cx, cz){
     for (let i = 1; i <= n; i++) expBrushAt(plan, Math.round(a[0] + (cx - a[0]) * i / n), Math.round(a[1] + (cz - a[1]) * i / n));
   } else expBrushAt(plan, cx, cz);
   expansionState.last = [cx, cz];
-  renderExpansionOverlay();
+  renderExpansionOverlay(); planBarSoon();
 }
 
 /* The box: dragged out, previewed, applied on release. */
@@ -5789,7 +5992,7 @@ function expMergeWire(host){
   const al = host.querySelector('#expAlone');
   if (al) al.addEventListener('click', () => expSetAlone(!P.alone));
   const go = host.querySelector('#expMergeGo');
-  if (go) go.addEventListener('click', () => expMergeNation(el.value));
+  if (go) go.addEventListener('click', () => { expMergeNation(el.value); if (!P.mergeNote) planFitNations(); });
   host.querySelectorAll('[data-expunmerge]').forEach(b => b.addEventListener('click', () => expUnmergeNation(b.dataset.expunmerge)));
   host.querySelectorAll('[data-expmfind]').forEach(b => b.addEventListener('click', () => focusNationTowns(b.dataset.expmfind)));
 }
@@ -5916,7 +6119,7 @@ function expMayorEdit(id, name){
   const g = expansionState.saved.find(x => x.id === id);
   if (!g || g.access !== 'edit' || !expansionState.myTowns.includes(name)) return;
   const town = ncAllTowns().find(t => t.name === name);
-  if (!town){ auditLog.log(`${name} isn't loaded on the map yet. Try again in a moment.`, 'warn'); return; }
+  if (!town){ planUi.saved = `${name} isn’t on the map yet. Try again in a moment.`; renderExpansionPanel(); return; }
   const entry = g.towns.find(t => t.name === name);
   expansionState.plans.clear();
   expansionState.plans.set(name, {
@@ -5944,9 +6147,11 @@ async function expMayorSave(){
     else if (i >= 0) g.towns[i] = town; else g.towns.push(town);
     expansionState.plans.clear(); expansionState.editing = null; expansionState.mayorTarget = null;
     expansionState.showing.add(g.id);
+    planUi.page = 'home'; planUi.saved = `Saved ${town.name}’s land to ${g.name}.`;
     auditLog.log(`Saved ${town.name}'s land to "${g.name}"`, 'success');
   } catch (err){
     auditLog.log('Not saved: ' + err.message, 'error');
+    planSay('Not saved: ' + err.message, true);
   } finally {
     expansionState.mayorBusy = false;
     refreshMapLayers(); renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
@@ -5975,6 +6180,7 @@ function expLoadGroup(id){
   expansionState.editing = null;
   expansionState.mode = 'town';
   expansionState.loadedGroup = g.id;
+  planUi.page = 'draft'; planUi.copy = false;
   if (missing.length){
     auditLog.log(`Loaded "${g.name}" — ${missing.length} town(s) no longer on the map: ` +
       missing.join(', '), 'warn');
@@ -10785,7 +10991,7 @@ function globeGpuKey(towns){
   }
   const plan = (activeView === 'planning' ? 'P' : '') + (planBordersOn()
     ? (expansionState.nation || '') + ':' + [...expansionState.joining].join(',') + ':' + [...expansionState.leaving].join(',') + ':' + expansionState.asColor : '');
-  return towns.length + '|' + chunks + '|' + mapWorld + '|' + globeCalibVer + '|' + cols + '|' + (expansionState.mode || '') + '|' + allianceMode + alliances.ver
+  return planLandLast + '|' + towns.length + '|' + chunks + '|' + mapWorld + '|' + globeCalibVer + '|' + cols + '|' + (expansionState.mode || '') + '|' + allianceMode + alliances.ver
     + '|' + plan + '|' + (colorByActivity ? 'act' : '') + (showRuined ? 'R' : 'r') + (showNationless ? 'N' : 'n');
 }
 function globeGpuDraw(gl){
@@ -11247,6 +11453,12 @@ function globeDrawOverlay(M, rPx, V){
   const live = !hist.on;
   const towns = live && (showClaims || showTowns) ? townKindFilter(focusFilter(townsForActiveView(state.towns || []))) : [];
   if (live && showClaims && !globeGpu.ready) globeDrawTownClaims(ctx, V, towns, areas, hits, zoomK);
+  /* With Town borders off, a town with a finished or shown plan is still
+     drawn in Planning, the same as on the flat map. */
+  if (live && !showClaims && activeView === 'planning' && planLandNames.size){
+    globeDrawTownClaims(ctx, V, townKindFilter(focusFilter(townsForActiveView(state.towns || [])))
+      .filter(t => planLandNames.has(t.name)), areas, hits, zoomK);
+  }
   if (showChunkGrid && V.bpp <= 16 / CHUNK_MIN_PX) globeDrawChunkGrid(ctx, V);
   globeDrawPlanning(ctx, V, zoomK);
   if (showHighways && scope !== 'global' && viewerIsCitizen() && mapWorld !== 'moon') globeDrawHighways(ctx, V, hits, zoomK);
@@ -11797,6 +12009,7 @@ function globePlanClick(c){
 }
 function globePlanCursor(){
   if (expansionState.placingNew) return 'crosshair';
+  if (planPicking()) return 'pointer';
   if (activeView === 'planning' && (expansionState.mode === 'spots' || townTools.chain.picking)) return 'crosshair';
   if (expansionState.editing) return expPanning() ? 'grab' : 'crosshair';
   if (activeView === 'planning' && expansionState.mode === 'nation' && expansionState.nation) return 'pointer';
@@ -14765,11 +14978,13 @@ function planBordersApply(snap){
   return Object.assign({}, snap, { nations, towns });
 }
 let planBordersTimer = 0, planLandLast = '';
+let planLandNames = new Set();     // the towns whose land a plan changes, as of planLandLast
 function planLandCheck(){
   let k = '';
   try { k = planLandKey(); } catch (_e) { return; }
   if (k === planLandLast) return;
   planLandLast = k;
+  planLandNames = new Set((planLandEdits() || new Map()).keys());
   if (showLiveBorders || planBordersOn()) planBordersSoon();
 }
 function planBordersSoon(){
@@ -15121,7 +15336,7 @@ function mapBusyWithTool(){
   return !!(irlState.pinning || expansionState.placingNew || expansionState.editing ||
     planBordersOn() || highwayState.drawTarget ||
     (typeof drawModeArmed === 'function' && drawModeArmed()) ||
-    (activeView === 'planning' && (expansionState.mode === 'spots' || townTools.chain.picking)));
+    (activeView === 'planning' && (planPicking() || expansionState.mode === 'spots' || townTools.chain.picking)));
 }
 
 function liveBordersPlace(){
@@ -19230,7 +19445,7 @@ function renderNationClaims(allTowns){
      planner invisible on exactly the device that most needs a light map.
      Planned towns are drawn regardless; there are never many of them. */
   if (lowQuality){
-    const planned = towns.filter(t => expPlannedChunksFor(t.name));
+    const planned = towns.filter(t => expPlannedChunksFor(t.name) || planNear(t));
     if (!planned.length){ clearClaimIndex(); placeAllMarkers(); return; }
     towns = planned;
   }
@@ -19257,7 +19472,7 @@ function renderNationClaims(allTowns){
     if (expansionState.plans.size || expansionState.saved.length){
       const shown = new Set(towns.map(t => t.name));
       inView.forEach(t => {
-        if (!shown.has(t.name) && expPlannedChunksFor(t.name)) towns.push(t);
+        if (!shown.has(t.name) && (expPlannedChunksFor(t.name) || planNear(t))) towns.push(t);
       });
     }
   }
@@ -20498,6 +20713,11 @@ function toolsChainFit(){
 }
 /* A click on the map (flat or globe) while a tool is open. True if used. */
 function toolsMapClick(x, z, latlng){
+  if (planPicking()){
+    const t = toolsTownNearClick(x, z);
+    if (t) planPickTown(t.name); else planSay('No town there. Click on a town’s land.', true);
+    return true;
+  }
   const ch = townTools.chain;
   if (toolsOn('chain') && ch.picking){
     ch.picking = false; ch.toNote = '';
@@ -20535,7 +20755,6 @@ function toolsGapHtml(){
 }
 function toolsSpotsPanelHtml(){
   return `<div class="tt-box">
-    <p class="tt-lead">Open gaps between towns, and where a new town fits in them. Click anywhere on the map to check that chunk.</p>
     <div class="tt-row"><span>Gap size</span><div class="tt-seg">${[[12, 'Small'], [24, 'Medium'], [48, 'Large']].map(([w, name]) =>
       `<button type="button" title="Gaps up to ${w} chunks wide" data-gapwide="${w}" aria-pressed="${w === townTools.wide}">${name}</button>`).join('')}</div></div>
     <div class="tt-key"><span><i class="k-safe"></i>A town fits</span><span><i class="k-tight"></i>Too close to a town</span></div>
@@ -20565,7 +20784,6 @@ function toolsChainPanelHtml(){
   ch.typing = was && was.id === 'chainTo' ? [was.selectionStart, was.selectionEnd] : null;
   expEnsureTownList();
   let out = `<div class="tt-box">
-    <p class="tt-lead">Plan the new towns that carry a nation's range to a town, so it can join, or to any spot.</p>
     <label class="tt-field"><span>Nation</span><input type="text" id="chainNation" list="chainNations" value="${escapeHtml(ch.nation)}" autocomplete="off"></label>
     <datalist id="chainNations">${[...new Set(ncAllTowns().map(t => t.nationName).filter(Boolean))].sort().slice(0, 400).map(n => `<option value="${escapeHtml(n)}">`).join('')}</datalist>
     <div class="tt-field"><span>To town</span><input type="text" id="chainTo" list="expPickList" placeholder="Town name" aria-label="Town to chain to" value="${escapeHtml(ch.toText)}" autocomplete="off"><button type="button" class="btn btn-accent btn-small" id="chainToGo">Chain</button></div>
@@ -20574,7 +20792,7 @@ function toolsChainPanelHtml(){
     <div class="tt-row"><span>Links</span><div class="tt-seg">
       <button type="button" data-chain="single" aria-pressed="${!ch.double}">Single</button>
       <button type="button" data-chain="double" aria-pressed="${ch.double}">Double</button></div></div>
-    <p class="tt-src">${ch.double ? 'Double: evenly spaced, up to about 750 blocks apart, each in range of two others. Any one town can fall and the chain holds. It takes two side by side to break it.' : 'Single: each new town up to 1,500 blocks from the last. Fewest towns, but one fallen town breaks it.'}</p>
+    <p class="tt-src">${ch.double ? 'Any one town can fall and the chain still holds. Towns sit up to about 750 blocks apart.' : 'Fewest towns, up to 1,500 blocks apart. If one falls, the chain breaks.'}</p>
     <label class="tt-check"><input type="checkbox" id="chainSea" ${ch.sea ? 'checked' : ''}> Cross the sea</label>
     ${toolsGapHtml()}`;
   if (ch.busy) out += '<p class="tt-note">Working out the route…</p>';
@@ -20614,7 +20832,7 @@ function toolsPanelWire(host){
   }));
   const ch = townTools.chain;
   const pick = host.querySelector('#chainPick');
-  if (pick) pick.addEventListener('click', () => { ch.picking = !ch.picking; ch.toNote = ''; renderExpansionPanel(); refreshInteractivity(); });
+  if (pick) pick.addEventListener('click', () => { ch.picking = !ch.picking; ch.toNote = ''; renderExpansionPanel(); refreshInteractivity(); if (ch.picking) planShowMap(); });
   const to = host.querySelector('#chainTo');
   if (to){
     const go = () => { toolsChainTyped(to.value); refreshInteractivity(); };
@@ -20640,685 +20858,858 @@ function toolsPanelWire(host){
 }
 
 
+/* =========================================================================
+   THE PLANNING TAB
+
+   A start page asks what someone wants to do; each tool then has its own
+   page with a way back, short steps and a "?" that explains it. What a click
+   or drag on the map does is always said on the map itself, in the bar at
+   the bottom, which also holds the painting tools.
+   ========================================================================= */
+const planUi = {
+  page: 'home',            // inside 'town' mode: home | grow | new | draft
+  vals: {},                // what is typed in fields marked data-keep, so a redraw keeps it
+  open: {},                // which <details> are open
+  sure: '', sureTimer: 0,  // a button waiting for its second tap
+  say: '', sayBad: false, sayTimer: 0,
+  copy: false,             // saving a loaded plan under a new name
+  saved: '',               // the note after a save
+  known: (() => { try { return new Set((localStorage.getItem('planGuides') || '').split(',').filter(Boolean)); } catch (_e) { return new Set(); } })(),
+  help: '',                // the tool whose guide was opened with "?"
+};
+const PLAN_TOOLS = {
+  grow:   { name: 'Grow a town', sub: 'Paint new land and see what it costs', steps: [
+    ['Pick a town', 'Search for it, or click it on the map.'],
+    ['Paint the land', 'Drag on the map next to the town. Every square is one chunk.'],
+    ['Save it', 'Check the cost and the claim limit, then name your plan.']] },
+  new:    { name: 'Start a new town', sub: 'Place a town that doesn’t exist yet', steps: [
+    ['Name it', 'Say who runs it and how many people it starts with.'],
+    ['Place it', 'Click the map where the home block goes.'],
+    ['Shape it', 'Paint more land or erase some, then save.']] },
+  nation: { name: 'Merge nations', sub: 'Move towns or join whole nations together', steps: [
+    ['Pick a nation', 'The one that will grow.'],
+    ['Click who joins', 'Click towns on the map, or merge a whole nation by name.'],
+    ['See the result', 'Borders, residents and rank change as you go.']] },
+  watch:  { name: 'Overclaim watch', sub: 'Which towns could lose land, and when', steps: [
+    ['Pick a nation', 'Its towns are checked for players who stopped logging in.'],
+    ['Read the map', 'Red towns can be overclaimed now. Amber ones could be soon.'],
+    ['Open a town', 'See who is about to leave it, and on which day.']] },
+  spots:  { name: 'Find a town spot', sub: 'Gaps where a new town is allowed', steps: [
+    ['Move the map', 'Go to the area you want to live in.'],
+    ['Look for green', 'Green gaps have room for a new town. Red ones are too tight.'],
+    ['Click a gap', 'You get the coordinates to walk to.']] },
+  chain:  { name: 'Chain to a town', sub: 'Stretch a nation’s range to a far town', steps: [
+    ['Pick the town', 'Type its name, or click it on the map.'],
+    ['Choose the links', 'Single uses the fewest towns. Double survives losing one.'],
+    ['Follow the numbers', 'Each number is a town to start, in order.']] },
+};
+/* Each tool's picture: a few chunks, like the map itself. */
+const PLAN_ART = {
+  grow:   ['.......', '..aa.gg', '.aaaagg', '.aAaagg', '.aaaagg', '..aa...', '.......'],
+  new:    ['b.....b', 'bb...bb', '..ggg..', '..gAg..', '..ggg..', 'bb...bb', 'b.....b'],
+  nation: ['aaa.bbb', 'aaaabbb', 'aAaabbb', 'aaaabBb', 'aaa.bbb', '.aaabb.', '..a.b..'],
+  watch:  ['.......', '.aaaarr', 'aaaaarr', 'aaAaarr', 'aaaaarr', '.aaaar.', '.......'],
+  spots:  ['bb..bbb', 'bb..bbb', '...G...', 'b.GGG.b', 'bb.G.bb', 'bb...bb', 'bbb.bbb'],
+  chain:  ['.....BB', '.....BB', '...g...', '...g...', '.g.....', 'aa.....', 'aA.....'],
+};
+const PLAN_INK = { a: '#d9a92f', A: '#fff1b8', b: '#4b7fc4', B: '#8fb9ee', g: '#2bd06d', G: '#2bd06d', r: '#e5484d' };
+function planArt(kind){
+  let r = '';
+  PLAN_ART[kind].forEach((row, y) => [...row].forEach((c, x) => {
+    if (PLAN_INK[c]) r += `<rect x="${x * 6 + 3}" y="${y * 6 + 3}" width="5.4" height="5.4" rx=".8" fill="${PLAN_INK[c]}"/>`;
+  }));
+  return `<svg class="pn-art" viewBox="0 0 48 48" aria-hidden="true">${r}</svg>`;
+}
+const PLAN_ICO = {
+  back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  find: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>', look: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  brush: '<path d="M4 20c3 0 5-1 5-4l9-11c1-1 3 1 2 2L10 17"/>', box: '<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="4 3"/>',
+  pan: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+  undo: '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>', redo: '<path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+};
+function planIco(k){ return `<svg class="pn-ico" viewBox="0 0 24 24" aria-hidden="true">${PLAN_ICO[k]}</svg>`; }
+
+function planPage(){
+  const P = expansionState;
+  if (P.mode !== 'town') return P.mode;
+  if (P.editing) return 'paint';
+  if (P.placingNew) return 'new';
+  if (planUi.page === 'draft' && !P.plans.size) return 'home';
+  return planUi.page;
+}
+/* The town being chosen by a click on the map. */
+function planPicking(){ return activeView === 'planning' && !expMayorMode() && planPage() === 'grow'; }
+function planPhone(){ return window.matchMedia('(max-width: 820px)').matches; }
+/* On a phone the map covers the panel, so a step that happens on the map opens it. */
+function planShowMap(then){
+  if (planPhone() && !document.body.classList.contains('map-open-mode')){ setMapOverlay(true); setTimeout(then || (() => {}), 180); }
+  else if (then) then();
+}
+function planShowPanel(){ if (planPhone() && document.body.classList.contains('map-open-mode')) setMapOverlay(false); }
+
+function planRedraw(){
+  refreshMapLayers();
+  renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
+}
+function planGoTo(page){
+  const P = expansionState;
+  if (P.editing) expLockIn();
+  P.placingNew = null; P.box = null;
+  townTools.chain.picking = false;
+  P.mode = PLAN_TOOLS[page] && page !== 'grow' && page !== 'new' ? page : 'town';
+  planUi.page = P.mode === 'town' ? page : 'home';
+  planUi.help = ''; planUi.copy = false; planUi.saved = ''; planSay('');
+  planBordersSoon();
+  planRedraw();
+  const el = document.getElementById('panel-plan'), side = el && el.closest('.sidebar');
+  if (side) side.scrollTop = 0;
+}
+function planGuideDone(tool){
+  planUi.known.add(tool); planUi.help = '';
+  try { localStorage.setItem('planGuides', [...planUi.known].join(',')); } catch (_e) {}
+}
+
+/* These tools make no sense without seeing whose land is whose, so they bring
+   town borders with them. Switching them off by hand still works, and leaving
+   the tool puts the switch back as it was. */
+let planBordersLent = false;
+function planLendBorders(page){
+  const want = activeView === 'planning' && ['grow', 'paint', 'new', 'draft', 'spots', 'chain', 'nation'].includes(page);
+  if (want === planBordersLent) return;
+  const was = showClaims;
+  if (want){ if (showClaims) return; showClaims = true; planBordersLent = true; }
+  else { planBordersLent = false; showClaims = false; }
+  if (was === showClaims) return;
+  if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
+  refreshMapLayers(); globeRequestDraw();
+}
+/* Close to the town being painted: drawn even where a phone draws few towns. */
+function planNear(t){
+  const p = expansionState.editing && activeView === 'planning' ? expPlanFor(expansionState.editing) : null;
+  return !!p && typeof t.mcX === 'number' && Math.hypot(t.mcX - p.town.mcX, t.mcZ - p.town.mcZ) < 1200;
+}
+
+/* Fits blocks into the part of the map the panel does not cover. */
+function planFit(x0, z0, x1, z1){
+  if (mapProjection !== 'globe'){
+    const s = planPhone();
+    mapController.map.fitBounds([CoordUtils.mcToLatLng(x0, z0), CoordUtils.mcToLatLng(x1, z1)],
+      { paddingTopLeft: [s ? 30 : 440, 70], paddingBottomRight: [s ? 30 : 110, 110], maxZoom: 1 });
+    return;
+  }
+  const c = { mcX: (x0 + x1) / 2, mcZ: (z0 + z1) / 2 };
+  focusNationTownsOne(c);
+  const zoom = Math.min(1, Math.log2(Math.min(globe.w * .5, globe.h * .6) / Math.max(300, x1 - x0, z1 - z0)));
+  globe.dist = Math.max(globeMinDist(), globeDistForZoom(zoom));
+  globeRequestDraw();
+}
+function planBox(keys){
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const k of keys){
+    const i = k.indexOf(','), x = +k.slice(0, i), z = +k.slice(i + 1);
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  return x0 <= x1 ? [x0, z0, x1 + 1, z1 + 1] : null;
+}
+function planGoKeys(keys, town){
+  const b = planBox(keys);
+  planShowMap(() => { if (b) planFit(b[0] * 16, b[1] * 16, b[2] * 16, b[3] * 16); else if (town) focusNationTownsOne(town); });
+}
+/* The nation being planned and everything merged into it, in view. */
+function planFitNations(){
+  const P = expansionState;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  ncAllTowns().forEach(t => {
+    if (t.isMoon || typeof t.mcX !== 'number' || !(t.nationName === P.nation || P.joining.has(t.name))) return;
+    x0 = Math.min(x0, t.mcX); x1 = Math.max(x1, t.mcX); z0 = Math.min(z0, t.mcZ); z1 = Math.max(z1, t.mcZ);
+  });
+  if (x0 <= x1 && !planPhone()) planFit(x0, z0, x1, z1);
+}
+function planGroupKeys(g){
+  const out = [];
+  g.towns.forEach(t => { t.added.forEach(k => out.push(k)); t.removed.forEach(k => out.push(k)); });
+  return out;
+}
+
+/* A saved plan in miniature: its new land in green on the towns as they are.
+   When the towns are too far apart to read at this size, the biggest one. */
+const planThumbs = new Map();
+function planThumb(g){
+  const by = new Map();
+  const real = g.towns.map(t => ncTownByName(t.name)).filter(Boolean);
+  const sig = g.towns.map(t => t.name + t.added.length + '/' + t.removed.length).join('|') + '#' + real.map(t => (t.claimChunks || []).length).join(',');
+  const had = planThumbs.get(g.id);
+  if (had && had.sig === sig) return had.html;
+  real.forEach(t => by.set(t.name, t));
+  let use = g.towns.filter(t => t.added.length || t.removed.length);
+  const box = (list) => planBox(list.flatMap(t => t.added.concat(t.removed, ((by.get(t.name) || {}).claimChunks || []).map(c => c[0] + ',' + c[1]))));
+  let b = box(use);
+  if (b && Math.max(b[2] - b[0], b[3] - b[1]) > 70 && use.length > 1){ use = [use.slice().sort((a, c) => c.added.length - a.added.length)[0]]; b = box(use); }
+  let html = '<svg class="pn-thumb" viewBox="0 0 10 10" aria-hidden="true"></svg>';
+  if (b){
+    const w = b[2] - b[0], h = b[3] - b[1], s = Math.max(w, h, 6) + 2, ox = b[0] - (s - w) / 2, oz = b[1] - (s - h) / 2;
+    /* One path of row runs per colour, not a rectangle per chunk. */
+    const path = (pts) => {
+      const rows = new Map();
+      pts.forEach(([x, z]) => { if (!rows.has(z)) rows.set(z, []); rows.get(z).push(x); });
+      let d = '';
+      rows.forEach((xs, z) => {
+        xs.sort((p, q) => p - q);
+        for (let i = 0; i < xs.length;){ let j = i; while (j + 1 < xs.length && xs[j + 1] <= xs[j] + 1) j++; d += `M${(xs[i] - ox).toFixed(1)} ${(z - oz).toFixed(1)}h${xs[j] - xs[i] + 1}v1h${xs[i] - xs[j] - 1}z`; i = j + 1; }
+      });
+      return d;
+    };
+    const cut = (ks) => ks.map(k => k.split(',').map(Number));
+    html = `<svg class="pn-thumb" viewBox="0 0 ${s} ${s}" aria-hidden="true">` +
+      `<path fill="#d9a92f" fill-opacity=".75" d="${path(use.flatMap(t => (by.get(t.name) || {}).claimChunks || []))}"/>` +
+      `<path fill="#2bd06d" d="${path(use.flatMap(t => cut(t.added)))}"/>` +
+      `<path fill="#e5484d" d="${path(use.flatMap(t => cut(t.removed)))}"/></svg>`;
+  }
+  planThumbs.set(g.id, { sig, html });
+  return html;
+}
+function ncTownByName(name){ return ncAllTowns().find(t => t.name === name) || null; }
+
+/* Chunks of a plan that touch neither the town nor the rest of the plan. */
+function planLoose(plan){
+  if (!plan.added.size) return 0;
+  const left = new Set(plan.added), own = expOwnSet(plan), queue = [];
+  const near = (k) => { const [x, z] = k.split(',').map(Number); return [expKey(x + 1, z), expKey(x - 1, z), expKey(x, z + 1), expKey(x, z - 1)]; };
+  const held = (k) => own.has(k) && !plan.removed.has(k);
+  if (plan.town.planned){
+    const home = expKey(Math.floor(plan.town.homeX / 16), Math.floor(plan.town.homeZ / 16));
+    if (left.delete(home)) queue.push(home);
+  }
+  [...left].forEach(k => { if (near(k).some(held)){ left.delete(k); queue.push(k); } });
+  while (queue.length) near(queue.pop()).forEach(k => { if (left.delete(k)) queue.push(k); });
+  return left.size;
+}
+
+/* ---- the bar on the map --------------------------------------------------- */
+function planSay(text, bad){
+  clearTimeout(planUi.sayTimer);
+  planUi.say = text || ''; planUi.sayBad = !!bad;
+  if (text) planUi.sayTimer = setTimeout(() => { planUi.say = ''; planBarRender(); }, 6000);
+  planBarRender();
+}
+function planCoach(plan, f){
+  const P = expansionState, name = plan.town.name;
+  if (P.tool === 'pan') return ['Drag to move the map. Click a chunk to add or drop it.'];
+  if (f.overNext > 0) return [`${plural(f.overNext, 'chunk')} over the limit. ${name} needs ${plural(f.residentsNeeded, 'more resident')}.`, true];
+  if (P.tool === 'box') return ['Drag out a rectangle to add everything inside it.'];
+  if (P.overclaim && !expVictims(plan).length) return ['Drag over an outlined town to take its land.'];
+  if (!plan.added.size && !plan.removed.size) return [`Drag on the land next to ${name} to add it.`];
+  const loose = P.painting || P.box ? 0 : planLoose(plan);
+  if (loose) return [`${plural(loose, 'chunk')} ${loose === 1 ? 'doesn’t' : 'don’t'} touch ${name}. Fill the gap or undo.`];
+  return [plan.town.planned ? 'Drag around it to add land, or over green to erase it.' : 'Drag over green to erase it, or over the town to drop land.'];
+}
+function planBarState(){
+  const P = expansionState, ch = townTools.chain;
+  if (activeView !== 'planning' || hist.on || mapWorld === 'moon') return null;
+  if (P.editing && expPlanFor(P.editing)) return { paint: expPlanFor(P.editing) };
+  if (P.placingNew) return { text: `Click where ${P.placingNew.name}’s home block goes`, stop: 'Cancel' };
+  if (planPicking()) return { text: 'Click the town you want to grow' };
+  if (toolsOn('chain') && ch.picking) return { text: 'Click the town or spot to reach', stop: 'Cancel' };
+  if (toolsOn('spots')) return { text: 'Click a green gap for its coordinates' };
+  if (planBordersOn()){
+    const moved = P.joining.size + P.leaving.size;
+    return { text: moved ? [P.joining.size ? plural(P.joining.size, 'town') + ' joining' : '', P.leaving.size ? plural(P.leaving.size, 'town') + ' leaving' : ''].filter(Boolean).join(', ')
+      : P.moveWhole ? `Click a nation to merge it into ${histNice(P.nation)}` : `Click a town to move it into or out of ${histNice(P.nation)}` };
+  }
+  return null;
+}
+function planBarFigures(){
+  const bar = document.getElementById('planBar'), plan = expPlanFor(expansionState.editing);
+  if (!bar || !plan) return;
+  const f = expTownFigures(plan), n = CoordUtils.fmt;
+  const el = bar.querySelector('.pb-fig');
+  if (el){
+    el.innerHTML = `<b>${n(f.next)}</b> / ${n(f.limitNext)}<small>${n(f.goldCost)}g</small>`;
+    el.classList.toggle('over', f.overNext > 0);
+  }
+  const say = bar.querySelector('.pb-say');
+  if (say){
+    const [text, bad] = planUi.say ? [planUi.say, planUi.sayBad] : planCoach(plan, f);
+    if (say.textContent !== text) say.textContent = text;
+    say.classList.toggle('bad', !!bad);
+  }
+}
+let planBarRaf = 0;
+function planBarSoon(){ if (!planBarRaf) planBarRaf = requestAnimationFrame(() => { planBarRaf = 0; planBarFigures(); }); }
+function planBarRender(){
+  let bar = document.getElementById('planBar');
+  const st = planBarState();
+  if (!bar){
+    if (!st) return;
+    bar = document.createElement('div');
+    bar.id = 'planBar'; bar.className = 'pn-bar';
+    document.querySelector('.map-pane').appendChild(bar);
+    /* Presses on the bar are not presses on the map underneath. */
+    ['pointerdown', 'mousedown', 'dblclick', 'wheel'].forEach(ev => bar.addEventListener(ev, (e) => e.stopPropagation()));
+    bar.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.exptool) expSetTool(b.dataset.exptool);
+      else if (b.dataset.expbrush) expSetBrush(Number(b.dataset.expbrush));
+      else if (b.dataset.pb === 'undo') expUndo();
+      else if (b.dataset.pb === 'redo') expRedo();
+      else if (b.dataset.pb === 'done'){ expLockIn(); planShowPanel(); }
+      else if (b.dataset.pb === 'panel') planShowPanel();
+      else if (b.dataset.pb === 'stop'){
+        expansionState.placingNew = null; townTools.chain.picking = false;
+        planShowPanel(); renderExpansionPanel(); refreshInteractivity();
+      }
+    });
+  }
+  document.body.classList.toggle('plan-bar-on', !!st);
+  bar.hidden = !st;
+  if (!st){ bar._html = ''; bar.innerHTML = ''; return; }
+  let html;
+  if (st.paint){
+    const P = expansionState;
+    const tool = (id, ico, label, key, title) => `<button type="button" class="pb-b${P.tool === id ? ' on' : ''}" data-exptool="${id}" aria-pressed="${P.tool === id}" title="${title} (${key})">${planIco(ico)}<span>${label}</span></button>`;
+    html = '<p class="pb-say" role="status"></p><div class="pb-row" role="toolbar" aria-label="Painting tools">' +
+      '<div class="pb-seg">' + tool('brush', 'brush', 'Paint', 'B', 'Drag to paint land') + tool('box', 'box', 'Box', 'R', 'Drag out a rectangle') + tool('pan', 'pan', 'Move', 'H', 'Move the map') + '</div>' +
+      `<div class="pb-seg pb-size${P.tool === 'brush' ? '' : ' off'}" role="group" aria-label="Brush size">` + [1, 3, 5].map(b =>
+        `<button type="button" class="pb-b${P.brush === b ? ' on' : ''}" data-expbrush="${b}" aria-pressed="${P.brush === b}" aria-label="Brush ${b} by ${b} chunks" title="${b} by ${b} chunks"><i style="width:${4 + b * 2}px;height:${4 + b * 2}px"></i></button>`).join('') + '</div>' +
+      `<div class="pb-seg"><button type="button" class="pb-b" data-pb="undo" title="Undo (Ctrl+Z)" aria-label="Undo"${P.undo.length ? '' : ' disabled'}>${planIco('undo')}</button>` +
+      `<button type="button" class="pb-b" data-pb="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"${P.redo.length ? '' : ' disabled'}>${planIco('redo')}</button></div>` +
+      '<div class="pb-fig" title="Chunks after this plan, the claim limit, and the cost"></div>' +
+      '<button type="button" class="pb-done" data-pb="done" title="Done (Enter)">Done</button></div>';
+  } else {
+    html = `<div class="pb-row"><p class="pb-text${planUi.say && planUi.sayBad ? ' bad' : ''}" role="status">${escapeHtml(planUi.say || st.text)}</p>` +
+      (st.stop ? `<button type="button" class="pb-stop" data-pb="stop">${st.stop}</button>` : '<button type="button" class="pb-stop pb-phone" data-pb="panel">Back</button>') + '</div>';
+  }
+  if (bar._html !== html){ bar._html = html; bar.innerHTML = html; }
+  if (st.paint) planBarFigures();
+}
+
+/* ---- pieces of the panel --------------------------------------------------- */
+function planHead(tool, title){
+  const t = PLAN_TOOLS[tool];
+  return `<header class="pn-head"><button type="button" class="pn-back" data-plango="home" aria-label="Back to Planning">${planIco('back')}</button>` +
+    `<h2>${escapeHtml(title || t.name)}</h2>` +
+    (t ? `<button type="button" class="pn-q" data-planhelp="${tool}" aria-pressed="${planUi.help === tool}" aria-label="How this works" title="How this works">?</button>` : '') + '</header>';
+}
+function planGuide(tool){
+  if (planUi.help !== tool && planUi.known.has(tool)) return '';
+  return `<div class="pn-guide">${planArt(tool)}<ol>${PLAN_TOOLS[tool].steps.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>` +
+    `<button type="button" class="pn-ok" data-planok="${tool}">Got it</button></div>`;
+}
+function planSteps(names, at){
+  return `<ol class="pn-steps">${names.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'on' : ''}"${i === at ? ' aria-current="step"' : ''}><i>${i < at ? '✓' : i + 1}</i>${s}</li>`).join('')}</ol>`;
+}
+function planSwitch(on, attr, label){
+  return `<button type="button" class="pn-sw" role="switch" aria-checked="${!!on}" ${attr} aria-label="${escapeHtml(label)}"><i></i></button>`;
+}
+function planSureBtn(key, label, sure, cls){
+  return `<button type="button" class="${cls || 'pn-ghost'}${planUi.sure === key ? ' sure' : ''}" data-plansure="${escapeHtml(key)}">${planUi.sure === key ? sure : label}</button>`;
+}
+function planTownRow(t, attr, right){
+  const head = t.mayor && t.mayor !== '—' ? `<img src="https://minotar.net/helm/${encodeURIComponent(t.mayor)}/34.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<i class="pn-nohead"></i>';
+  return `<button type="button" class="pn-town" ${attr}>${head}<span class="t"><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.nationName || 'No nation')}</small></span><span class="r">${right}</span></button>`;
+}
+function planNationList(){
+  let dl = document.getElementById('planNations');
+  if (!dl){ dl = document.createElement('datalist'); dl.id = 'planNations'; document.body.appendChild(dl); }
+  const names = [...new Set(ncAllTowns().map(t => t.nationName).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  if (dl.dataset.n === String(names.length)) return;
+  dl.dataset.n = String(names.length);
+  dl.replaceChildren(...names.map(x => { const o = document.createElement('option'); o.value = x; return o; }));
+}
+function planHits(text){
+  const norm = (s) => String(s || '').trim().toLowerCase().replace(/[\s_]+/g, '_'), want = norm(text);
+  if (!want) return [];
+  const all = ncAllTowns().filter(t => !t.isMoon), a = [], b = [];
+  all.forEach(t => { const x = norm(t.name); if (x.startsWith(want)) a.push(t); else if (x.includes(want)) b.push(t); });
+  a.sort((x, y) => x.name.length - y.name.length || x.name.localeCompare(y.name));
+  return a.concat(b).slice(0, 7);
+}
+function planPickHtml(){
+  const text = planUi.vals.expPick || '', n = CoordUtils.fmt;
+  if (text.trim()){
+    const hits = planHits(text);
+    if (hits.length) return `<div class="pn-list">${hits.map(t => planTownRow(t, `data-planpick="${escapeHtml(t.name)}"`, `${n(t.townBlocks || (t.claimChunks || []).length)}<small>chunks</small>`)).join('')}</div>`;
+    return `<p class="pn-note">${worldCache.inFlight ? 'Still loading every town. Give it a moment.' : `No town is called “${escapeHtml(text.trim())}”.`}</p>`;
+  }
+  const room = ncAllTowns().filter(t => !t.isMoon && t.nationName === HOME_NATION && !t.isRuined && typeof t.maxTownBlocks === 'number' && t.maxTownBlocks > (t.townBlocks || 0))
+    .map(t => ({ t, free: t.maxTownBlocks - (t.townBlocks || 0) })).sort((a, b) => b.free - a.free).slice(0, 6);
+  return room.length ? `<h3 class="pn-h">Most room to grow in ${escapeHtml(histNice(HOME_NATION))}</h3><div class="pn-list">${room.map(r =>
+    planTownRow(r.t, `data-planpick="${escapeHtml(r.t.name)}"`, `${n(r.free)}<small>chunks free</small>`)).join('')}</div>` : '';
+}
+function planPickTown(name){
+  const t = ncTownByName(name);
+  if (!t) return;
+  planUi.vals.expPick = '';
+  planGuideDone('grow');
+  window.planFromPopup(t.name);
+  planShowMap(() => focusNationTownsOne(ncTownByName(name) || t));
+}
+
+/* The working plan that is not saved yet, in one line. */
+function planDraftSum(){
+  let added = 0, towns = 0;
+  expansionState.plans.forEach(p => { if (p.added.size || p.removed.size){ towns++; added += p.added.size; } });
+  return { towns, added, gold: added * PLAN_CLAIM_COST };
+}
+
+function planSavedHtml(){
+  const P = expansionState, n = CoordUtils.fmt, mayor = expMayorMode();
+  const keeps = state.adminMode || planningAccess.planner || mayor;
+  let h = `<h3 class="pn-h">${mayor ? 'Shared with you' : planningAccess.personal && !state.adminMode ? 'Your plans' : 'Saved plans'}` +
+    (mayor ? '' : `<small>${!keeps ? 'Gone when you refresh' : planningAccess.personal && !state.adminMode ? 'Only you can see these' : 'Shared between planners'}</small>`) + '</h3>';
+  if (planUi.saved) h += `<p class="pn-note good" role="status">${escapeHtml(planUi.saved)}</p>`;
+  if (!P.saved.length) return h + `<p class="pn-empty">${mayor ? 'No plans have been shared with you.' : 'Nothing saved yet.'}</p>`;
+  return h + '<div class="pn-plans">' + P.saved.map(g => {
+    const open = P.openGroup === g.id, on = P.showing.has(g.id);
+    const chunks = g.towns.reduce((a, t) => a + t.added.length, 0);
+    let b = `<article class="pn-plan${open ? ' open' : ''}"><div class="pn-plan-top"><button type="button" class="pn-plan-go" data-expopen="${g.id}" aria-expanded="${open}">${planThumb(g)}` +
+      `<span class="t"><b>${escapeHtml(g.name)}</b><small>${plural(g.towns.length, 'town')} · ${plural(chunks, 'chunk')}</small><small>${n(chunks * PLAN_CLAIM_COST)}g${mayor ? (g.access === 'edit' ? ' · you can edit' : ' · view only') : ''}</small></span></button>` +
+      `<label class="pn-onmap">${planSwitch(on, `data-expshow="${g.id}"`, `Show ${g.name} on the map`)}<small>${on ? 'On map' : 'Hidden'}</small></label></div>`;
+    if (open){
+      const mine = new Set(mayor && g.access === 'edit' ? P.myTowns : []);
+      b += '<div class="pn-plan-in">' + g.towns.map(t => {
+        const founding = (g.founding || []).includes(t.name);
+        return `<div class="pn-row"><span class="t"><b>${escapeHtml(t.name)}</b><small>+${n(t.added.length)}${t.removed.length ? ` −${n(t.removed.length)}` : ''} chunks` +
+          `${t.editedBy && !mayor ? ` · changed by ${escapeHtml(t.editedBy)}` : ''}${founding ? ' · <em>you’re founding this</em>' : ''}</small></span>` +
+          `<button type="button" class="pn-i" data-plantown="${g.id}" data-town="${escapeHtml(t.name)}" title="Find on the map" aria-label="Find ${escapeHtml(t.name)} on the map">${planIco('find')}</button>` +
+          (mine.has(t.name) ? `<button type="button" class="pn-ghost" data-expmayedit="${g.id}" data-town="${escapeHtml(t.name)}">Edit</button>` : '') + '</div>';
+      }).join('') + [...mine].filter(nm => !g.towns.some(t => t.name === nm)).map(nm =>
+        `<div class="pn-row"><span class="t"><b>${escapeHtml(nm)}</b><small>Not in this plan</small></span><button type="button" class="pn-ghost" data-expmayedit="${g.id}" data-town="${escapeHtml(nm)}">Add land</button></div>`).join('');
+      if (!mayor){
+        b += `<div class="pn-acts"><button type="button" class="pn-go" data-exploadg="${g.id}">Edit</button>` +
+          `<button type="button" class="pn-ghost" data-plangroup="${g.id}">Go to it</button>${planSureBtn('del' + g.id, 'Delete', 'Delete for good?', 'pn-ghost bad')}</div>`;
+        if (state.adminMode || (planningAccess.planner && !planningAccess.personal)) b += expMayorsHtml(g);
+      }
+      b += '</div>';
+    }
+    return b + '</article>';
+  }).join('') + '</div>';
+}
+
+function planHomeHtml(){
+  const P = expansionState, mayor = expMayorMode(), d = planDraftSum(), n = CoordUtils.fmt;
+  let h = `<header class="pn-hero"><div class="eh-row"><div class="pn-tile">${planArt('grow')}</div><div class="eh-name"><small>Planning</small><h2>Plans</h2></div></div>` +
+    `<p class="eh-sub">${mayor ? 'Plans the government shared with you. Switch one on to see it on the map.' : 'Try out ideas on the map. Nothing you do here changes the game.'}</p></header>`;
+  if (d.towns) h += `<div class="pn-draft"><span class="t"><b>${P.loadedGroup && P.saved.some(g => g.id === P.loadedGroup) ? 'Changes to ' + escapeHtml(P.saved.find(g => g.id === P.loadedGroup).name) : 'Unsaved plan'}</b>` +
+    `<small>${plural(d.towns, 'town')} · ${plural(d.added, 'chunk')} · ${n(d.gold)}g</small></span><button type="button" class="pn-go" data-plango="draft">Continue</button></div>`;
+  if (mayor) return h + planSavedHtml();
+  const tool = (k) => `<button type="button" class="pn-tool" ${PLAN_TOOLS[k] && k !== 'grow' && k !== 'new' ? `data-expmode="${k}" ` : ''}data-plango="${k}">${planArt(k)}<span class="t"><b>${PLAN_TOOLS[k].name}</b><small>${PLAN_TOOLS[k].sub}</small></span>${planIco('next')}</button>`;
+  const tools = '<h3 class="pn-h">What do you want to do?</h3><div class="pn-tools">' + ['grow', 'new', 'nation', 'spots', 'chain', 'watch'].map(tool).join('') + '</div>';
+  return h + (P.saved.length ? planSavedHtml() + tools : tools + planSavedHtml());
+}
+
+function planPaintHtml(plan){
+  const P = expansionState, n = CoordUtils.fmt, name = plan.town.name, f = expTownFigures(plan), over = f.overNext > 0;
+  const pct = (v) => Math.max(0, Math.min(100, f.limitNext ? v / f.limitNext * 100 : 0));
+  const loose = planLoose(plan), asOf = P.asOf || 0;
+  let h = planHead('grow', name) + planSteps(plan.town.planned ? ['Details', 'Place', 'Shape', 'Save'] : ['Town', 'Land', 'Save'], plan.town.planned ? 2 : 1) +
+    (planUi.help === 'grow' ? planGuide('grow') : '') +
+    `<div class="pn-sub"><span>${escapeHtml(plan.town.nationName ? histNice(plan.town.nationName) : 'No nation')}</span><button type="button" class="pn-i" data-expfind="${escapeHtml(name)}" title="Find on the map" aria-label="Find ${escapeHtml(name)} on the map">${planIco('find')}</button></div>` +
+    (plan.town.planned ? expPlannedRangeHtml(plan.town) : '') +
+    `<div class="pn-meter${over ? ' over' : ''}"><div class="m"><b>${n(f.next)}</b><span>of ${n(f.limitNext)} chunks</span><em>${over ? n(f.overNext) + ' too many' : n(f.limitNext - f.next) + ' to spare'}</em></div>` +
+      `<div class="bar"><i style="width:${pct(f.next).toFixed(1)}%"></i>${f.now < f.next ? `<u style="width:${pct(f.now).toFixed(1)}%"></u>` : ''}</div>` +
+      (over ? `<p>Other towns could overclaim it. It needs ${plural(f.residentsNeeded, 'more resident')}.</p>` : '') + '</div>' +
+    `<div class="pn-figs"><div><span>New land</span><b>+${n(plan.added.size)}</b></div><div><span>Dropped</span><b>${plan.removed.size ? '−' + n(plan.removed.size) : '0'}</b></div><div><span>Cost</span><b class="gold">${n(f.goldCost)}g</b></div></div>` +
+    (loose ? `<p class="pn-note warn">${plural(loose, 'chunk')} ${loose === 1 ? 'doesn’t' : 'don’t'} touch the rest of the town.</p>` : '') +
+    `<div class="pn-line"><span class="t"><b>Residents</b><small>Each one adds ${PLAN_PER_RESIDENT} chunks to the limit</small></span><span class="pn-stepper">` +
+      `<button type="button" id="expMinus" aria-label="One fewer resident"${plan.extra ? '' : ' disabled'}>−</button><b>${n(f.residentsNext)}</b><button type="button" id="expPlus" aria-label="One more resident">+</button></span></div>`;
+  h += `<div class="pn-over${P.overclaim ? ' on' : ''}"><div class="pn-line"><span class="t"><b>Overclaim other towns</b><small>Take land from towns over their limit</small></span>${planSwitch(P.overclaim, 'id="expOverclaim"', 'Overclaim other towns')}</div>`;
+  if (P.overclaim){
+    const near = expNearbyTowns(plan, EXP_NEARBY_RADIUS);
+    const overNow = near.filter(t => townOverNow(t) > 0).length, overBy = asOf ? near.filter(t => !townOverNow(t) && overAt(t, asOf) > 0).length : 0;
+    const unforecast = near.filter(t => !victimForecasts.has(t.name)).length, vs = expVictims(plan);
+    h += `<label class="oc-day"><span>On</span><input type="range" id="expAsOf" min="0" max="${VICTIM_HORIZON}" step="1" value="${asOf}" aria-label="Day to plan for"><b id="expAsOfLabel">${asOf ? dayDate(asOf) + ' · +' + asOf + 'd' : 'today'}</b></label>` +
+      `<p class="pn-small">${plural(overNow, 'town')} nearby ${overNow === 1 ? 'is' : 'are'} over the limit now${asOf ? `, ${overBy} more by ${dayDate(asOf)}` : ''}.` +
+      (unforecast ? ` <a href="#" id="expNearby">Check who’s next</a>` : '') + '</p>';
+    vs.forEach(v => {
+      const ok = v.allowedAt !== null && v.allowedAt >= v.taken;
+      const when = v.readyDay === 0 ? 'Possible now' : v.readyDay !== null ? `Possible from ${dayDate(v.readyDay)}`
+        : v.fc ? `Not possible in the next ${v.fc.horizon} days` : victimLoading.has(v.town.name) ? 'Checking…' : v.overNow ? `Only ${n(v.overNow)} can be taken today` : 'Not over its limit today';
+      const open = P.openVictim === v.town.name;
+      h += `<button type="button" class="oc-victim${open ? ' on' : ''}" data-ocvictim="${escapeHtml(v.town.name)}" aria-expanded="${open}"><span>${escapeHtml(v.town.name)} <em>${escapeHtml(v.town.nationName || 'No nation')}</em></span>` +
+        `<span class="econ-num">${plural(v.taken, 'chunk')}</span><span class="${ok ? 'good' : v.readyDay !== null ? 'warn' : 'bad'}">${when}${asOf && v.allowedAt !== null && !ok ? ` · ${n(v.allowedAt)} of ${n(v.taken)} by ${dayDate(asOf)}` : ''}</span></button>`;
+      if (open) h += v.fc ? '<div class="oc-chart">' + forecastChart(v.fc, { src: victimForecasts.has(v.town.name) ? 'victim' : 'watch', need: v.taken, mark: asOf }) + '</div>' : '<p class="pn-small">Checking…</p>';
+    });
+    h += '<div class="pn-key"><span><i style="--k:#f97316"></i>Can be taken</span><span><i style="--k:#ef4444"></i>Not yet</span></div>';
+  }
+  h += '</div>';
+  const row = (a, b) => `<div class="econ-row"><span>${a}</span><span class="econ-num">${b}</span></div>`;
+  h += '<details class="pn-more" data-plandet="nums"><summary>More numbers</summary><div class="econ-breakdown">' +
+      row('Chunks today', n(f.now)) + row('Limit today', n(f.limitNow)) + row('Base limit', n(PLAN_BASE_CLAIMS)) +
+      row('From residents', `${n(f.residentsNext)} × ${PLAN_PER_RESIDENT} = ${n(f.residentsNext * PLAN_PER_RESIDENT)}`) +
+      row('Nation bonus' + (f.bonusEstimated ? ' (estimated)' : ''), n(f.bonus)) + '</div></details>' +
+    '<details class="pn-more pn-keys" data-plandet="keys"><summary>Keyboard shortcuts</summary><div class="econ-breakdown">' +
+      row('Paint, box, move', '<kbd>B</kbd> <kbd>R</kbd> <kbd>H</kbd>') + row('Brush size', '<kbd>[</kbd> <kbd>]</kbd>') + row('Quick box', '<kbd>Shift</kbd> + drag') +
+      row('Undo, redo', '<kbd>Ctrl Z</kbd> <kbd>Ctrl Y</kbd>') + row('Done', '<kbd>Enter</kbd>') + '</div></details>' +
+    `<div class="pn-foot">${plan.added.size || plan.removed.size ? planSureBtn('clearone', 'Start over', 'Erase it all?') : ''}` +
+      `<button type="button" class="pn-ghost pn-phone" data-planmap="1">Open the map</button><button type="button" class="pn-go" id="expLock">Done</button></div>`;
+  return h;
+}
+
+function planDraftHtml(){
+  const P = expansionState, n = CoordUtils.fmt, d = planDraftSum(), mayor = expMayorMode();
+  const mg = mayor && P.saved.find(x => x.id === P.mayorTarget), lg = !mg && P.saved.find(x => x.id === P.loadedGroup);
+  const plans = [...P.plans.values()];
+  let h = planHead('', mg ? mg.name : lg ? lg.name : 'Your plan') + (mayor ? '' : planSteps(['Town', 'Land', 'Save'], 2)) +
+    `<div class="pn-figs"><div><span>Towns</span><b>${n(d.towns)}</b></div><div><span>New land</span><b>+${n(d.added)}</b></div><div><span>Cost</span><b class="gold">${n(d.gold)}g</b></div></div><div class="pn-rows">` +
+    plans.map(p => {
+      const f = expTownFigures(p), taken = expVictims(p).reduce((a, v) => a + v.taken, 0), nm = escapeHtml(p.town.name);
+      return `<div class="pn-row"><span class="t"><b>${nm}</b><small>+${n(p.added.size)}${p.removed.size ? ` −${n(p.removed.size)}` : ''} · ${n(f.next)} of ${n(f.limitNext)} chunks</small>` +
+        (taken ? `<small class="warn">${n(taken)} overclaimed</small>` : '') + (f.overNext > 0 ? `<small class="bad">${n(f.overNext)} over the limit</small>` : '') + '</span>' +
+        `<button type="button" class="pn-i" data-expfind="${nm}" title="Find on the map" aria-label="Find ${nm} on the map">${planIco('find')}</button>` +
+        `<button type="button" class="pn-ghost" data-expedit="${nm}">Edit</button>` +
+        (mg ? '' : `<button type="button" class="pn-i" data-expdrop="${nm}" title="Take out of the plan" aria-label="Take ${nm} out of the plan">${planIco('x')}</button>`) + '</div>';
+    }).join('') + '</div>' + (mayor ? '' : `<button type="button" class="pn-add" data-plango="grow">${planIco('plus')}Add another town</button>`);
+  if (mg) h += `<div class="pn-foot">${planSureBtn('clearall', 'Cancel', 'Lose changes?')}<button type="button" class="pn-go" id="expMayorSave"${P.mayorBusy ? ' disabled' : ''}>${P.mayorBusy ? 'Saving…' : 'Save'}</button></div>`;
+  else if (lg && !planUi.copy) h += `<div class="pn-foot">${planSureBtn('clearall', 'Cancel', 'Lose changes?')}<button type="button" class="pn-ghost" id="planCopy">Save a copy</button><button type="button" class="pn-go" id="expSaveInto">Save</button></div>`;
+  else if (!mayor) h += `<label class="pn-f"><span>Plan name</span><input type="text" id="planName" data-keep maxlength="60" autocomplete="off" placeholder="${escapeHtml(plans[0] ? plans[0].town.name + ' expansion' : 'My plan')}"></label>` +
+    `<div class="pn-foot">${planSureBtn('clearall', 'Discard', 'Throw it away?')}<button type="button" class="pn-go" id="expSave">Save plan</button></div>`;
+  return h;
+}
+
+function planNewHtml(){
+  const d = expansionState.placingNew;
+  let h = planHead('new') + planSteps(['Details', 'Place', 'Shape', 'Save'], d ? 1 : 0) + planGuide('new');
+  if (d) return h + `<div class="pn-wait"><b>Now place ${escapeHtml(d.name)}</b><span>Click the map where its home block goes. It starts with ${plural(d.size, 'chunk')}.</span></div>` +
+    '<div class="pn-foot"><button type="button" class="pn-ghost" id="ntCancel">Back</button><button type="button" class="pn-go pn-phone" data-planmap="1">Open the map</button></div>';
+  const f = (id, label, attrs) => `<label class="pn-f"><span>${label}</span><input id="${id}" data-keep autocomplete="off" ${attrs}></label>`;
+  return h + '<div class="pn-form">' + f('ntName', 'Town name', 'maxlength="40" placeholder="New_Harar"') + f('ntMayor', 'Mayor', 'maxlength="16" placeholder="Minecraft name"') +
+    '<div class="two">' + f('ntRes', 'Residents', 'type="number" min="1" max="500" value="1"') + f('ntSize', 'Chunks to start', 'type="number" min="1" max="2000" value="16"') + '</div>' +
+    f('ntNation', 'Nation', `list="planNations" value="${escapeHtml(HOME_NATION)}"`) + f('ntNote', 'Notes', 'maxlength="200" placeholder="Optional"') +
+    '</div><p class="pn-note bad" id="ntMsg" role="alert"></p>' +
+    '<div class="pn-foot"><button type="button" class="pn-ghost" data-plango="spots">Where can I build?</button><button type="button" class="pn-go" id="ntGo">Place on the map</button></div>';
+}
+
+/* A town's forecast in a few words. */
+function planWatchText(f){
+  const n = CoordUtils.fmt, falls = f.fellDay !== null ? ` · falls ${dayDate(f.fellDay)}` : '';
+  if (f.overNow > 0) return `${plural(f.overNow, 'chunk')} can be taken now${falls}`;
+  if (f.fellDay !== null && (f.firstOverDay === null || f.fellDay <= f.firstOverDay)) return `Falls ${dayDate(f.fellDay)}`;
+  if (f.firstOverDay !== null) return `Over its limit from ${dayDate(f.firstOverDay)}${falls}`;
+  return `Safe, ${n(f.series[f.horizon].limit - f.chunks)} chunks to spare`;
+}
+function planWatchHtml(){
+  const n = CoordUtils.fmt, W = watchState;
+  let h = planHead('watch') + planGuide('watch') + `<div class="pn-ask"><input type="text" id="watchNation" data-keep list="planNations" autocomplete="off" aria-label="Nation" placeholder="Nation" value="${escapeHtml(W.nation || HOME_NATION)}">` +
+    '<select id="watchHorizon" aria-label="How far ahead">' + FORECAST_HORIZONS.map(d => `<option value="${d}"${d === W.horizon ? ' selected' : ''}>${d} days</option>`).join('') + '</select>' +
+    `<button type="button" class="pn-go" id="watchGo"${W.loading ? ' disabled' : ''}>${W.loading ? 'Checking…' : 'Check'}</button></div>`;
+  if (W.error) h += `<p class="pn-note bad" role="alert">${escapeHtml(W.error)}</p>`;
+  if (!W.forecasts.size) return h;
+  const all = watchSorted(), sel = W.selected ? W.forecasts.get(W.selected) : null;
+  const nowN = all.filter(f => f.overNow > 0).length, soonN = all.filter(f => f.overNow === 0 && f.firstOverDay !== null).length;
+  const fallN = all.filter(f => f.fellDay !== null).length, land = all.reduce((a, f) => a + f.overEnd, 0);
+  if (sel){
+    const t = sel.town, s0 = sel.series[0], end = sel.series[sel.horizon], st = watchStatus(sel);
+    const row = (a, b, c) => `<div class="econ-row"><span>${a}</span><span class="econ-num${c ? ' ' + c : ''}">${b}</span></div>`;
+    return h + `<div class="pn-card"><div class="wd-head"><b>${escapeHtml(t.name)}</b><span class="wd-st ${st.cls}">${planWatchText(sel)}</span></div>` + forecastChart(sel, { src: 'watch' }) +
+      '<div class="econ-breakdown">' + row('Today', `${plural(s0.res, 'resident')}, ${n(sel.chunks)} of ${n(s0.limit)} chunks${sel.limitExact ? '' : ' (est.)'}`) +
+      row(dayDate(sel.horizon), `${plural(end.res, 'resident')}, limit ${n(end.limit)}`) +
+      (sel.bonusModelled && sel.bonusStart !== sel.bonusEnd ? row('Nation bonus (est.)', `${n(sel.bonusStart)} → ${n(sel.bonusEnd)}`) : '') +
+      (sel.fellDay !== null ? row('Falls', `${dayDate(sel.fellDay)}`, 'bad') : '') + '</div>' +
+      (sel.drops.length ? `<h3 class="pn-h">About to leave<small>${n(sel.drops.length)}</small></h3><div class="region-town-list">` + sel.drops.slice(0, 24).map(x =>
+        `<span title="Last login ${Math.round(FALL_DAYS - x.day)} days ago">${escapeHtml(x.name)} · ${x.day < 1 ? 'now' : dayDate(Math.ceil(x.day))}</span>`).join('') + (sel.drops.length > 24 ? `<span>+${sel.drops.length - 24} more</span>` : '') + '</div>' : '') +
+      (sel.unknown ? `<p class="pn-small">${plural(sel.unknown, 'resident')} hide${sel.unknown === 1 ? 's' : ''} their last login, so they’re counted as staying.</p>` : '') +
+      `<div class="pn-foot"><button type="button" class="pn-ghost" data-watchclose="1">All towns</button><button type="button" class="pn-go" data-watchfind="${escapeHtml(t.name)}">Show on the map</button></div></div>`;
+  }
+  const shown = W.showAll ? all : all.slice(0, 40);
+  return h + `<div class="pn-figs four"><div class="red"><span>Over now</span><b>${n(nowN)}</b></div><div class="amber"><span>Over soon</span><b>${n(soonN)}</b></div><div><span>Will fall</span><b>${n(fallN)}</b></div><div><span>Land at risk</span><b>${n(land)}</b></div></div>` +
+    '<div class="pn-list">' + shown.map(f => {
+      const st = watchStatus(f);
+      return `<button type="button" class="pn-watch" data-watchtown="${escapeHtml(f.town.name)}"><i class="${st.cls}"></i><span class="t"><b>${escapeHtml(f.town.name)}</b><small class="wr-st ${st.cls}">${planWatchText(f)}</small></span><span class="r">${n(f.chunks)}<small>of ${n(f.series[0].limit)}</small></span></button>`;
+    }).join('') + '</div>' + (all.length > shown.length ? `<button type="button" class="pn-add" id="watchAll">Show all ${n(all.length)}</button>` : '') +
+    `<p class="pn-small">This is the worst case, if nobody logs in again. A player leaves their town 42 days after their last login, and its limit drops by ${PLAN_PER_RESIDENT} chunks.</p>`;
+}
+
+function planNationHtml(){
+  const P = expansionState, n = CoordUtils.fmt;
+  expMergeSync();
+  if (P.nation && !liveTrend.act && !P.trendAsked){
+    P.trendAsked = true;
+    liveBordersTrend({ towns: [] }).then(() => { if (liveTrend.act && P.mode === 'nation') renderExpansionPanel(); });
+  }
+  const f = expNationFigures();
+  let h = planHead('nation') + planGuide('nation') + `<div class="pn-ask"><input type="text" id="expNation" data-keep list="planNations" autocomplete="off" aria-label="Nation to start from" placeholder="Nation" value="${escapeHtml(P.nation || HOME_NATION)}">` +
+    `<button type="button" class="${f ? 'pn-ghost' : 'pn-go'}" id="expSetNation">${f ? 'Change' : 'Start'}</button></div>`;
+  if (worldCache.inFlight) h += '<p class="pn-note">Loading every town. Other nations appear as it finishes.</p>';
+  else if (P.nation && !worldCache.towns.length) h += '<p class="pn-note">Only a few nations are loaded. Load every town in the Global tab to bring in the rest.</p>';
+  if (!f) return h;
+  const fig = (label, a, b, rank) => {
+    const d = rank ? a - b : b - a, show = (v) => rank ? (v ? '#' + n(v) : '–') : n(v);
+    return `<div><span>${label}</span><b>${show(b)}</b>${d && (!rank || a) ? `<em class="${d > 0 ? 'good' : 'bad'}">${rank ? 'was #' + n(a) : (d > 0 ? '+' : '−') + n(Math.abs(d))}</em>` : ''}</div>`;
+  };
+  const row = (label, a, b) => `<div class="econ-row"><span>${label}</span><span class="econ-num">${a === b ? n(a) : `${n(a)} → <b class="${b > a ? 'good' : 'bad'}">${n(b)}</b>`}</span></div>`;
+  h += expMergeHtml() + `<div class="pn-res"><i style="background:${escapeHtml(expUnionColors().fill || '#888')}"></i><b>${escapeHtml(histNice(expUnionName()))}</b>` +
+    `<button type="button" class="pn-ghost${P.alone ? ' on' : ''}" id="expAlone" aria-pressed="${!!P.alone}" title="Hide every other nation">${P.alone ? 'Show everyone' : 'Show alone'}</button></div>` +
+    '<div class="pn-figs two">' + fig(f.activeKnown ? 'Residents' : 'Residents incl. inactive', f.residentsBefore, f.residentsAfter) + (f.rankAfter ? fig('Rank', f.rankBefore, f.rankAfter, true) : '') +
+      fig('Towns', f.townsBefore, f.townsAfter) + fig('Chunks', f.chunksBefore, f.chunksAfter) + '</div>';
+  if (f.headroomGain) h += `<p class="pn-note ${f.headroomGain > 0 ? 'good' : 'bad'}">${plural(f.townsBefore, 'existing town')} could claim ${n(Math.abs(f.headroomGain))} ${f.headroomGain > 0 ? 'more' : 'fewer'} chunks between them.</p>`;
+  const far = P.joining.size ? rangePlan(f.target).outside.filter(c => c.joining).length : 0;
+  if (far) h += `<p class="pn-note warn">${far === f.joining.length ? (far === 1 ? 'The' : 'All ' + n(far)) : n(far) + ' of the ' + n(f.joining.length)} joining town${f.joining.length === 1 ? ' is' : 's are'} outside ${escapeHtml(histNice(f.target))}’s range.</p>`;
+  h += '<details class="pn-more" data-plandet="natnums"><summary>More numbers</summary><div class="econ-breakdown">' +
+    (f.activeKnown ? row('Inactive', f.idleBefore, f.idleAfter) + row('Residents incl. inactive', f.residentsBefore + f.idleBefore, f.residentsAfter + f.idleAfter) : '') +
+    (f.banksKnown ? row(f.banksKnown < f.townsAfter ? `Town banks (${n(f.banksKnown)} of ${n(f.townsAfter)} known)` : 'Town banks', f.goldBefore, f.goldAfter) : '') +
+    row('Nation bonus (estimated)', f.bonusBefore, f.bonusAfter) + '</div></details>';
+  const via = new Set(); P.merged.forEach(seen => seen.forEach(x => via.add(x)));
+  const single = f.joining.filter(x => !via.has(x));
+  const list = (names, label, cls) => names.length ? `<h3 class="pn-h">${label}<small>${n(names.length)}</small></h3><div class="region-town-list pn-chips ${cls}">${names.map(nm => `<span>${escapeHtml(nm)}</span>`).join('')}</div>` : '';
+  h += list(single, 'Joining', 'in') + list(f.leaving, 'Leaving', 'out');
+  if (f.joining.length || f.leaving.length || P.merged.size || expUnionChanged()){
+    if (liveBorders.busy || (planBordersKey() && liveBorders.sig.indexOf(planBordersKey()) < 0)) h += '<p class="pn-small">Redrawing the borders…</p>';
+    if (single.length || f.leaving.length) h += `<div class="pn-line"><span class="t"><b>Mark the towns that moved</b></span>${planSwitch(!P.finished, 'id="expFinished"', 'Mark the towns that moved')}</div>`;
+    h += `<p class="pn-small">This isn’t saved. It’s gone when you refresh.</p><div class="pn-foot">${planSureBtn('natclear', 'Undo all moves', 'Sure?')}</div>`;
+  }
+  return h;
+}
+
 function renderExpansionPanel(){
   const host = document.getElementById('planPanel');
   if (!host) return;
-  const n = CoordUtils.fmt;
-  const mode = expansionState.mode;
+  const P = expansionState;
+  if (expMayorMode() && P.mode !== 'town') P.mode = 'town';
+  const page = planPage();
+  planLendBorders(page);
+  if (activeView !== 'planning'){ planBarRender(); return; }
+  planNationList();
+  if (page === 'grow' || page === 'chain') expEnsureTownList();
 
-  const MODES = { town: 'Town land', nation: 'Nation membership', watch: 'Overclaim watch', spots: 'Town spots', chain: 'Chain' };
-  if (expMayorMode() && mode !== 'town'){ expansionState.mode = 'town'; return renderExpansionPanel(); }
-  let out = expMayorMode() ? '' : '<div class="tabs exp-modes">' +
-    Object.keys(MODES).map(m =>
-      `<button type="button" class="btn ${m === mode ? 'btn-accent' : 'btn-primary'} btn-small" ` +
-      `data-expmode="${m}">${MODES[m]}</button>`).join('') + '</div>';
-
-  if (mode === 'town'){
-    const plans = [...expansionState.plans.values()];
-    const editing = expansionState.editing;
-
-    if (expMayorMode() && !editing && !plans.length){
-      out += '<p class="empty-hint">' + (expansionState.saved.length
-        ? 'Expansion plans the government has shared with you. Open one to see the towns in it.'
-        : 'No plans have been shared with you.') + '</p>';
-    }
-    if (!editing && !expMayorMode()){
-      out += '<div class="pl-pick"><input type="text" id="expPick" list="expPickList" autocomplete="off" ' +
-        'placeholder="Town to plan" aria-label="Town to plan">' +
-        '<button type="button" class="btn btn-accent btn-small" id="expPickGo">Plan</button></div>';
-      expEnsureTownList();
-    }
-    if (!plans.length && !editing && !expMayorMode()){
-      out += '<p class="empty-hint">Type a town above, or open one on the map or globe and choose ' +
-        '&ldquo;Plan expansion&rdquo;. A new town can be planned below. Several towns can be planned at once.</p>';
-    }
-    if (!editing && !expMayorMode()) out += newTownFormHtml();
-
-    /* The one being painted gets the full readout. The rest are a list — a
-       stack of six full breakdowns is unreadable, and only one is being
-       worked on at a time. */
-    if (editing){
-      const plan = expPlanFor(editing);
-      const f = expTownFigures(plan);
-      const tool = expansionState.tool;
-      const row = (label, a, b) => {
-        const changed = String(a) !== String(b);
-        return `<div class="econ-row"><span>${escapeHtml(label)}</span>` +
-          `<span class="econ-num">${escapeHtml(String(a))}` +
-          (changed ? ` <span style="color:var(--brass-hi)">&#8594; ${escapeHtml(String(b))}</span>` : '') +
-          `</span></div>`;
-      };
-      /* How full the town's allowance is, as a bar: what it would hold
-         against what it may hold, with a tick where it stands today. */
-      const pct = (v) => Math.max(0, Math.min(100, f.limitNext ? v / f.limitNext * 100 : 0));
-      const over = f.overNext > 0;
-      const tb = (id, label, key, title) => `<button type="button" class="pl-b${tool === id ? ' on' : ''}" ` +
-        `data-exptool="${id}" aria-pressed="${tool === id}" title="${title}">${label}<kbd>${key}</kbd></button>`;
-      out += '<div class="pl-card">' +
-        `<div class="pl-head"><div class="pl-name"><b>${escapeHtml(editing)}</b>` +
-          `<span>${escapeHtml(plan.town.nationName || 'No nation')}${plan.town.planned ? ' · planned town' : ''}</span></div>` +
-          `<button type="button" class="hw-mini" data-expfind="${escapeHtml(editing)}">find</button></div>` +
-        (plan.town.planned ? expPlannedRangeHtml(plan.town) : '') +
-        `<div class="pl-meter${over ? ' over' : ''}">` +
-          `<div class="pl-bar"><i style="width:${pct(f.next).toFixed(1)}%"></i>` +
-            (f.now !== f.next ? `<em style="left:${pct(f.now).toFixed(1)}%" title="Today: ${n(f.now)}"></em>` : '') + '</div>' +
-          `<div class="pl-meter-t"><span><b>${n(f.next)}</b> of ${n(f.limitNext)} chunks</span>` +
-            `<span>${over ? n(f.overNext) + ' over the limit' : n(f.limitNext - f.next) + ' to spare'}</span></div>` +
-          (over ? `<p class="pl-warn">Overclaimable. Needs ${n(f.residentsNeeded)} more resident` +
-            `${f.residentsNeeded === 1 ? '' : 's'}.</p>` : '') +
-        '</div>' +
-        '<div class="pl-tools" role="toolbar" aria-label="Painting tools">' +
-          '<div class="pl-seg">' + tb('brush', 'Brush', 'B', 'Drag to paint (B)') + tb('box', 'Box', 'R', 'Drag a rectangle (R)') +
-            tb('pan', 'Pan', 'H', 'Dragging moves the map; a click toggles one chunk (H)') + '</div>' +
-          (tool === 'brush' ? '<div class="pl-seg pl-size" title="Brush width in chunks — [ and ]">' + [1, 3, 5].map(b =>
-            `<button type="button" class="pl-b${expansionState.brush === b ? ' on' : ''}" data-expbrush="${b}" ` +
-            `aria-pressed="${expansionState.brush === b}" aria-label="Brush ${b} by ${b} chunks">${b}×${b}</button>`).join('') + '</div>' : '') +
-          '<div class="pl-seg">' +
-            `<button type="button" class="pl-b" id="expUndo" title="Undo (Ctrl+Z)" aria-label="Undo"${expansionState.undo.length ? '' : ' disabled'}>&#8630;</button>` +
-            `<button type="button" class="pl-b" id="expRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"${expansionState.redo.length ? '' : ' disabled'}>&#8631;</button>` +
-          '</div></div>' +
-        `<p class="pl-hint">${tool === 'brush' ? 'Drag to paint. Start on something you drew to erase it, or on the town’s own land to mark it for dropping.'
-          : tool === 'box' ? 'Drag a rectangle. Where it starts decides what it does, the same as the brush.'
-          : 'Dragging moves the map. Click a chunk to add or drop it.'}${tool !== 'box' ? ' Shift-drag for a box.' : ''}</p>` +
-        '<div class="econ-breakdown">' +
-          row('Chunks', n(f.now), n(f.next)) +
-          row('Claim limit', n(f.limitNow), n(f.limitNext)) +
-          '<div class="econ-row"><span>Residents</span><span class="econ-num pl-res">' +
-            '<button type="button" class="pl-step" id="expMinus" aria-label="One fewer resident">&minus;</button>' +
-            `<span>${n(f.residentsNow)}${f.residentsNow !== f.residentsNext ? ` <span style="color:var(--brass-hi)">&#8594; ${n(f.residentsNext)}</span>` : ''}</span>` +
-            '<button type="button" class="pl-step" id="expPlus" aria-label="One more resident">+</button></span></div>' +
-          row('Over the limit', n(f.overNow), n(f.overNext)) +
-          `<div class="econ-row"><span>Cost to claim</span><span class="econ-num" style="color:var(--brass-hi)">${n(f.goldCost)}g</span></div>` +
-        '</div>' +
-        `<p class="hint" style="margin:.1rem 0 0">${n(plan.added.size)} added, ` +
-          `${n(plan.removed.size)} removed · limit is ${PLAN_BASE_CLAIMS} + ` +
-          `${PLAN_PER_RESIDENT}/resident + ${n(f.bonus)} nation bonus` +
-          `${f.bonusEstimated ? ' (estimated)' : ''}</p>` +
-        (() => {
-          const asOf = expansionState.asOf || 0;
-          let h = '<div class="oc-box">' +
-            '<div class="oc-head"><b>Overclaiming</b>' +
-            `<button type="button" class="btn ${expansionState.overclaim ? 'btn-accent' : 'btn-primary'} btn-small" ` +
-              'id="expOverclaim" title="Let this plan take chunks from other towns">' +
-              (expansionState.overclaim ? 'On' : 'Off') + '</button></div>';
-          if (!expansionState.overclaim){
-            return h + '<p class="hint" style="margin:.3rem 0 0">Switch on to paint over other towns. Towns near ' +
-              escapeHtml(plan.town.name) + ' that are over their limit get outlined on the map.</p></div>';
-          }
-          const near = expNearbyTowns(plan, EXP_NEARBY_RADIUS);
-          const overNow = near.filter(t => townOverNow(t) > 0).length;
-          const overBy = asOf ? near.filter(t => !townOverNow(t) && overAt(t, asOf) > 0).length : 0;
-          const unforecast = near.filter(t => !victimForecasts.has(t.name)).length;
-          h += '<label class="oc-day"><span>Plan for</span>' +
-            `<input type="range" id="expAsOf" min="0" max="${VICTIM_HORIZON}" step="1" value="${asOf}">` +
-            `<b id="expAsOfLabel">${asOf ? dayDate(asOf) + ' · +' + asOf + 'd' : 'today'}</b></label>` +
-            `<p class="hint" style="margin:.2rem 0 .4rem">${plural(overNow, 'town')} near ${escapeHtml(plan.town.name)} ` +
-            `${overNow === 1 ? 'is' : 'are'} over the limit now` + (asOf ? `, ${overBy} more by ${dayDate(asOf)}` : '') + '.' +
-            (unforecast ? ` <a href="#" id="expNearby">Forecast ${Math.min(25, unforecast)} nearby</a> to see who goes over later.` : '') +
-            '</p>';
-          const vs = expVictims(plan);
-          if (vs.length){
-            h += '<div class="nc-officer-label" style="margin-top:.3rem">Taking from · ' + vs.length + '</div>';
-            vs.forEach(v => {
-              const ok = v.allowedAt !== null && v.allowedAt >= v.taken;
-              const when = v.readyDay === 0 ? 'possible now'
-                : v.readyDay !== null ? `possible from ${dayDate(v.readyDay)}`
-                : v.fc ? `not ${v.taken} over within ${v.fc.horizon} days`
-                : victimLoading.has(v.town.name) ? 'forecasting…' : `${v.overNow} over today`;
-              const col = ok ? 'var(--sage-hi)' : v.readyDay !== null ? 'var(--brass-hi)' : 'var(--danger-hi)';
-              const open = expansionState.openVictim === v.town.name;
-              h += `<button type="button" class="oc-victim${open ? ' on' : ''}" data-ocvictim="${escapeHtml(v.town.name)}">` +
-                `<span>${escapeHtml(v.town.name)} <em>${escapeHtml(v.town.nationName || 'no nation')}</em></span>` +
-                `<span class="econ-num">${n(v.taken)} chunk${v.taken === 1 ? '' : 's'}</span>` +
-                `<span style="color:${col}">${when}` +
-                (asOf && v.allowedAt !== null && !ok ? ` · ${n(v.allowedAt)} of ${n(v.taken)} by ${dayDate(asOf)}` : '') +
-                (asOf && ok ? ` · all by ${dayDate(asOf)}` : '') + '</span></button>';
-              if (open){
-                h += v.fc ? '<div class="oc-chart">' + forecastChart(v.fc, { src: victimForecasts.has(v.town.name) ? 'victim' : 'watch',
-                    need: v.taken, mark: asOf }) + '</div>'
-                  : '<p class="hint">Forecasting…</p>';
-              }
-            });
-            h += '<p class="hint" style="margin:.4rem 0 0">Orange chunks can be taken by the planned day, red ones not yet. ' +
-              'A town loses land only while it is over its limit, never its home block, and what you take must touch your land.</p>';
-          } else {
-            h += '<p class="hint" style="margin:.2rem 0 0">Paint over an outlined town to take its land.</p>';
-          }
-          return h + '</div>';
-        })() +
-        '<div class="pl-foot">' +
-          '<button type="button" class="btn btn-ghost btn-small" id="expClearOne">Clear</button>' +
-          '<button type="button" class="btn btn-accent btn-small" id="expLock" title="Finish (Enter)">Finish</button>' +
-        '</div>' +
-        '<details class="pl-help"><summary>How painting works</summary><p>' +
-          'The first chunk of a stroke decides what the whole stroke does: empty ground adds, the town’s own ' +
-          'land marks it to drop, and anything already marked takes it back. Box works the same way over a rectangle. ' +
-          'Finishing draws the plan as part of the town, colours and all, so you can judge the shape.</p><p>' +
-          'While painting, dragging paints rather than moves the map. Scroll still zooms; Pan hands dragging back. ' +
-          'On the globe, two fingers still turn and pinch.</p><p>' +
-          'With <b>overclaiming</b> on, painting over another town takes its land. Keys: B brush, R box, H pan, ' +
-          '[ and ] brush size, Ctrl+Z undo, Ctrl+Shift+Z redo, Enter finish.</p></details>' +
-      '</div>';
-    }
-
-    const locked = plans.filter(p => p.locked);
-    if (locked.length){
-      const totalAdded = locked.reduce((s, p) => s + p.added.size, 0);
-      const totalGold = totalAdded * PLAN_CLAIM_COST;
-      out += `<div style="margin-top:${editing ? '1rem' : '0'};padding-top:.7rem;` +
-        `border-top:1px solid var(--line)">` +
-        `<div class="nc-officer-label">Planned — ${locked.length} town` +
-          `${locked.length === 1 ? '' : 's'} · ${n(totalAdded)} chunks · ${n(totalGold)}g</div>` +
-        locked.map(p => {
-          const f = expTownFigures(p);
-          const bad = f.overNext > 0;
-          return '<div class="hw-admin-row nc-part-row" style="margin-left:0">' +
-            `<span class="hw-name" style="flex:1 1 auto">${escapeHtml(p.town.name)}` +
-              `<span class="hw-meta" style="margin-left:.4rem">+${n(p.added.size)}` +
-              (p.removed.size ? ` &minus;${n(p.removed.size)}` : '') +
-              ` · ${n(f.next)}/${n(f.limitNext)}` +
-              (() => { const t2 = expVictims(p).reduce((a, v) => a + v.taken, 0);
-                return t2 ? ` <span style="color:#fb923c">${n(t2)} overclaimed</span>` : ''; })() +
-              (bad ? ' <span style="color:var(--danger-hi)">over</span>' : '') +
-            '</span></span>' +
-            `<button type="button" class="hw-mini" data-expedit="${escapeHtml(p.town.name)}">edit</button>` +
-            `<button type="button" class="hw-mini" data-expfind="${escapeHtml(p.town.name)}">find</button>` +
-            `<button type="button" class="hw-mini danger" data-expdrop="${escapeHtml(p.town.name)}">&times;</button>` +
-          '</div>';
-        }).join('') +
-        (() => {
-          const mg = expMayorMode() && expansionState.saved.find(x => x.id === expansionState.mayorTarget);
-          const lg = !mg && expansionState.saved.find(x => x.id === expansionState.loadedGroup);
-          return '<div class="hw-route-controls" style="margin-top:.5rem">' +
-            (mg ? `<button type="button" class="btn btn-accent btn-small" id="expMayorSave" style="flex:1 1 auto"${expansionState.mayorBusy ? ' disabled' : ''}>` +
-                (expansionState.mayorBusy ? 'Saving…' : `Save to ${escapeHtml(mg.name)}`) + '</button>'
-              : expMayorMode() ? ''
-              : lg ? `<button type="button" class="btn btn-accent btn-small" id="expSaveInto" style="flex:1 1 auto">Save to ${escapeHtml(lg.name)}</button>` +
-                '<button type="button" class="btn btn-primary btn-small" id="expSave">Save as new</button>'
-              : '<button type="button" class="btn btn-accent btn-small" id="expSave" style="flex:1 1 auto">Save as a plan</button>') +
-            '<button type="button" class="btn btn-primary btn-small" id="expClearAll">' + (mg ? 'Cancel' : 'Clear') + '</button>' +
-          '</div>';
-        })() + '</div>';
-    }
-
-    /* Saved plans, as a folder bar. A mass expansion is argued about as one
-       thing, so each group shows or hides as a set rather than a town at a
-       time. Open one to see what is inside it. */
-    if (expansionState.saved.length){
-      out += '<div style="margin-top:1rem;padding-top:.7rem;border-top:1px solid var(--line)">' +
-        '<div class="nc-officer-label">' + (expMayorMode() ? 'Shared with you' : 'Saved plans' +
-          (planningAccess.personal && !state.adminMode ? ' · saved to your account'
-            : state.adminMode || planningAccess.planner ? ' · shared' : ' · this session only')) + '</div>' +
-        (state.adminMode || planningAccess.planner || expMayorMode() ? '' :
-          '<p class="hint" style="margin:0 0 .4rem">Unlock the admin console to keep ' +
-          'these &mdash; only a Manager can write to the shared store, so without it ' +
-          'they are gone on refresh.</p>') +
-        expansionState.saved.map(g => {
-          const open = expansionState.openGroup === g.id;
-          const on = expansionState.showing.has(g.id);
-          const chunks = g.towns.reduce((a, t) => a + t.added.length, 0);
-          let block = '<div class="hw-admin-row">' +
-            `<button type="button" class="hw-mini" data-expshow="${g.id}" ` +
-              `style="${on ? 'border-color:var(--sage);color:var(--sage-hi)' : ''}" ` +
-              `title="Show or hide this plan on the map">${on ? 'shown' : 'hidden'}</button>` +
-            `<span class="hw-name" style="flex:1 1 auto">${escapeHtml(g.name)}` +
-              `<span class="hw-meta" style="margin-left:.4rem">${g.towns.length} town` +
-              `${g.towns.length === 1 ? '' : 's'} · ${CoordUtils.fmt(chunks)} chunks · ` +
-              `${CoordUtils.fmt(chunks * PLAN_CLAIM_COST)}g</span></span>` +
-            `<button type="button" class="hw-mini" data-expopen="${g.id}">` +
-              (open ? '\u25b4' : '\u25be') + '</button>' +
-            (expMayorMode() ? `<span class="hw-meta" style="margin:0 .2rem">${g.access === 'edit' ? 'can edit' : 'view only'}</span>`
-              : `<button type="button" class="hw-mini" data-exploadg="${g.id}">edit</button>` +
-                `<button type="button" class="hw-mini danger" data-expdelg="${g.id}">&times;</button>`) +
-          '</div>';
-          if (open){
-            const mine = new Set(expMayorMode() && g.access === 'edit' ? expansionState.myTowns : []);
-            block += g.towns.map(t =>
-              '<div class="hw-admin-row nc-part-row">' +
-              `<span class="hw-name" style="flex:1 1 auto">${escapeHtml(t.name)}` +
-                `<span class="hw-meta" style="margin-left:.4rem">+${t.added.length}` +
-                (t.removed.length ? ` &minus;${t.removed.length}` : '') +
-                (t.editedBy && !expMayorMode() ? ` · changed by ${escapeHtml(t.editedBy)}` : '') +
-                ((g.founding || []).includes(t.name) ? ' · <b style="color:var(--sage-hi)">you\u2019re founding this</b>' : '') + '</span></span>' +
-              ((g.founding || []).includes(t.name) && t.planned && Number.isFinite(Number(t.planned.homeX)) ? `<button type="button" class="hw-mini" data-expgo="${Number(t.planned.homeX)},${Number(t.planned.homeZ)}" title="Show the spot">go</button>` : '') +
-              (mine.has(t.name) ? `<button type="button" class="hw-mini" data-expmayedit="${g.id}" data-town="${escapeHtml(t.name)}">edit</button>` : '') +
-              '</div>').join('');
-            [...mine].filter(nm => !g.towns.some(t => t.name === nm)).forEach(nm => {
-              block += '<div class="hw-admin-row nc-part-row">' +
-                `<span class="hw-name" style="flex:1 1 auto">${escapeHtml(nm)}<span class="hw-meta" style="margin-left:.4rem">not in this plan</span></span>` +
-                `<button type="button" class="hw-mini" data-expmayedit="${g.id}" data-town="${escapeHtml(nm)}">add land</button></div>`;
-            });
-            if (!expMayorMode() && (state.adminMode || (planningAccess.planner && !planningAccess.personal))) block += expMayorsHtml(g);
-          }
-          return block;
-        }).join('') + '</div>';
-    }
-
-  } else if (mode === 'watch'){
-    /* ---- overclaim watch ---- */
-    out += '<div class="hw-route-controls" style="margin-bottom:.5rem">' +
-      `<input type="text" id="watchNation" placeholder="Nation, e.g. Ethiopia" ` +
-      `value="${escapeHtml(watchState.nation || HOME_NATION)}" style="flex:1 1 auto">` +
-      '<select id="watchHorizon" aria-label="How far ahead" style="flex:0 0 6.2rem">' + FORECAST_HORIZONS.map(h =>
-        `<option value="${h}"${h === watchState.horizon ? ' selected' : ''}>${h} days</option>`).join('') + '</select>' +
-      `<button type="button" class="btn btn-accent btn-small" id="watchGo"${watchState.loading ? ' disabled' : ''}>` +
-      (watchState.loading ? 'Loading…' : 'Forecast') + '</button></div>' +
-      '<p class="hint" style="margin:0 0 .6rem">Assumes nobody logs in again &mdash; each resident goes 42 days ' +
-      'after their last login, taking 12 chunks off their town\u2019s limit. Every login pushes their date back, ' +
-      'so this is the most that could open up, not a promise.</p>';
-    if (watchState.error) out += `<div class="eth-alert" style="margin-bottom:.6rem">${escapeHtml(watchState.error)}</div>`;
-
-    if (watchState.forecasts.size){
-      const all = watchSorted();
-      const nowN = all.filter(f => f.overNow > 0).length;
-      const soonN = all.filter(f => f.overNow === 0 && f.firstOverDay !== null).length;
-      const fallN = all.filter(f => f.fellDay !== null).length;
-      const openable = all.reduce((s2, f) => s2 + f.overEnd, 0);
-      out += '<div class="watch-sum">' +
-        `<span class="ws now"><b>${nowN}</b> over now</span>` +
-        `<span class="ws soon"><b>${soonN}</b> go over within ${watchState.horizon} days</span>` +
-        `<span class="ws fall"><b>${fallN}</b> fall</span>` +
-        `<span class="ws land"><b>${n(openable)}</b> chunks overclaimable by ${dayDate(watchState.horizon)}</span></div>`;
-
-      const sel = watchState.selected ? watchState.forecasts.get(watchState.selected) : null;
-      if (sel){
-        const t = sel.town, s0 = sel.series[0];
-        const st = watchStatus(sel);
-        out += '<div class="watch-detail">' +
-          `<div class="wd-head"><b>${escapeHtml(t.name)}</b><span class="wd-st ${st.cls}">${escapeHtml(st.text)}</span></div>` +
-          forecastChart(sel, { src: 'watch' }) +
-          '<div class="econ-breakdown" style="margin-top:.5rem">' +
-            `<div class="econ-row"><span>Today</span><span class="econ-num">${plural(s0.res, 'resident')} · ` +
-              `limit ${n(s0.limit)}${sel.limitExact ? '' : ' (est.)'} · ${n(sel.chunks)} chunks</span></div>` +
-            `<div class="econ-row"><span>${dayDate(sel.horizon)}</span><span class="econ-num">` +
-              `${plural(sel.series[sel.horizon].res, 'resident')} · limit ${n(sel.series[sel.horizon].limit)} · ` +
-              `${n(sel.overEnd)} over</span></div>` +
-            (sel.bonusModelled && sel.bonusStart !== sel.bonusEnd
-              ? `<div class="econ-row"><span>Nation bonus</span><span class="econ-num">${n(sel.bonusStart)} &#8594; ` +
-                `${n(sel.bonusEnd)} as ${escapeHtml(t.nationName)} shrinks (est.)</span></div>` : '') +
-            (sel.fellDay !== null ? `<div class="econ-row"><span>Falls</span><span class="econ-num" ` +
-              `style="color:var(--danger-hi)">${dayDate(sel.fellDay)} — every resident gone</span></div>` : '') +
-          '</div>' +
-          (sel.drops.length ? '<div class="nc-officer-label" style="margin-top:.6rem">Leaving · ' + sel.drops.length + '</div>' +
-            '<div class="region-town-list">' + sel.drops.slice(0, 24).map(x =>
-              `<span title="Last login ${Math.round(FALL_DAYS - x.day)} days ago">${escapeHtml(x.name)} · ` +
-              `${x.day < 1 ? 'now' : dayDate(Math.ceil(x.day))}</span>`).join('') +
-            (sel.drops.length > 24 ? `<span>+${sel.drops.length - 24} more</span>` : '') + '</div>' : '') +
-          (sel.unknown ? `<p class="hint">${sel.unknown} resident${sel.unknown === 1 ? ' hides their' : 's hide their'} ` +
-            'activity and are assumed to stay.</p>' : '') +
-          '<div class="hw-route-controls" style="margin-top:.5rem">' +
-            `<button type="button" class="btn btn-primary btn-small" data-watchfind="${escapeHtml(t.name)}">Find on map</button>` +
-            `<button type="button" class="btn btn-primary btn-small" data-watchclose="1">Back to the list</button>` +
-          '</div></div>';
-      }
-
-      const shown = watchState.showAll ? all : all.slice(0, 40);
-      out += '<div class="watch-list">' + shown.map(f => {
-        const st = watchStatus(f);
-        return `<button type="button" class="watch-row${watchState.selected === f.town.name ? ' on' : ''}" ` +
-          `data-watchtown="${escapeHtml(f.town.name)}"><span class="wr-name">${escapeHtml(f.town.name)}</span>` +
-          `<span class="wr-meta">${n(f.series[0].res)} res · ${n(f.chunks)}/${n(f.series[0].limit)}</span>` +
-          `<span class="wr-st ${st.cls}">${escapeHtml(st.text)}</span></button>`;
-      }).join('') + '</div>' +
-      (all.length > shown.length ? `<button type="button" class="btn btn-ghost btn-small" id="watchAll" ` +
-        `style="margin-top:.4rem">Show all ${all.length}</button>` : '');
-    } else if (!watchState.loading){
-      out += '<p class="empty-hint">Pick a nation and press Forecast. Its towns are drawn on the map with the ones ' +
-        'going over their limit outlined — red now, amber within the window. Any town\u2019s popup has a ' +
-        '42-day forecast button too.</p>';
-    }
-
-  } else if (mode === 'nation'){
-    /* ---- nation mode ---- */
-    expMergeSync();
-    if (expansionState.nation && !liveTrend.act && !expansionState.trendAsked){
-      expansionState.trendAsked = true;
-      liveBordersTrend({ towns: [] }).then(() => { if (liveTrend.act && expansionState.mode === 'nation') renderExpansionPanel(); });
-    }
-    const f = expNationFigures();
-    out += '<div class="hw-route-controls" style="margin-bottom:.6rem">' +
-      `<input type="text" id="expNation" placeholder="Nation to model, e.g. Ethiopia" ` +
-      `value="${escapeHtml(expansionState.nation)}" style="flex:1 1 auto">` +
-      '<button type="button" class="btn btn-accent btn-small" id="expSetNation">Model</button></div>';
-
-    /* Said plainly, because the scan takes about a minute and a map that has
-       not finished loading looks exactly like one with nothing on it. */
-    if (worldCache.inFlight){
-      out += '<p class="hint" style="color:var(--brass-hi);margin:0 0 .6rem">' +
-        'Loading every town on the server&hellip; other nations appear as it finishes.</p>';
-    } else if (expansionState.nation && !worldCache.towns.length){
-      out += '<p class="hint" style="margin:0 0 .6rem">Only tracked nations are loaded. ' +
-        '<b>Load every town</b> in the Global tab brings the rest in.</p>';
-    }
-
-    if (!f){
-      out += '<p class="empty-hint">Name a nation, then click towns on the map to move ' +
-        'them in or out of it. Towns already in it come out; any other town goes in. ' +
-        'Every town loads automatically so other nations can be reached.</p>';
-    } else {
-      const delta = (a, b, suffix) => {
-        const d = b - a;
-        const cls = d > 0 ? 'var(--sage-hi)' : d < 0 ? 'var(--danger-hi)' : 'var(--muted)';
-        return `<div class="econ-row"><span>${escapeHtml(suffix)}</span>` +
-          `<span class="econ-num">${n(a)}` +
-          (d ? ` <span style="color:${cls}">&#8594; ${n(b)} (${d > 0 ? '+' : ''}${n(d)})</span>` : '') +
-          '</span></div>';
-      };
-      out += expMergeHtml() + `<div style="font-family:var(--font-display);font-size:1rem;color:var(--brass-hi);` +
-        `margin-bottom:.5rem;display:flex;align-items:center;gap:.6rem"><span style="flex:1;min-width:0">${escapeHtml(histNice(expUnionName()))}</span>` +
-        `<button type="button" class="btn btn-ghost btn-small${expansionState.alone ? ' on' : ''}" id="expAlone" aria-pressed="${!!expansionState.alone}" ` +
-        `title="Hide every other nation">${expansionState.alone ? 'Show everyone' : 'Show alone'}</button></div>` +
-        '<div class="econ-breakdown">' +
-          delta(f.townsBefore, f.townsAfter, 'Towns') +
-          delta(f.residentsBefore, f.residentsAfter, f.activeKnown ? 'Residents' : 'Residents incl. inactive') +
-          (f.activeKnown ? delta(f.idleBefore, f.idleAfter, 'Inactive') +
-            delta(f.residentsBefore + f.idleBefore, f.residentsAfter + f.idleAfter, 'Total') : '') +
-          (f.rankAfter ? `<div class="econ-row"><span>Rank by residents</span><span class="econ-num">${f.rankBefore ? '#' + n(f.rankBefore) : '–'}` +
-            (f.rankBefore !== f.rankAfter ? ` <span style="color:${!f.rankBefore || f.rankAfter < f.rankBefore ? 'var(--sage-hi)' : 'var(--danger-hi)'}">&#8594; #${n(f.rankAfter)}</span>` : '') +
-            '</span></div>' : '') +
-          delta(f.chunksBefore, f.chunksAfter, 'Claimed chunks') +
-          (!f.banksKnown ? '' : delta(f.goldBefore, f.goldAfter, f.banksKnown < f.townsAfter ? `Town banks (${n(f.banksKnown)} of ${n(f.townsAfter)} known)` : 'Town banks')) +
-          delta(f.bonusBefore, f.bonusAfter, 'Nation bonus (est.)') +
-        '</div>';
-
-      /* The point of this mode. Nation size feeds the bonus, and the bonus
-         raises the claim limit of every town ALREADY in — so absorbing towns
-         hands existing members headroom they did not have. Nobody works this
-         out by hand, and it routinely changes whether a merger is worth it. */
-      if (f.headroomGain !== 0){
-        out += `<div style="margin-top:.5rem;padding:.45rem .6rem;border-radius:var(--radius-sm);` +
-          `background:${f.headroomGain > 0 ? 'rgba(24,157,77,.14)' : 'rgba(207,32,41,.14)'};` +
-          `border:1px solid ${f.headroomGain > 0 ? 'var(--sage)' : 'var(--danger)'};` +
-          `font-family:var(--font-mono);font-size:.7rem;` +
-          `color:${f.headroomGain > 0 ? 'var(--sage-hi)' : 'var(--danger-hi)'}">` +
-          `${f.headroomGain > 0 ? '+' : ''}${n(f.headroomGain)} chunks of claim headroom ` +
-          `across the ${n(f.townsBefore)} existing town${f.townsBefore === 1 ? '' : 's'}` +
-          `, from the bonus moving ${n(f.bonusBefore)} &#8594; ${n(f.bonusAfter)}.</div>`;
-      }
-
-      const list = (names, label, colour) => names.length
-        ? `<div style="margin-top:.6rem"><div class="nc-officer-label">${label} · ${names.length}</div>` +
-          '<div class="region-town-list">' + names.map(nm =>
-            `<span style="border-color:${colour}">${escapeHtml(nm)}</span>`).join('') + '</div></div>'
-        : '';
-      const far = expansionState.joining.size ? rangePlan(f.target).outside.filter(c => c.joining).length : 0;
-      if (far) out += `<p class="hint" style="margin-top:.5rem;color:var(--brass-hi)">${far === f.joining.length ? (far === 1 ? 'The' : 'All ' + n(far)) : n(far) + ' of the ' + n(f.joining.length)} joining ` +
-        `town${f.joining.length === 1 ? ' is' : 's are'} outside ${escapeHtml(histNice(f.target))}\u2019s range.</p>`;
-      const viaNation = new Set();
-      expansionState.merged.forEach(seen => seen.forEach(x => viaNation.add(x)));
-      const single = f.joining.filter(x => !viaNation.has(x));
-      out += list(single, 'Joining', 'var(--sage)') +
-             list(f.leaving, 'Leaving', 'var(--danger)');
-      if (f.joining.length || f.leaving.length){
-        out += `<p class="hint" style="margin-top:.5rem">${liveBorders.busy || (planBordersKey() && liveBorders.sig.indexOf(planBordersKey()) < 0)
-          ? 'Redrawing the borders&hellip;' : 'The borders on the map show these moves. Nothing is saved.'}</p>`;
-      }
-
-      if (f.joining.length || f.leaving.length || expansionState.merged.size || expUnionChanged()){
-        const outlined = single.length || f.leaving.length;
-        out += '<div class="hw-route-controls" style="margin-top:.6rem">' +
-          (outlined ? `<button type="button" class="btn ${expansionState.finished ? 'btn-accent' : 'btn-primary'} ` +
-            'btn-small" id="expFinished" style="flex:1 1 auto">' +
-            (expansionState.finished ? 'Showing the result' : 'Show finished') + '</button>' : '') +
-          '<button type="button" class="btn btn-primary btn-small" id="expNationClear">Clear</button>' +
-        '</div>' +
-        (outlined ? '<p class="hint" style="margin-top:.3rem">Finished drops the white outlines so ' +
-          'you see the nation as it would actually look.</p>' : '');
-      }
-      out += '<p class="hint" style="margin-top:.4rem">The bonus figure is modelled from ' +
-        'resident count. EarthMC publishes only the ends of that curve, so treat it as ' +
-        'close rather than exact.</p>';
-    }
-  }
-
-  if (mode === 'spots') out += toolsSpotsPanelHtml();
-  if (mode === 'chain') out += toolsChainPanelHtml();
   const was = document.activeElement;
-  const typing = was && (was.id === 'expMerge' || was.id === 'expAsName') ? [was.id, was.selectionStart, was.selectionEnd] : null;
+  const typing = was && was.id && host.contains(was) && /^(INPUT|TEXTAREA)$/.test(was.tagName) ? [was.id, was.selectionStart, was.selectionEnd] : null;
+
+  let out;
+  if (page === 'paint') out = planPaintHtml(expPlanFor(P.editing));
+  else if (page === 'draft') out = planDraftHtml();
+  else if (page === 'new') out = planNewHtml();
+  else if (page === 'grow') out = planHead('grow') + planSteps(['Town', 'Land', 'Save'], 0) + planGuide('grow') +
+    `<div class="pn-search">${planIco('look')}<input type="text" id="expPick" data-keep autocomplete="off" spellcheck="false" placeholder="Town name" aria-label="Town to grow"></div>` +
+    '<button type="button" class="pn-add pn-phone" data-planmap="1">Pick it on the map</button>' +
+    `<div id="planHits">${planPickHtml()}</div>` + (P.plans.size ? '<div class="pn-foot"><button type="button" class="pn-ghost" data-plango="draft">Back to the plan</button></div>' : '');
+  else if (page === 'watch') out = planWatchHtml();
+  else if (page === 'nation') out = planNationHtml();
+  else if (page === 'spots') out = planHead('spots') + planGuide('spots') + toolsSpotsPanelHtml() +
+    '<div class="pn-foot"><button type="button" class="pn-ghost pn-phone" data-planmap="1">Open the map</button><button type="button" class="pn-ghost" data-plango="new">Start a new town</button></div>';
+  else if (page === 'chain') out = planHead('chain') + planGuide('chain') + toolsChainPanelHtml();
+  else out = planHomeHtml();
+
+  host.dataset.page = page;
   host.innerHTML = out;
-  if (mode === 'nation'){
-    expMergeWire(host);
-    // A redraw while a name is being typed keeps the cursor there.
-    const el = typing && host.querySelector('#' + typing[0]);
-    if (el){ el.focus({ preventScroll: true }); el.setSelectionRange(typing[1], typing[2]); }
-  }
-
-  const on = (sel, fn) => host.querySelectorAll(sel).forEach(el => el.addEventListener('click', fn));
-
-  host.querySelectorAll('[data-expmode]').forEach(b => b.addEventListener('click', () => {
-    expansionState.mode = b.dataset.expmode;
-    expansionState.editing = null;
-    planBordersSoon();
-    /* The claim layer holds the fused shape now, so a plan change has to
-     repaint it. Debounced to end-of-tick inside refreshMapLayers, so calling
-     it from every one of these costs a single repaint. */
-  refreshMapLayers();
-  renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
-  }));
+  host.querySelectorAll('input[data-keep]').forEach(el => {
+    if (planUi.vals[el.id] !== undefined) el.value = planUi.vals[el.id];
+    el.addEventListener('input', () => { planUi.vals[el.id] = el.value; });
+  });
+  host.querySelectorAll('[data-plandet]').forEach(d => {
+    d.open = !!planUi.open[d.dataset.plandet];
+    d.addEventListener('toggle', () => { planUi.open[d.dataset.plandet] = d.open; });
+  });
+  if (page === 'nation' && host.querySelector('#expMerge')) expMergeWire(host);
+  planWire(host);
   toolsPanelWire(host);
+  // A redraw while something is being typed keeps the cursor there.
+  const el = typing && document.getElementById(typing[0]);
+  if (el && host.contains(el)){ el.focus({ preventScroll: true }); try { if (typing[1] !== null) el.setSelectionRange(typing[1], typing[2]); } catch (_e) {} }
+  planBarRender();
+}
 
-  const plan = expPlanFor(expansionState.editing);
-  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-  bind('expPlus',  () => { if (plan){ plan.extra++; renderExpansionPanel(); } });
+/* The second tap of a "sure?" button. */
+function planSure(key){
+  const P = expansionState;
+  if (key === 'clearone'){
+    const plan = expPlanFor(P.editing);
+    if (!plan) return;
+    expSnapshot(plan);
+    plan.added.clear(); plan.removed.clear(); plan.extra = 0; P.dragFrom = null;
+    renderExpansionOverlay(); renderExpansionPanel();
+  } else if (key === 'clearall'){
+    P.plans.clear(); P.editing = null; P.loadedGroup = null; P.mayorTarget = null;
+    planGoTo('home');
+  } else if (key === 'natclear'){
+    P.joining.clear(); P.leaving.clear(); P.merged.clear(); P.mergeNote = ''; P.alone = false; expUnionReset();
+    refreshMapLayers(); planBordersSoon(); renderExpansionOverlay(); renderExpansionPanel();
+  } else if (key.startsWith('del')){
+    const id = Number(key.slice(3));
+    P.saved = P.saved.filter(x => x.id !== id);
+    P.showing.delete(id); planThumbs.delete(id);
+    if (P.loadedGroup === id) P.loadedGroup = null;
+    if (P.openGroup === id) P.openGroup = null;
+    scheduleSave();
+    refreshMapLayers(); renderExpansionOverlay(); renderExpansionPanel();
+  }
+}
+function planSavedAs(g){
+  const P = expansionState;
+  P.plans.clear(); P.editing = null; P.loadedGroup = null;
+  planUi.vals.planName = ''; planUi.copy = false;
+  P.openGroup = g.id;
+  planGoTo('home');
+  planUi.saved = `Saved ${g.name}.`;
+  renderExpansionPanel();
+}
+
+function planWire(host){
+  const P = expansionState, plan = expPlanFor(P.editing);
+  const on = (sel, fn) => host.querySelectorAll(sel).forEach(el => el.addEventListener('click', fn));
+  const bind = (id, fn) => on('#' + id, fn);
+  const enter = (id, fn) => { const el = host.querySelector('#' + id); if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); fn(); } }); };
+  const group = (id) => P.saved.find(x => x.id === Number(id));
+
+  on('[data-plango]', (e) => planGoTo(e.currentTarget.dataset.plango));
+  on('[data-planhelp]', (e) => {
+    const t = e.currentTarget.dataset.planhelp;
+    if (planUi.help === t || !planUi.known.has(t)) planGuideDone(t); else planUi.help = t;
+    renderExpansionPanel();
+  });
+  on('[data-planok]', (e) => { planGuideDone(e.currentTarget.dataset.planok); renderExpansionPanel(); });
+  on('[data-planmap]', () => planShowMap());
+  on('[data-plansure]', (e) => {
+    const key = e.currentTarget.dataset.plansure;
+    clearTimeout(planUi.sureTimer);
+    if (planUi.sure === key){ planUi.sure = ''; planSure(key); return; }
+    planUi.sure = key;
+    planUi.sureTimer = setTimeout(() => { planUi.sure = ''; renderExpansionPanel(); }, 4000);
+    renderExpansionPanel();
+  });
+
+  /* choosing a town */
+  const pick = host.querySelector('#expPick');
+  const wireHits = () => on('[data-planpick]', (e) => planPickTown(e.currentTarget.dataset.planpick));
+  if (pick) pick.addEventListener('input', () => { host.querySelector('#planHits').innerHTML = planPickHtml(); wireHits(); });
+  enter('expPick', () => { const hit = planHits(pick.value)[0]; if (hit) planPickTown(hit.name); });
+  wireHits();
+
+  /* a new town */
+  bind('ntGo', () => { expArmNewTown(); if (P.placingNew){ planGuideDone('new'); planShowMap(); renderExpansionPanel(); } });
+  bind('ntCancel', () => { P.placingNew = null; planUi.page = 'new'; renderExpansionPanel(); refreshInteractivity(); });
+
+  /* painting */
+  bind('expPlus', () => { if (plan){ plan.extra++; renderExpansionPanel(); } });
   // Never below the real roster: you cannot plan away people who live there.
   bind('expMinus', () => { if (plan){ plan.extra = Math.max(0, plan.extra - 1); renderExpansionPanel(); } });
-  bind('expClearOne', () => {
-    if (!plan) return;
-    if (plan.added.size || plan.removed.size || plan.extra) expSnapshot(plan);
-    plan.added.clear(); plan.removed.clear(); plan.extra = 0;
-    expansionState.dragFrom = null;
-    renderExpansionOverlay(); renderExpansionPanel();
-  });
   bind('expLock', expLockIn);
-  const pick = document.getElementById('expPick');
-  const pickGo = () => {
-    const want = (pick && pick.value || '').trim().toLowerCase();
-    if (!want) return;
-    const t = ncAllTowns().find(x => !x.isMoon && x.name.toLowerCase() === want);
-    if (!t){ auditLog.log(`No loaded town is called "${pick.value.trim()}"`, 'warn'); return; }
-    window.planFromPopup(t.name);
-    focusNationTownsOne(t);
-  };
-  bind('expPickGo', pickGo);
-  if (pick) pick.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); pickGo(); } });
-  bind('ntGo', expArmNewTown);
-  bind('ntCancel', () => { expansionState.placingNew = null; renderExpansionPanel(); refreshInteractivity(); });
-  const asOfEl = document.getElementById('expAsOf');
-  if (asOfEl){
-    asOfEl.addEventListener('input', () => {
-      expansionState.asOf = Number(asOfEl.value) || 0;
-      const lbl = document.getElementById('expAsOfLabel');
-      if (lbl) lbl.textContent = expansionState.asOf ? dayDate(expansionState.asOf) + ' · +' + expansionState.asOf + 'd' : 'today';
+  bind('expOverclaim', () => { P.overclaim = !P.overclaim; renderExpansionOverlay(); renderExpansionPanel(); });
+  const asOf = host.querySelector('#expAsOf');
+  if (asOf){
+    asOf.addEventListener('input', () => {
+      P.asOf = Number(asOf.value) || 0;
+      const lbl = host.querySelector('#expAsOfLabel');
+      if (lbl) lbl.textContent = P.asOf ? dayDate(P.asOf) + ' · +' + P.asOf + 'd' : 'today';
       renderExpansionOverlay();
     });
-    asOfEl.addEventListener('change', () => renderExpansionPanel());
+    asOf.addEventListener('change', () => renderExpansionPanel());
   }
-  on('#expNearby', (e) => { e.preventDefault(); if (plan) expForecastNearby(plan); });
-  on('[data-ocvictim]', (e) => {
-    const name = e.currentTarget.dataset.ocvictim;
-    expansionState.openVictim = expansionState.openVictim === name ? null : name;
-    renderExpansionPanel();
-  });
+  bind('expNearby', (e) => { e.preventDefault(); if (plan){ e.currentTarget.textContent = 'Checking…'; expForecastNearby(plan); } });
+  on('[data-ocvictim]', (e) => { const nm = e.currentTarget.dataset.ocvictim; P.openVictim = P.openVictim === nm ? null : nm; renderExpansionPanel(); });
   /* Every town this plan takes from is forecast as soon as it appears. */
-  if (plan && expansionState.overclaim) expVictims(plan).forEach(v => { if (!forecastFor(v.town.name)) ensureVictimForecast(v.town); });
+  if (plan && P.overclaim) expVictims(plan).forEach(v => { if (!forecastFor(v.town.name)) ensureVictimForecast(v.town); });
   wireForecastCharts(host);
 
-  bind('expOverclaim', () => {
-    expansionState.overclaim = !expansionState.overclaim;
-    auditLog.log(expansionState.overclaim
-      ? 'Overclaiming on — painting over another town takes its land'
-      : 'Overclaiming off', 'info');
-    renderExpansionPanel();
-  });
-
-  bind('watchGo', () => {
-    const el = document.getElementById('watchNation');
-    const h = document.getElementById('watchHorizon');
-    if (h) watchState.horizon = Number(h.value) || 42;
-    watchLoad(el ? el.value : HOME_NATION);
-  });
-  const hz = document.getElementById('watchHorizon');
-  if (hz) hz.addEventListener('change', () => {
-    watchState.horizon = Number(hz.value) || 42;
-    if (watchState.towns.length){ watchRecompute(); renderExpansionOverlay(); renderExpansionPanel(); }
-  });
-  bind('watchAll', () => { watchState.showAll = true; renderExpansionPanel(); });
-  on('[data-watchtown]', (e) => {
-    const name = e.currentTarget.dataset.watchtown;
-    watchState.selected = watchState.selected === name ? null : name;
-    renderExpansionOverlay(); renderExpansionPanel();
-  });
-  on('[data-watchclose]', () => { watchState.selected = null; renderExpansionOverlay(); renderExpansionPanel(); });
-  on('[data-watchfind]', (e) => {
-    const fc = watchState.forecasts.get(e.currentTarget.dataset.watchfind);
-    if (fc) mapController.map.setView(CoordUtils.mcToLatLng(fc.town.mcX, fc.town.mcZ), 1);
-  });
-
-  bind('expClearAll', () => {
-    expansionState.plans.clear(); expansionState.editing = null;
-    expansionState.loadedGroup = null; expansionState.mayorTarget = null;
-    /* The claim layer holds the fused shape now, so a plan change has to
-     repaint it. Debounced to end-of-tick inside refreshMapLayers, so calling
-     it from every one of these costs a single repaint. */
-  refreshMapLayers();
-  renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
-  });
-  bind('expFinished', () => {
-    expansionState.finished = !expansionState.finished;
-    renderExpansionOverlay(); renderExpansionPanel();
-  });
-  bind('expNationClear', () => {
-    expansionState.joining.clear(); expansionState.leaving.clear();
-    expansionState.merged.clear(); expansionState.mergeNote = ''; expansionState.alone = false; expUnionReset();
-    refreshMapLayers();
-    planBordersSoon();
-    renderExpansionOverlay(); renderExpansionPanel();
-  });
-  bind('expSetNation', () => {
-    const el = document.getElementById('expNation');
-    expansionState.nation = el ? (expNationNamed(el.value) || el.value.trim()) : '';
-    expansionState.joining.clear(); expansionState.leaving.clear();
-    expansionState.merged.clear(); expansionState.mergeNote = ''; expansionState.alone = false; expUnionReset();
-    planBordersSoon();
-    if (expansionState.nation){
-      ncEnsureNationDetails();
-      /* Moving a town between nations needs every town on the map, in its own
-         nation's colour — which is exactly what the world scan already
-         produces. Reusing it rather than adding a second way to load towns
-         means nation mode inherits the real dynmap colours, the caching and
-         the refresh cadence for free. */
-      if (!worldCache.enabled || !worldCache.towns.length){
-        if (!worldCache.inFlight){
-          auditLog.log('Loading every town so other nations can be moved — about a minute', 'info');
-        }
-        setWorldMode('all');
-      }
-    }
-    /* The claim layer holds the fused shape now, so a plan change has to
-     repaint it. Debounced to end-of-tick inside refreshMapLayers, so calling
-     it from every one of these costs a single repaint. */
-  refreshMapLayers();
-  renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
-  });
-
-  host.querySelectorAll('[data-exptool]').forEach(b => b.addEventListener('click', () => expSetTool(b.dataset.exptool)));
-  host.querySelectorAll('[data-expbrush]').forEach(b => b.addEventListener('click', () => expSetBrush(Number(b.dataset.expbrush))));
-  bind('expUndo', expUndo);
-  bind('expRedo', expRedo);
-  bind('expSaveInto', () => {
-    if (expUpdateGroup(expansionState.loadedGroup)){
-      expansionState.plans.clear(); expansionState.editing = null; expansionState.loadedGroup = null;
-      refreshMapLayers(); renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
-    }
-  });
-  bind('expMayorSave', () => expMayorSave());
-  bind('expSave', () => {
-    const name = (window.prompt('Name this expansion plan',
-      'Expansion ' + (expansionState.saved.length + 1)) || '').trim();
-    if (!name) return;
-    if (expSaveGroup(name)){
-      expansionState.plans.clear(); expansionState.editing = null; expansionState.loadedGroup = null;
-      refreshMapLayers(); renderExpansionOverlay(); renderExpansionPanel(); refreshInteractivity(); expSetDragging();
-    }
-  });
-
-  on('[data-expgo]', (e) => {
-    const [x, z] = String(e.currentTarget.dataset.expgo).split(',').map(Number);
-    if (Number.isFinite(x) && Number.isFinite(z)) ntGoTo(x, z);
-  });
-  on('[data-expshow]', (e) => {
-    const id = Number(e.currentTarget.dataset.expshow);
-    if (expansionState.showing.has(id)) expansionState.showing.delete(id);
-    else expansionState.showing.add(id);
-    refreshMapLayers();
-    renderExpansionOverlay(); renderExpansionPanel();
-  });
-  on('[data-expopen]', (e) => {
-    const id = Number(e.currentTarget.dataset.expopen);
-    expansionState.openGroup = expansionState.openGroup === id ? null : id;
-    renderExpansionPanel();
-  });
-  on('[data-exploadg]', (e) => expLoadGroup(Number(e.currentTarget.dataset.exploadg)));
-  on('[data-expmayedit]', (e) => expMayorEdit(Number(e.currentTarget.dataset.expmayedit), e.currentTarget.dataset.town));
-  on('[data-expmayadd]', (e) => {
-    const id = Number(e.currentTarget.dataset.expmayadd);
-    const g = expansionState.saved.find(x => x.id === id);
-    const el = document.getElementById('expMayIn' + id);
-    const name = el ? el.value.trim() : '';
-    if (!g || !name) return;
-    if (!/^[A-Za-z0-9_]{3,16}$/.test(name)){ auditLog.log('That isn\u2019t a Minecraft name', 'warn'); return; }
-    g.mayors = g.mayors || [];
-    if (g.mayors.some(m => m.name.toLowerCase() === name.toLowerCase())) return;
-    g.mayors.push({ name, access: 'view' });
-    expMayorsChanged();
-  });
-  on('[data-expmaydel]', (e) => {
-    const g = expansionState.saved.find(x => x.id === Number(e.currentTarget.dataset.expmaydel));
-    if (!g) return;
-    g.mayors = (g.mayors || []).filter(m => m.name !== e.currentTarget.dataset.name);
-    expMayorsChanged();
-  });
-  host.querySelectorAll('[data-expmayacc]').forEach(s => s.addEventListener('change', () => {
-    const g = expansionState.saved.find(x => x.id === Number(s.dataset.expmayacc));
-    const m = g && (g.mayors || []).find(x => x.name === s.dataset.name);
-    if (!m) return;
-    m.access = s.value === 'edit' ? 'edit' : 'view';
-    expMayorsChanged();
-  }));
-  on('[data-expdelg]', (e) => {
-    const id = Number(e.currentTarget.dataset.expdelg);
-    const g = expansionState.saved.find(x => x.id === id);
-    if (g && !window.confirm(`Delete the plan "${g.name}"?`)) return;
-    expansionState.saved = expansionState.saved.filter(x => x.id !== id);
-    expansionState.showing.delete(id);
-    if (expansionState.loadedGroup === id) expansionState.loadedGroup = null;
-    if (expansionState.openGroup === id) expansionState.openGroup = null;
-    scheduleSave();
-    refreshMapLayers();
-    renderExpansionOverlay(); renderExpansionPanel();
-  });
-
-  on('[data-expedit]', (e) => {
-    const p = expPlanFor(e.currentTarget.dataset.expedit);
-    if (p) expOpenTown(p.town);
-  });
+  /* the plan being put together */
+  on('[data-expedit]', (e) => { const p = expPlanFor(e.currentTarget.dataset.expedit); if (p){ expOpenTown(p.town); planGoKeys(p.added, p.town); } });
   on('[data-expdrop]', (e) => expDropPlan(e.currentTarget.dataset.expdrop));
+  on('[data-expfind]', (e) => { const p = expPlanFor(e.currentTarget.dataset.expfind); if (p) planGoKeys(p.added, p.town); });
   on('[data-exprange]', () => {
     showNationRange = true;
     renderNationRange();
     if (mapController && mapController.syncLayerToggles) mapController.syncLayerToggles();
     renderNationCard(); globeRequestDraw(); renderExpansionPanel();
   });
-  on('[data-expfind]', (e) => {
-    const p = expPlanFor(e.currentTarget.dataset.expfind);
-    if (!p) return;
-    const pts = [...p.added].map(k => {
-      const [cx, cz] = k.split(',').map(Number);
-      return CoordUtils.mcToLatLng(cx * 16 + 8, cz * 16 + 8);
-    });
-    if (pts.length) mapController.map.fitBounds(L.latLngBounds(pts).pad(0.4));
-    else mapController.map.setView(CoordUtils.mcToLatLng(p.town.mcX, p.town.mcZ), 2);
+  const save = () => {
+    const el = host.querySelector('#planName');
+    const g = expSaveGroup((el.value.trim() || el.placeholder).slice(0, 60));
+    if (g) planSavedAs(g);
+  };
+  bind('expSave', save); enter('planName', save);
+  bind('planCopy', () => { planUi.copy = true; renderExpansionPanel(); const el = document.getElementById('planName'); if (el) el.focus(); });
+  bind('expSaveInto', () => { const g = expUpdateGroup(P.loadedGroup); if (g) planSavedAs(g); });
+  bind('expMayorSave', () => expMayorSave());
+
+  /* saved plans */
+  on('[data-expshow]', (e) => {
+    const g = group(e.currentTarget.dataset.expshow);
+    if (!g) return;
+    if (P.showing.has(g.id)) P.showing.delete(g.id); else P.showing.add(g.id);
+    refreshMapLayers(); renderExpansionOverlay(); renderExpansionPanel();
+    /* Switched on somewhere out of view, it would look as if nothing happened. */
+    if (P.showing.has(g.id) && !planPhone()) planGoKeys(planGroupKeys(g));
   });
+  on('[data-expopen]', (e) => { const id = Number(e.currentTarget.dataset.expopen); P.openGroup = P.openGroup === id ? null : id; renderExpansionPanel(); });
+  on('[data-plangroup]', (e) => {
+    const g = group(e.currentTarget.dataset.plangroup);
+    if (!g) return;
+    if (!P.showing.has(g.id)){ P.showing.add(g.id); refreshMapLayers(); renderExpansionOverlay(); renderExpansionPanel(); }
+    planGoKeys(planGroupKeys(g));
+  });
+  on('[data-plantown]', (e) => {
+    const g = group(e.currentTarget.dataset.plantown), t = g && g.towns.find(x => x.name === e.currentTarget.dataset.town);
+    if (t) planGoKeys(t.added.length ? t.added : t.removed, ncTownByName(t.name));
+  });
+  on('[data-exploadg]', (e) => { const g = group(e.currentTarget.dataset.exploadg); if (g){ expLoadGroup(g.id); if (!planPhone()) planGoKeys(planGroupKeys(g)); } });
+  on('[data-expmayedit]', (e) => expMayorEdit(Number(e.currentTarget.dataset.expmayedit), e.currentTarget.dataset.town));
+  const addMayor = (id) => {
+    const g = group(id), el = document.getElementById('expMayIn' + id), name = el ? el.value.trim() : '';
+    if (!g || !name) return;
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(name)){ el.setCustomValidity('That isn’t a Minecraft name'); el.reportValidity(); el.addEventListener('input', () => el.setCustomValidity(''), { once: true }); return; }
+    g.mayors = g.mayors || [];
+    if (g.mayors.some(m => m.name.toLowerCase() === name.toLowerCase())) return;
+    g.mayors.push({ name, access: 'view' });
+    expMayorsChanged();
+  };
+  on('[data-expmayadd]', (e) => addMayor(e.currentTarget.dataset.expmayadd));
+  if (P.openGroup !== null) enter('expMayIn' + P.openGroup, () => addMayor(P.openGroup));
+  on('[data-expmaydel]', (e) => {
+    const g = group(e.currentTarget.dataset.expmaydel);
+    if (!g) return;
+    g.mayors = (g.mayors || []).filter(m => m.name !== e.currentTarget.dataset.name);
+    expMayorsChanged();
+  });
+  host.querySelectorAll('[data-expmayacc]').forEach(s => s.addEventListener('change', () => {
+    const g = group(s.dataset.expmayacc), m = g && (g.mayors || []).find(x => x.name === s.dataset.name);
+    if (!m) return;
+    m.access = s.value === 'edit' ? 'edit' : 'view';
+    expMayorsChanged();
+  }));
+
+  /* overclaim watch */
+  const watch = () => {
+    planGuideDone('watch');
+    watchState.horizon = Number(host.querySelector('#watchHorizon').value) || 42;
+    watchLoad(host.querySelector('#watchNation').value || HOME_NATION).then(() => {
+      const ts = watchState.towns.filter(t => typeof t.mcX === 'number');
+      if (P.mode !== 'watch' || planPhone() || !ts.length || watchState.error) return;
+      const xs = ts.map(t => t.mcX), zs = ts.map(t => t.mcZ);
+      planFit(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs));
+    });
+  };
+  bind('watchGo', watch); enter('watchNation', watch);
+  const hz = host.querySelector('#watchHorizon');
+  if (hz) hz.addEventListener('change', () => {
+    watchState.horizon = Number(hz.value) || 42;
+    if (watchState.towns.length){ watchRecompute(); renderExpansionOverlay(); renderExpansionPanel(); }
+  });
+  bind('watchAll', () => { watchState.showAll = true; renderExpansionPanel(); });
+  on('[data-watchtown]', (e) => { watchState.selected = e.currentTarget.dataset.watchtown; renderExpansionOverlay(); renderExpansionPanel(); });
+  on('[data-watchclose]', () => { watchState.selected = null; renderExpansionOverlay(); renderExpansionPanel(); });
+  on('[data-watchfind]', (e) => { const fc = watchState.forecasts.get(e.currentTarget.dataset.watchfind); if (fc) planShowMap(() => focusNationTownsOne(fc.town)); });
+
+  /* nations */
+  bind('expFinished', () => { P.finished = !P.finished; renderExpansionOverlay(); renderExpansionPanel(); });
+  const setNation = () => {
+    const el = host.querySelector('#expNation');
+    P.nation = expNationNamed(el.value) || el.value.trim();
+    planUi.vals.expNation = P.nation;
+    P.joining.clear(); P.leaving.clear(); P.merged.clear(); P.mergeNote = ''; P.alone = false; expUnionReset();
+    planGuideDone('nation');
+    planBordersSoon();
+    if (P.nation){
+      ncEnsureNationDetails();
+      /* Moving a town between nations needs every town on the map. */
+      if ((!worldCache.enabled || !worldCache.towns.length)) setWorldMode('all');
+    }
+    planRedraw();
+    planFitNations();
+  };
+  bind('expSetNation', setNation); enter('expNation', setNation);
 }
 
 /* TOWN MARKERS
@@ -28135,7 +28526,7 @@ document.addEventListener('pointercancel', expEndPaint);
 mapController.map.on('moveend', () => { if (toolsOn('spots')) toolsSpotsRender(); });
 mapController.map.on('click', (e) => {
   if (irlState.pinning){ irlTakePin(e.latlng); return; }
-  if (activeView === 'planning' && (expansionState.mode === 'spots' || expansionState.mode === 'chain')){
+  if (activeView === 'planning' && (planPicking() || expansionState.mode === 'spots' || expansionState.mode === 'chain')){
     const mc = CoordUtils.latLngToMc(e.latlng);
     if (toolsMapClick(mc.x, mc.z, e.latlng)) return;
   }      // aligning the real-world borders
